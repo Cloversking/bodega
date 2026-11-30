@@ -91,6 +91,7 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.ocbar{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}.ocb{width:180px;height:8px;border-radius:5px;background:#e5e7eb;overflow:hidden;flex:none}.ocb i{display:block;height:100%;background:#16a34a}.ocb.over i{background:#dc2626}
 .evista{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eef1f5}
 .eseg{display:inline-flex;border:1px solid #d5dbe5;border-radius:9px;overflow:hidden;background:#fff}.eseg button{border:0;background:none;padding:6px 12px;font:500 13px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer}.eseg button+button{border-left:1px solid #e3e7ee}.eseg button:hover:not(:disabled){background:var(--suave)}.eseg button.on{background:var(--az);color:#fff}.eseg button:disabled{opacity:.45;cursor:default}
 .ptool{position:sticky;top:calc(var(--topH,58px) + 8px);z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:16px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
@@ -1153,6 +1154,32 @@ function estCabe(cod, c, n){
   const W = c.w / Math.max(1, n || 1), H = c.h, h = estHolg(), f = (x, y) => Math.floor((W + 1e-9) / (x + h)) * Math.floor((H + 1e-9) / (y + h));
   return Math.max(f(a, b), f(b, a));
 }
+/* Ocupación real del casillero. Con cantidad anotada: el producto usa solo el ancho que necesitan esas piezas.
+   Sin cantidad: el espacio que queda libre se reparte en partes iguales entre esos productos. */
+function estDim(cod){ const p = PROD_MAP[cod]; if (!p) return null; let a = +p[4] * 100, b = +p[5] * 100; const r = ptDetectar(p[1]), v = r && r.v;
+  if (v && r.t !== 'plan'){ const dm = { cuad: [v.A, v.B], rect: [v.A, v.B], red: [v.D, v.D], barra: [v.D, v.D], bcuad: [v.L, v.L], ang: [v.A, v.B], canal: [v.H, v.B], cost: [v.H, v.B], plet: [v.A, v.e] }[r.t]; if (dm){ a = dm[0] / 10; b = dm[1] / 10; } }
+  return a > 0 && b > 0 ? [a, b] : null; }
+function estCabeW(cod, c, W){ const d = estDim(cod); if (!d) return null; const H = c.h, h = estHolg(), f = (x, y) => Math.floor((W + 1e-9) / (x + h)) * Math.floor((H + 1e-9) / (y + h)); return Math.max(f(d[0], d[1]), f(d[1], d[0])); }
+function estAnchoPara(cod, c, q){ /* ancho (cm) que necesitan q piezas, eligiendo la mejor posición del perfil */
+  const d = estDim(cod); if (!d) return null; const H = c.h, h = estHolg(); let best = Infinity;
+  [[d[0], d[1]], [d[1], d[0]]].forEach(([x, y]) => { const rows = Math.floor((H + 1e-9) / (y + h)); if (rows >= 1) best = Math.min(best, Math.ceil(q / rows) * (x + h)); });
+  return best; }
+function estOcup(c, l, cm){
+  cm = cm || {}; const R = { fr: {}, cap: {}, q: {}, usa: {}, tot: 0, over: false, sinQ: [] }; let usado = 0;
+  l.forEach(cod => { const q = cm[cod]; const w = q != null && q !== '' && +q > 0 ? estAnchoPara(cod, c, +q) : null;
+    if (w != null && isFinite(w)){ R.q[cod] = +q; R.usa[cod] = w / c.w; usado += w / c.w; } else if (w === Infinity){ R.q[cod] = +q; R.usa[cod] = Infinity; usado = Infinity; } else R.sinQ.push(cod); });
+  const libre = Math.max(0, 1 - usado), cada = R.sinQ.length ? libre / R.sinQ.length : 0;
+  R.sinQ.forEach(cod => { R.fr[cod] = cada; R.cap[cod] = estCabeW(cod, c, c.w * cada); });
+  Object.keys(R.usa).forEach(cod => { R.fr[cod] = R.usa[cod]; R.cap[cod] = isFinite(R.usa[cod]) ? estCabeW(cod, c, c.w * R.usa[cod]) : 0; });
+  R.tot = usado + (R.sinQ.length ? libre : 0); R.usado = usado; R.over = usado > 1 + 1e-9;
+  return R; }
+function estOcupTxt(cod, c, l, cm){
+  const o = estOcup(c, l, cm), d = estDim(cod); if (!d) return '<span class="muted">sin medidas</span>';
+  const pct = x => Math.round(x * 100) + '%';
+  if (o.q[cod] != null){ if (!isFinite(o.usa[cod])) return '<span class="err">no cabe ni una pieza</span>';
+    return `<b>${fmt(o.q[cod], 0)}</b> un. <span class="muted">· usa ${pct(o.usa[cod])} del ancho</span>${o.over ? ` <span class="err" title="Entre todos usan ${pct(o.usado)} del ancho">⚠ no caben todos</span>` : ''}`; }
+  const k = o.cap[cod]; if (o.over || !o.fr[cod]) return '<span class="err">0 · sin espacio libre</span>';
+  return k < 1 ? '<span class="err">0 · no cabe</span>' : `<b>${fmt(k, 0)}</b> un. <span class="muted">· ${l.length > 1 ? (o.sinQ.length > 1 ? 'parte del espacio libre' : 'todo el espacio libre') : 'casillero completo'} (${pct(o.fr[cod])})</span>`; }
 const estCabeTxt = (cod, c, n, cant) => { const k = estCabe(cod, c, n); if (k == null) return '<span class="muted">sin medidas</span>'; return k < 1 ? '<span class="err">0 · no cabe</span>' : `<b>${fmt(k, 0)}</b> un.${cant != null && cant !== '' && +cant > k ? ` <span class="err" title="Anotaste ${cant}">⚠ más de lo que cabe</span>` : ''}`; };
 const estKey = id => String(id).replace(/^\d+/, m => m.padStart(2, '0'));
 const EST_HUES = [212, 150, 28, 352, 275, 48, 190, 110, 320, 0, 240, 80];
@@ -1293,9 +1320,9 @@ function estSVG(desde, hasta, o){
     s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="#fff" stroke="#222" stroke-width="1.2"/>`;
     // agrupa productos consecutivos con la misma clave (familia/subfamilia) en una sola franja
     const fr = []; l.forEach(cod => { const g = estGrupo(cod, modo); const u = fr[fr.length - 1]; if (u && u.k === g[0]) { u.n++; u.cods.push(cod); } else fr.push({ k: g[0], col: g[1], t: g[2], n: 1, cods: [cod] }); });
-    const tot = l.length; let px = cx;
+    const tot = l.length, oc = l.length ? estOcup(c, l, e.cant[c.id]) : null, frOf = cod => oc && isFinite(oc.fr[cod]) ? oc.fr[cod] : 1 / tot, den = l.length ? Math.max(1, l.reduce((a, cod) => a + frOf(cod), 0)) : 1; let px = cx;
     fr.forEach((f, fi) => {
-      const w = cw * f.n / tot, ap = q && !f.cods.some(cod => norm(cod + ' ' + estDesc(cod)).includes(q));
+      const w = cw * f.cods.reduce((a, cod) => a + frOf(cod), 0) / den, ap = q && !f.cods.some(cod => norm(cod + ' ' + estDesc(cod)).includes(q));
       s += `<rect x="${px + 0.5}" y="${cy + 0.5}" width="${Math.max(w - 1, 1)}" height="${ch - 1}" fill="${bn ? '#fff' : f.col}" opacity="${ap ? 0.15 : 1}" stroke="#333" stroke-width="${bn ? 0.8 : 0.4}"/>`;
       const tc = bn ? '#000' : (oscuro(f.col) ? '#fff' : '#000');
       const txt = modo === 'producto' ? (o.imp ? (e.prods[f.cods[0]] || {}).lab || f.t : f.t) : f.n === 1 ? f.t : `${f.t} (${f.n})`; // al imprimir: nombre del material (el casillero va arriba)
@@ -1309,13 +1336,14 @@ function estSVG(desde, hasta, o){
         const maxc = Math.max(3, Math.floor((ch - 14) / 5.8)), tt = txt.length > maxc ? txt.slice(0, maxc - 1) + '…' : txt, fx = px + w / 2 + 3.5, fy = cy + ch - 4;
         s += `<text x="${fx}" y="${fy}" font-size="${w < 16 ? 8 : 9.5}" font-weight="bold" fill="${tc}" transform="rotate(-90 ${fx} ${fy})" pointer-events="none">${esc(tt)}</text>`;
       }
-      if (o.txt !== false && w >= 34 && ch >= 24 && (fi < fr.length - 1 || w >= 62)){ const ks = f.cods.map(cod => estCabe(cod, c, tot)).filter(k => k != null); if (ks.length){ const k0 = Math.min(...ks), k1 = Math.max(...ks); s += `<text x="${px + 3}" y="${cy + 10}" font-size="8" font-weight="bold" fill="${tc}" pointer-events="none">${k0 === k1 ? '≈' + k0 : k0 + '–' + k1}</text>`; } }
+      if (o.txt !== false && w >= 34 && ch >= 24 && (fi < fr.length - 1 || w >= 62)){ const ks = f.cods.map(cod => oc.q[cod] != null ? oc.q[cod] : oc.cap[cod]).filter(k => k != null), conQ = f.cods.every(cod => oc.q[cod] != null); if (ks.length){ const k0 = Math.min(...ks), k1 = Math.max(...ks); s += `<text x="${px + 3}" y="${cy + 10}" font-size="8" font-weight="bold" fill="${tc}" pointer-events="none">${k0 === k1 ? (conQ ? '' : '≈') + k0 : k0 + '–' + k1}</text>`; } }
       px += w;
     });
     const fi = o.imp ? 9.5 : 7.5; // al imprimir el casillero se lee bien
     s += `<text x="${cx + cw - 2}" y="${cy + fi + 1.5}" font-size="${fi}" ${o.imp ? 'font-weight="bold"' : ''} text-anchor="end" fill="${l.length && !bn ? '#000' : '#777'}" pointer-events="none" ${l.length && !bn ? 'paint-order="stroke" stroke="#fff" stroke-width="2.5"' : ''}>${c.id}</text>`;
+    if (!o.imp && oc && oc.over) s += `<rect x="${cx + 1.5}" y="${cy + 1.5}" width="${cw - 3}" height="${ch - 3}" fill="none" stroke="#dc2626" stroke-width="3" pointer-events="none"/><text x="${cx + cw - 3}" y="${cy + ch - 4}" font-size="10" fill="#dc2626" font-weight="bold" text-anchor="end" paint-order="stroke" stroke="#fff" stroke-width="2.5" pointer-events="none">⚠ ${Math.round(oc.usado * 100) || '∞'}%</text>`;
     if (!o.imp && l.some(estHuerf)) s += `<rect x="${cx + 2}" y="${cy + 2}" width="${cw - 4}" height="${ch - 4}" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 3" pointer-events="none"/><text x="${cx + 4}" y="${cy + ch - 4}" font-size="11" fill="#dc2626" font-weight="bold" pointer-events="none">${cw > 120 ? '⚠ no está en la ferre' : '⚠'}</text>`;
-    if (!o.imp) s += `<rect data-cel="${c.id}" data-n="${l.length}" x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="transparent" stroke="${sel ? '#e00' : 'none'}" stroke-width="3.5" onclick="estClic(event,'${c.id}')" style="cursor:pointer"><title>${c.id} · ${c.h}×${c.w} cm (alto × ancho)${l.length ? '\n' + l.map(cod => { const k = estCabe(cod, c, l.length); return `#${(e.prods[cod] || {}).n || '?'} ${cod} ${estDesc(cod)}${k != null ? ' · caben ' + k : ''}${(e.cant[c.id] || {})[cod] != null ? ' · cant. ' + e.cant[c.id][cod] : ''}`; }).join('\n') : ' · vacío'}</title></rect>`;
+    if (!o.imp) s += `<rect data-cel="${c.id}" data-n="${l.length}" x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="transparent" stroke="${sel ? '#e00' : 'none'}" stroke-width="3.5" onclick="estClic(event,'${c.id}')" style="cursor:pointer"><title>${c.id} · ${c.h}×${c.w} cm (alto × ancho)${l.length ? '\n' + l.map(cod => { const k = oc ? (oc.q[cod] != null ? null : oc.cap[cod]) : null; return `#${(e.prods[cod] || {}).n || '?'} ${cod} ${estDesc(cod)}${k != null ? ' · caben ' + k : ''}${(e.cant[c.id] || {})[cod] != null ? ' · cant. ' + e.cant[c.id][cod] : ''}`; }).join('\n') : ' · vacío'}</title></rect>`;
   });
   s += `<line x1="${izq - 4}" y1="${Y(0)}" x2="${W - 4}" y2="${Y(0)}" stroke="#000" stroke-width="2"/>`;
   [...new Set(cs.map(c => c.col))].forEach(cn => { const c = cs.find(z => z.col === cn); s += `<text x="${X(c.dx + c.dw / 2)}" y="${Y(0) + 14}" font-size="11" text-anchor="middle" font-weight="bold">${cn}</text>`; });
@@ -2085,13 +2113,13 @@ function vEstanteriaHTML(){
       const l = e.celdas[c1.id] || [];
       pDet = `<div class="row" style="align-items:center;flex-wrap:wrap"><b style="font-size:16px;flex:1">📦 Casillero ${c1.id}</b><span class="muted">columna ${c1.col} · nivel ${c1.ls.join('+')}${c1.ls.includes('F') ? ' (piso)' : ''}${c1.nsub > 1 ? ` · parte ${c1.sub} de ${c1.nsub}` : ''} · ${c1.h}×${Math.round(c1.w * 10) / 10} cm (alto × ancho)</span></div>
         <div class="row" style="margin:6px 0;flex-wrap:wrap"><button class="b" onclick="estUbAbrir(null,'${c1.id}')">＋ Agregar producto aquí</button><button class="b2" onclick="pmAbrir('${c1.id}')" title="Poner una descripción que no está en la base">✍ Descripción libre aquí</button>${l.length ? `<button class="b2" onclick="estVaciar()">Vaciar</button>` : ''}<button class="b2" onclick="EST_SEL=[];vEstanteria()">Quitar selección</button></div>
-        ${l.length ? `<table><thead><tr><th>Orden</th><th></th><th>Producto</th><th>Cantidad</th><th>Caben (holgura ${fmt(estHolg() * 10, 0)} mm)</th><th>También en</th><th></th></tr></thead><tbody>${l.map((c, i) => { const p = e.prods[c] || { f: '?', s: '?', n: '?', col: '#ddd' };
+        ${l.length ? `<table><thead><tr><th>Orden</th><th></th><th>Producto</th><th>Cantidad</th><th>Caben / espacio (holgura ${fmt(estHolg() * 10, 0)} mm)</th><th>También en</th><th></th></tr></thead><tbody>${l.map((c, i) => { const p = e.prods[c] || { f: '?', s: '?', n: '?', col: '#ddd' };
           return `<tr ${EST_MOV && EST_MOV.c === c ? 'style="background:#fff3c4"' : ''}><td style="white-space:nowrap"><button class="b2" title="Más a la izquierda" onclick="estMoverEnCelda('${c1.id}',${i},-1)">◀</button><button class="b2" title="Más a la derecha" onclick="estMoverEnCelda('${c1.id}',${i},1)">▶</button></td>
             <td style="white-space:nowrap"><button type="button" title="Cambiar el color de este producto" style="width:34px;height:26px;background:${colDe(p) || '#dddddd'};display:inline-block;border:1px solid #888;border-radius:4px;cursor:pointer;padding:0;vertical-align:middle" onclick="colorPick(this,'${colDe(p) || '#dddddd'}',v=>estColProd('${esc(c)}',v))"></button>${p.colFijo ? `<button class="b2" style="padding:2px 6px" title="Volver al color automático" onclick="estColProd('${esc(c)}','')">↺</button>` : ''}</td><td><b>${esc(c)}</b> ${esc(estDesc(c))}<br>${famBadge(c)} ${famBtn(c)}</td>
             <td><input type="number" min="0" step="any" placeholder="—" value="${(e.cant[c1.id] || {})[c] != null ? e.cant[c1.id][c] : ''}" style="width:90px" onchange="estCant('${c1.id}','${esc(c)}',this.value)"></td>
-            <td>${estCabeTxt(c, c1, l.length, (e.cant[c1.id] || {})[c])}${l.length > 1 ? `<div class="muted" style="font-size:11px">con ${l.length} productos, cada uno usa 1/${l.length} del ancho</div>` : ''}</td>
+            <td>${estOcupTxt(c, c1, l, e.cant[c1.id])}</td>
             <td>${(donde[c] || []).filter(x => x !== c1.id).map(x => `📍${x}${estQtxt((e.cant[x] || {})[c])}`).join(', ') || '—'}</td>
-            <td style="white-space:nowrap"><button class="b2" onclick="estMover('${esc(c)}','${c1.id}')">↔ Mover</button> <button class="b2" onclick="estDesasignar('${c1.id}','${esc(c)}')">✕ Sacar</button></td></tr>`; }).join('')}</tbody></table>`
+            <td style="white-space:nowrap"><button class="b2" onclick="estMover('${esc(c)}','${c1.id}')">↔ Mover</button> <button class="b2" onclick="estDesasignar('${c1.id}','${esc(c)}')">✕ Sacar</button></td></tr>`; }).join('')}</tbody></table>${(() => { const o = estOcup(c1, l, e.cant[c1.id]); if (!Object.keys(o.q).length) return l.length > 1 ? '<p class="muted" style="margin:6px 0 0">Sin cantidades anotadas: el ancho se reparte en partes iguales entre los productos.</p>' : ''; const u = Math.round(o.usado * 100); return `<div class="ocbar"><div class="ocb ${o.over ? 'over' : ''}"><i style="width:${Math.min(100, u)}%"></i></div><span class="${o.over ? 'err' : 'muted'}">${isFinite(o.usado) ? `Las cantidades anotadas usan <b>${u}%</b> del ancho` : 'Hay un producto que no cabe en el casillero'}${o.over ? ' — no caben todos juntos' : o.sinQ.length ? ` · el ${100 - u}% libre se reparte entre ${o.sinQ.length} producto(s) sin cantidad` : ` · quedan ${100 - u}% libres`}</span></div>`; })()}`
           : `<p style="margin:6px 0"><b>Vacío.</b> <span class="muted">No tiene ningún producto.</span></p>`}`;
     } else pDet = `<div class="row" style="align-items:center;flex-wrap:wrap"><b style="flex:1">📦 ${EST_SEL.length} casilleros: ${EST_SEL.join(', ')}</b>${selCods.length ? `<button class="b2" onclick="estVaciar()">Vaciar</button>` : ''}<button class="b2" onclick="EST_SEL=[];vEstanteria()">Quitar selección</button></div>
         <p style="margin:6px 0">${EST_SEL.map(id => `<b>${id}</b>: ${(e.celdas[id] || []).length ? (e.celdas[id] || []).map(c => esc(c) + estQtxt((e.cant[id] || {})[c])).join(', ') : '<span class="muted">vacío</span>'}`).join('<br>')}</p>`;
