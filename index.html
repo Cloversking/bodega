@@ -91,6 +91,8 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.evista{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eef1f5}
+.eseg{display:inline-flex;border:1px solid #d5dbe5;border-radius:9px;overflow:hidden;background:#fff}.eseg button{border:0;background:none;padding:6px 12px;font:500 13px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer}.eseg button+button{border-left:1px solid #e3e7ee}.eseg button:hover:not(:disabled){background:var(--suave)}.eseg button.on{background:var(--az);color:#fff}.eseg button:disabled{opacity:.45;cursor:default}
 .ptool{position:sticky;top:calc(var(--topH,58px) + 8px);z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:16px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
 .tstats{display:flex;gap:8px;flex:1;flex-wrap:wrap}
 .tstat{width:168px;height:54px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--suave)}
@@ -1154,6 +1156,29 @@ function estCabe(cod, c, n){
 const estCabeTxt = (cod, c, n, cant) => { const k = estCabe(cod, c, n); if (k == null) return '<span class="muted">sin medidas</span>'; return k < 1 ? '<span class="err">0 · no cabe</span>' : `<b>${fmt(k, 0)}</b> un.${cant != null && cant !== '' && +cant > k ? ` <span class="err" title="Anotaste ${cant}">⚠ más de lo que cabe</span>` : ''}`; };
 const estKey = id => String(id).replace(/^\d+/, m => m.padStart(2, '0'));
 const EST_HUES = [212, 150, 28, 352, 275, 48, 190, 110, 320, 0, 240, 80];
+let EST_VISTA = (() => { try { return JSON.parse(localStorage.getItem('bodega_est_vista')) || { t: 'all' }; } catch(e){ return { t: 'all' }; } })(), EST_FIT = (() => { try { return localStorage.getItem('bodega_est_fit') === '1'; } catch(e){ return false; } })();
+function estVistaGuardar(){ try { localStorage.setItem('bodega_est_vista', JSON.stringify(EST_VISTA)); localStorage.setItem('bodega_est_fit', EST_FIT ? '1' : ''); } catch(e){} }
+function estVistaRango(tot){ /* columnas que muestra el plano según la vista elegida */
+  const V = EST_VISTA || { t: 'all' }, R = (S.estanteria.rotulos || []).slice().sort((a, b) => a.desde - b.desde);
+  if (V.t === 'grp'){ const r = R.find(x => x.id === V.id) || R[0]; if (r) return [Math.max(1, r.desde), Math.min(tot, r.hasta), r]; }
+  if (V.t === 'rango'){ const d = Math.max(1, Math.min(tot, V.d || 1)), h = Math.max(d, Math.min(tot, V.h || tot)); return [d, h]; }
+  return [1, tot];
+}
+function estVista(v){ /* v: 'all' | 'grp:<id>' | 'rango' */
+  const tot = estTotCol();
+  if (v === 'all') EST_VISTA = { t: 'all' };
+  else if (v === 'rango'){ const [d, h] = estVistaRango(tot); EST_VISTA = { t: 'rango', d, h }; }
+  else if (v.startsWith('grp:')) EST_VISTA = { t: 'grp', id: v.slice(4) };
+  estVistaGuardar(); vEstanteria();
+}
+function estVistaRangoSet(k, val){ const tot = estTotCol(); EST_VISTA = Object.assign({ t: 'rango', d: 1, h: tot }, EST_VISTA, { t: 'rango' }); EST_VISTA[k] = Math.max(1, Math.min(tot, Math.round(+val || 1))); if (EST_VISTA.d > EST_VISTA.h){ const z = EST_VISTA.d; EST_VISTA.d = EST_VISTA.h; EST_VISTA.h = z; } estVistaGuardar(); vEstanteria(); }
+function estVistaPaso(dir){ /* ◀ ▶: grupo anterior/siguiente, o desplaza el rango en su mismo ancho */
+  const tot = estTotCol(), R = (S.estanteria.rotulos || []).slice().sort((a, b) => a.desde - b.desde);
+  if (EST_VISTA.t === 'grp'){ const i = R.findIndex(x => x.id === EST_VISTA.id), j = Math.max(0, Math.min(R.length - 1, i + dir)); if (R[j]) EST_VISTA = { t: 'grp', id: R[j].id }; }
+  else if (EST_VISTA.t === 'rango'){ const [d, h] = estVistaRango(tot), w = h - d + 1; let nd = d + dir * w; nd = Math.max(1, Math.min(tot - w + 1, nd)); EST_VISTA = { t: 'rango', d: nd, h: nd + w - 1 }; }
+  else if (R.length){ EST_VISTA = { t: 'grp', id: (dir > 0 ? R[0] : R[R.length - 1]).id }; }
+  estVistaGuardar(); vEstanteria();
+}
 let EST_ESC = 1.5, EST_SEL = [], EST_MODO = null, EST_BUS = '', EST_PF = { q: '', f: '', s: '', sin: false }, EST_AF = { q: '', f: '', s: '', sin: true, sig: true }, EST_ACT = null, EST_MOV = null, EST_NF = '', EST_NS = '';
 let EST_OPEN = { plano: true, busca: true };
 let EST_IMP = { modo: 'producto', color: true, txt: true, leyenda: false, listado: false, alc: 'all1', papel: 'A4', grupos: [], desde: 1, hasta: 30 };
@@ -2039,6 +2064,8 @@ function estConfCerrar(){ const m = $('#estConf'); if (m) m.remove(); document.r
 function vEstanteriaHTML(){
   const e = estInit(), cel = estCeldas(), donde = estDonde(), modo = e.modo;
   const totalCol = e.tramos.reduce((a, t) => a + t.cols, 0), largo = e.tramos.reduce((a, t) => a + t.cols * t.ancho, 0);
+  const [vD, vH, vR] = estVistaRango(totalCol);
+  if (EST_FIT){ const cs0 = cel.filter(c => c.col >= vD && c.col <= vH), cm = Math.max(...cs0.map(c => c.dx + c.dw)) - Math.min(...cs0.map(c => c.dx)), W0 = (($('#main') || {}).clientWidth || 1200) - 44 - 46 - 70; const Hcm = Math.max(...e.tramos.map(t => t.niveles.reduce((x, y) => x + y, 0))), Hmax = Math.max(1.2, (window.innerHeight - 330) / Hcm); EST_ESC = Math.max(0.3, Math.min(4, Hmax, +(W0 / cm).toFixed(3))); }
   const nProd = Object.keys(e.prods).length, ubic = Object.keys(donde).length;
   const usadas = cel.filter(c => (e.celdas[c.id] || []).length).length;
   const fams = estFams(e), asign = [...new Set(Object.values(e.celdas).flat())].filter(c => e.prods[c]);
@@ -2069,10 +2096,18 @@ function vEstanteriaHTML(){
     } else pDet = `<div class="row" style="align-items:center;flex-wrap:wrap"><b style="flex:1">📦 ${EST_SEL.length} casilleros: ${EST_SEL.join(', ')}</b>${selCods.length ? `<button class="b2" onclick="estVaciar()">Vaciar</button>` : ''}<button class="b2" onclick="EST_SEL=[];vEstanteria()">Quitar selección</button></div>
         <p style="margin:6px 0">${EST_SEL.map(id => `<b>${id}</b>: ${(e.celdas[id] || []).length ? (e.celdas[id] || []).map(c => esc(c) + estQtxt((e.cant[id] || {})[c])).join(', ') : '<span class="muted">vacío</span>'}`).join('<br>')}</p>`;
   }
-  const pPlano = `<div class="row" style="align-items:center;flex-wrap:wrap"><label class="muted" style="flex-direction:row;align-items:center;gap:6px">Pintar por <select onchange="estModo(this.value)">${[['familia', 'Familia'], ['sub', 'Subfamilia'], ['producto', 'Producto']].map(([v, t]) => `<option value="${v}" ${modo === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="muted" style="flex-direction:row;align-items:center;gap:6px" title="Cambia el tamaño del dibujo; las proporciones reales no cambian">Escala <select onchange="EST_ESC=+this.value;vEstanteria()">${[[0.3, '30 %'], [0.5, '50 %'], [1, '100 %'], [1.5, '150 %'], [2, '200 %'], [3, '300 %']].map(([v, t]) => `<option value="${v}" ${EST_ESC === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  const RS = (e.rotulos || []).slice().sort((a, b) => a.desde - b.desde), vSel = EST_VISTA.t === 'grp' && vR ? 'grp:' + vR.id : EST_VISTA.t;
+  const pVista = `<div class="evista"><span class="muted">Vista</span>
+      <div class="eseg"><button class="${EST_VISTA.t === 'all' ? 'on' : ''}" onclick="estVista('all')">Toda</button><button class="${EST_VISTA.t === 'grp' ? 'on' : ''}" onclick="estVista('grp:${(vR || RS[0] || {}).id || ''}')" ${RS.length ? '' : 'disabled'}>Por grupo</button><button class="${EST_VISTA.t === 'rango' ? 'on' : ''}" onclick="estVista('rango')">Rango</button></div>
+      ${EST_VISTA.t === 'grp' ? `<select onchange="estVista(this.value)" style="min-width:200px">${RS.map(r => `<option value="grp:${r.id}" ${vSel === 'grp:' + r.id ? 'selected' : ''}>${esc(r.nombre || 'Sin título')} · col. ${r.desde === r.hasta ? r.desde : r.desde + '–' + r.hasta}</option>`).join('')}</select>` : ''}
+      ${EST_VISTA.t === 'rango' ? `<label class="muted" style="flex-direction:row;align-items:center;gap:5px">Col. <input type="number" min="1" max="${totalCol}" value="${vD}" style="width:62px" onchange="estVistaRangoSet('d',this.value)"> a <input type="number" min="1" max="${totalCol}" value="${vH}" style="width:62px" onchange="estVistaRangoSet('h',this.value)"></label>` : ''}
+      ${EST_VISTA.t !== 'all' ? `<span class="eseg"><button onclick="estVistaPaso(-1)" title="${EST_VISTA.t === 'grp' ? 'Grupo anterior' : 'Columnas anteriores'}">◀</button><button onclick="estVistaPaso(1)" title="${EST_VISTA.t === 'grp' ? 'Grupo siguiente' : 'Columnas siguientes'}">▶</button></span>` : ''}
+      ${(() => { if (!EST_BUS || (vD === 1 && vH === totalCol)) return ''; const q = norm(EST_BUS), fuera = [...new Set(cel.filter(c => (c.col < vD || c.col > vH) && (e.celdas[c.id] || []).some(cod => norm(cod + ' ' + estDesc(cod)).includes(q))).map(c => c.col))]; return fuera.length ? `<span class="warn" style="font-weight:500;font-size:12px">"${esc(EST_BUS)}" también está en col. ${fuera.join(', ')} <a href="#" onclick="estVista('all');return false">ver toda</a></span>` : ''; })()}
+      <span class="muted" style="margin-left:auto">${vD === 1 && vH === totalCol ? `${totalCol} columnas` : `Columnas ${vD}–${vH} de ${totalCol}`}</span></div>`;
+  const pPlano = pVista + `<div class="row" style="align-items:center;flex-wrap:wrap"><label class="muted" style="flex-direction:row;align-items:center;gap:6px">Pintar por <select onchange="estModo(this.value)">${[['familia', 'Familia'], ['sub', 'Subfamilia'], ['producto', 'Producto']].map(([v, t]) => `<option value="${v}" ${modo === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="muted" style="flex-direction:row;align-items:center;gap:6px" title="Cambia el tamaño del dibujo; las proporciones reales no cambian">Escala <select onchange="if(this.value==='fit'){EST_FIT=true}else{EST_FIT=false;EST_ESC=+this.value}estVistaGuardar();vEstanteria()"><option value="fit" ${EST_FIT ? 'selected' : ''}>Ajustar al ancho</option>${[[0.3, '30 %'], [0.5, '50 %'], [1, '100 %'], [1.5, '150 %'], [2, '200 %'], [3, '300 %']].map(([v, t]) => `<option value="${v}" ${!EST_FIT && EST_ESC === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <input id="estHL" placeholder="🔍 Resaltar producto en el plano" value="${esc(EST_BUS)}" style="flex:1;min-width:200px" onchange="EST_BUS=this.value.trim();vEstanteria()" onkeydown="if(event.key==='Enter'){EST_BUS=this.value.trim();vEstanteria()}">${EST_BUS ? `<button class="b2" onclick="EST_BUS='';vEstanteria()">Ver todo</button>` : ''}</div>
-    ${estHuerfHTML()}<div data-keep="plano" data-arr style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-x:contain;border:1px solid #ccc;border-radius:6px;background:#fafafa;padding:4px;margin-top:6px">${estSVG(1, totalCol, { modo, color: true })}</div>
+    ${estHuerfHTML()}<div data-keep="plano" data-arr style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-x:contain;border:1px solid #ccc;border-radius:6px;background:#fafafa;padding:4px;margin-top:6px">${estSVG(vD, vH, { modo, color: true })}</div>
     ${pDet ? `<div id="estDet" style="margin-top:8px;border:2px solid #1F3864;border-radius:8px;padding:10px;background:#f8faff">${pDet}</div>` : ''}
     ${huerf.length ? `<p class="warn">Hay casilleros con productos que ya no están marcados (${[...new Set(huerf)].join(', ')}).</p>` : ''}`;
   const kp = (t, v, x) => `<div class="tstat"><span>${t}</span><b>${v}</b>${x ? `<small>${x}</small>` : ''}</div>`, tb = (ic, l, fn, cls, tt) => `<button class="tbtn ${cls || ''}" onclick="${fn}" ${tt ? `title="${tt}"` : ''}>${IC(ic, 17)}<span>${l}</span></button>`;
