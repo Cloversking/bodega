@@ -2493,9 +2493,11 @@ function etqImprimir(){
   w.document.close();
 }
 
+function I0que(){ return EST_IMP && EST_IMP.que ? EST_IMP.que : (EST_IMP && EST_IMP.listado ? 'ambos' : 'plano'); }
 function estDlgImprimir(){
   const b = $('#estImpBox'); if (b.innerHTML){ b.innerHTML = ''; return; }
-  const e = estInit(), tot = e.tramos.reduce((a, t) => a + t.cols, 0), I = Object.assign({ alc: 'all1', desde: 1, hasta: tot }, EST_IMP);
+  const e = estInit(), tot = e.tramos.reduce((a, t) => a + t.cols, 0), I = Object.assign({ alc: 'all1', desde: 1, hasta: tot, que: I0que() }, EST_IMP);
+  if (EST_VISTA && EST_VISTA.t !== 'all'){ const [vd, vh] = estVistaRango(tot); I.alc = 'rango'; I.desde = vd; I.hasta = vh; } // parte con lo que estás viendo
   const rg = I.alc === 'rango';
   b.innerHTML = `<div class="card" style="background:#f8faff"><div class="row" style="align-items:center;flex-wrap:wrap;gap:14px">
     <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px"><input type="radio" name="eiA" value="all1" ${rg ? '' : 'checked'} onchange="$('#eiR').style.opacity=.4"> <b>Todo</b> <span class="muted">(estantería completa en una hoja)</span></label>
@@ -2505,7 +2507,7 @@ function estDlgImprimir(){
     <label style="flex:1;min-width:260px">Título de la impresión (opcional)<input id="eiTit" value="${esc(I.titulo || '')}" placeholder="ej: Estantería perfiles · Suc. Olmué"></label>
     <label>En cada casillero<select id="eiM">${[['producto', 'Nombre del material'], ['familia', 'Familia'], ['sub', 'Subfamilia']].map(([v, t]) => `<option value="${v}" ${(I.modo || 'producto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px" title="Las columnas elegidas se estiran para ocupar todo el ancho de la hoja"><input type="checkbox" id="eiFit" ${I.fit ? 'checked' : ''}> <b>Toda la página</b></label>
-    <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px" title="Agrega una hoja con el código y la descripción completa de lo que hay en cada casillero"><input type="checkbox" id="eiL" ${I.listado ? 'checked' : ''}> Listado por casillero</label>
+    <label title="El listado trae casillero, código, descripción completa y cantidad, solo de las columnas elegidas">Qué imprimir<select id="eiQ">${[['plano', 'Solo la estantería'], ['ambos', 'Estantería + listado por casillero'], ['listado', 'Solo el listado por casillero']].map(([v, t]) => `<option value="${v}" ${I.que === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px" title="Leyenda de colores y nota explicativa al pie de la hoja"><input type="checkbox" id="eiLey" ${I.leyenda ? 'checked' : ''}> Leyenda abajo</label>
     <button class="b" onclick="estImprimirYa()">🖨 Imprimir</button></div>
     <p class="muted" style="margin:6px 0 0">Se imprime en A4 horizontal. <b>En cada casillero</b>: qué se escribe y cómo se colorea. <b>Toda la página</b>: las columnas elegidas ocupan todo el ancho de la hoja; sin marcar, se imprimen del mismo tamaño que en la estantería completa.</p></div>`;
@@ -2514,9 +2516,9 @@ function estImprimirYa(){
   const tot = S.estanteria.tramos.reduce((a, t) => a + t.cols, 0), alc = (document.querySelector('input[name=eiA]:checked') || {}).value || 'all1';
   let d = Math.round(+$('#eiD').value || 1), h = Math.round(+$('#eiH').value || tot);
   d = Math.max(1, Math.min(d, tot)); h = Math.max(1, Math.min(h, tot)); if (d > h) [d, h] = [h, d];
-  const titulo = String($('#eiTit').value || '').trim(), fit = $('#eiFit').checked, modo = $('#eiM').value || 'producto', listado = $('#eiL').checked, leyenda = $('#eiLey').checked;
-  EST_IMP = { alc, desde: d, hasta: h, titulo, fit, modo, listado, leyenda };
-  imprimirEstanteria({ modo, color: true, txt: true, leyenda, listado, papel: 'A4', alc, desde: d, hasta: h, titulo, fit });
+  const titulo = String($('#eiTit').value || '').trim(), fit = $('#eiFit').checked, modo = $('#eiM').value || 'producto', que = $('#eiQ').value || 'plano', listado = que !== 'plano', plano = que !== 'listado', leyenda = $('#eiLey').checked;
+  EST_IMP = { alc, desde: d, hasta: h, titulo, fit, modo, que, listado, leyenda };
+  imprimirEstanteria({ modo, color: true, txt: true, leyenda, listado, plano, papel: 'A4', alc, desde: d, hasta: h, titulo, fit });
 }
 function estPartes(o){
   const e = estInit(), tot = e.tramos.reduce((a, t) => a + t.cols, 0), gr = [];
@@ -2548,7 +2550,7 @@ function imprimirEstanteria(o){
     .ley{column-count:${o.modo === 'producto' ? 5 : 3};column-gap:10px;font-size:${o.modo === 'producto' ? 7 : 10}px;line-height:1.15;margin-top:3px} .ley span{display:block;break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ley span span{display:inline-block!important;width:${o.modo === 'producto' ? 7 : 10}px!important;height:${o.modo === 'producto' ? 7 : 10}px!important;vertical-align:0!important}
     .lst{font-size:9.5px} .lst td,.lst th{padding:1px 4px} .cc{column-count:2;column-gap:14px} .cc tr{break-inside:avoid}</style>`;
   let cuerpo = '';
-  partes.forEach(([a, b, lab], i) => {
+  if (o.plano !== false) partes.forEach(([a, b, lab], i) => {
     const cods = [...new Set(cel.filter(c => c.col >= a && c.col <= b).flatMap(c => e.celdas[c.id] || []))].filter(c => e.prods[c]);
     const nLey = o.modo === 'producto' ? Math.ceil(cods.length / 5) : Math.ceil(new Set(cods.map(c => o.modo === 'sub' ? subKey(e.prods[c].f, e.prods[c].s) : e.prods[c].f)).size / 3);
     const h = (o.leyenda ? Math.max(78, 172 - nLey * (o.modo === 'producto' ? 2.85 : 4.4)) : 178) * K * (A3 ? 1.04 : 1);
@@ -2558,9 +2560,12 @@ function imprimirEstanteria(o){
   });
   EST_BUS = bus;
   if (o.listado){
-    const filas = cel.filter(c => (e.celdas[c.id] || []).length).flatMap(c => e.celdas[c.id].map((cod, i) => { const p = e.prods[cod] || { f: '?', s: '?', n: '?' };
-      return `<tr><td>${i ? '' : `<b>${c.id}</b>`}</td><td>#${p.n}</td><td>${esc(cod)}</td><td>${esc(estDesc(cod))}</td><td>${esc(e.famAb[p.f] || p.f)} › ${esc(p.s)}</td></tr>`; }));
-    cuerpo += `<div class="hoja"><h1 style="font-size:15px">Contenido por casillero</h1><div class="cc"><table class="lst" style="border-collapse:collapse;width:100%"><thead><tr><th>Casillero</th><th>#</th><th>Código</th><th>Producto</th><th>Familia › Sub</th></tr></thead><tbody>${filas.join('') || '<tr><td colspan="5">Sin productos asignados.</td></tr>'}</tbody></table></div></div>`;
+    const enRango = c => partes.some(([a, b]) => c.col >= a && c.col <= b), orden = id => estKey(id);
+    const cs = cel.filter(c => enRango(c) && (e.celdas[c.id] || []).length).sort((x, y) => orden(x.id) < orden(y.id) ? -1 : orden(x.id) > orden(y.id) ? 1 : 0);
+    const filas = cs.flatMap(c => e.celdas[c.id].map((cod, i) => { const p = e.prods[cod] || { f: '?', s: '?', n: '?' }, q = (e.cant[c.id] || {})[cod];
+      return `<tr style="${i ? '' : 'border-top:1px solid #bbb'}"><td>${i ? '' : `<b>${c.id}</b>`}</td><td>#${p.n}</td><td>${esc(cod)}</td><td>${esc(estDesc(cod))}</td><td style="text-align:right">${q != null && q !== '' ? fmt(+q, 0) : ''}</td><td>${esc(e.famAb[p.f] || p.f)} › ${esc(p.s)}</td></tr>`; }));
+    const rangoTxt = partes.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
+    cuerpo += `<div class="hoja"><div style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="font-size:15px;margin:0 0 4px">${o.titulo ? esc(o.titulo) + ' — ' : ''}Contenido por casillero <span style="font-size:11px;font-weight:normal">· columnas ${rangoTxt} · ${cs.length} casilleros</span></h1><span style="font-size:10px">${fecha}</span></div><div class="cc"><table class="lst" style="border-collapse:collapse;width:100%"><thead><tr><th>Casillero</th><th>#</th><th>Código</th><th>Producto</th><th>Cant.</th><th>Familia › Sub</th></tr></thead><tbody>${filas.join('') || '<tr><td colspan="6">Sin productos en esas columnas.</td></tr>'}</tbody></table></div></div>`;
   }
   imprimir('Estantería', css + cuerpo);
 }
