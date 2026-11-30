@@ -340,7 +340,19 @@ if (typeof CATALOGO_EXTRA !== 'undefined'){
   const _have = new Set(PRODUCTOS.map(p => norm(p[0]).trim()));
   for (const p of CATALOGO_EXTRA){ const k = norm(p[0]).trim(); if (!_have.has(k)){ _have.add(k); PRODUCTOS.push(p); } }
 }
-const hayP = p => p[10] || (p[10] = norm(p[0] + ' ' + p[1]));
+/* Texto de búsqueda: código + descripción + nombres equivalentes del perfil, para encontrarlo aunque la ferre lo llame distinto
+   (ej: "TUBO FIERRO 13/4X2MM" también aparece con "perfil redondo 1 3/4", "tubular redondo 13/4x2"). */
+const PALIAS = { cuad: 'PERFIL TUBULAR CUADRADO TUBO', rect: 'PERFIL TUBULAR RECTANGULAR TUBO', red: 'PERFIL TUBULAR REDONDO TUBO CANERIA', ang: 'PERFIL ANGULO', canal: 'PERFIL CANAL', cost: 'PERFIL COSTANERA', plet: 'PLETINA BARRA PLANA', barra: 'FIERRO REDONDO LISO', bcuad: 'FIERRO CUADRADO LISO' };
+function prodAlias(d){
+  if (typeof ptDetectar !== 'function') return ''; let r = null; try { r = ptDetectar(d); } catch(e){} if (!r || !PALIAS[r.t]) return '';
+  let a = PALIAS[r.t]; const v = r.v || {};
+  if (r.t === 'red' && v.D){ const i = v.D / 25.4, w = Math.floor(i + 1e-6), fr = Math.round((i - w) * 8); let f = '';
+    if (fr){ let nu = fr, de = 8; while (nu % 2 === 0){ nu /= 2; de /= 2; } f = nu + '/' + de; }
+    const pul = w && f ? `${w} ${f}` : w ? String(w) : f, pegado = w && f ? `${w}${f}` : pul;
+    a += ` ${pul}" ${pegado} ${pul.replace(' ', '-')} ${pul}X${v.e} ${pegado}X${v.e} ${(+v.D).toFixed(1)}MM`; }
+  return ' ' + a;
+}
+const hayP = p => p[10] || (p[10] = norm(p[0] + ' ' + p[1] + prodAlias(p[1])));
 const NB_BOD = PRODUCTOS.filter(p => p[9] !== 'S').length, NB_SALA = PRODUCTOS.length - NB_BOD;
 const badgeOrigen = p => p[9] === 'S' ? '<span class="tag OSALA">SALA</span>' : '<span class="tag OBOD">BODEGA</span>';
 const PMAP = new Map(PRODUCTOS.map(p => [norm(p[0]), p]));
@@ -515,7 +527,7 @@ function cmdBuscar(q){
     if (/^\d+[A-F]/.test(Q.replace(/\s/g, ''))){ const id = Q.replace(/\s/g, ''), e = estInit(), ids = Object.keys(e.celdas).filter(k => k.startsWith(id) && (e.celdas[k] || []).length).slice(0, 6);
       ids.forEach(k => R.push({ sec: 'Casilleros', ic: '🗄', t: 'Casillero ' + k, s: e.celdas[k].map(c => (PROD_MAP[c] || [c, c])[1]).join(' · '), go: [() => { EST_BUS = e.celdas[k][0]; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }] })); }
     const ub = cmdUbic(), qc = Q.replace(/\s/g, ''), cand = [];
-    for (const p of PRODUCTOS){ const c = String(p[0]), nc = norm(c); if (nc.startsWith(qc) || has(p[1])) cand.push([(nc === qc ? 0 : nc.startsWith(qc) ? 1 : 3) + (ub[c] ? 0 : 1) + (p[9] === 'S' ? 1 : 0) + (/NO VENDER/i.test(p[1]) ? 4 : 0) + (p[8] === false || p[8] === 0 ? 2 : 0), p]); if (cand.length > 400) break; }
+    for (const p of PRODUCTOS){ const c = String(p[0]), nc = norm(c); if (nc.startsWith(qc) || has(p[1] + prodAlias(p[1]))) cand.push([(nc === qc ? 0 : nc.startsWith(qc) ? 1 : 3) + (ub[c] ? 0 : 1) + (p[9] === 'S' ? 1 : 0) + (/NO VENDER/i.test(p[1]) ? 4 : 0) + (p[8] === false || p[8] === 0 ? 2 : 0), p]); if (cand.length > 400) break; }
     cand.sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, p]) => R.push(cmdProd(p, ub[String(p[0])] || [])));
     (S.personal || []).filter(x => x.nombre && has([x.nombre, x.cargo, x.turno].join(' '))).slice(0, 5).forEach(x => R.push({ sec: 'Trabajadores', ic: '👤', t: x.nombre, s: [x.cargo, x.turno ? 'turno ' + x.turno : ''].filter(Boolean).join(' · '), go: [() => { PBUS = x.nombre; TAB === 'personal' ? render() : irA('personal'); }] }));
     (S.sectors || []).filter(x => has(x.nombre + ' ' + (x.ruta || ''))).slice(0, 5).forEach(x => R.push({ sec: 'Sectores', ic: '📍', t: x.nombre, s: 'Ruta ' + (x.ruta || 'sin ruta'), go: [() => { irA('mapa'); setTimeout(() => { if (MAPA) enfocarRuta(x.ruta || 'Sin ruta'); }, 900); }] }));
