@@ -91,6 +91,17 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.ptool{position:sticky;top:calc(var(--topH,58px) + 8px);z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:16px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.tstats{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+.tstat{width:168px;height:54px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--suave)}
+.tstat>span{font-size:11px;color:var(--mu);line-height:1.2}.tstat b{font-size:16px;font-weight:700;line-height:1.2;color:var(--tx)}.tstat small{font-size:10.5px;color:var(--mu);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tbtns{display:flex;gap:6px;flex-wrap:wrap}
+summary.psum{cursor:pointer;font-size:15px;font-weight:600;color:var(--tx);list-style:none;display:flex;align-items:center;gap:8px}summary.psum::-webkit-details-marker{display:none}summary.psum::before{content:'▸';color:#94a3b8;font-size:12px;transition:transform .15s}details[open]>summary.psum::before{transform:rotate(90deg)}
+.tbtn{width:128px;height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d5dbe5;background:#fff;color:#1e293b;border-radius:9px;font:500 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.tbtn:hover{background:var(--suave);border-color:#b9c4d6}.tbtn .ic{color:var(--az2);flex:none}
+.tbtn.pri{background:var(--az);border-color:var(--az);color:#fff}.tbtn.pri .ic{color:#fff}.tbtn.pri:hover{background:#17305c}
+@media(max-width:900px){.tstat{width:calc(33.3% - 6px);min-width:120px}.tbtn{width:calc(33.3% - 4px);min-width:110px}}
 :root{--az:#1e3a6e;--az2:#2b5aa8;--bd:#e3e7ee;--tx:#0f172a;--mu:#64748b;--fondo:#f4f6fa;--suave:#f8fafc}
 body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--fondo);color:var(--tx);padding-bottom:110px}
 header{background:#fff;color:var(--tx);border-bottom:1px solid var(--bd);padding:0 22px;height:58px;gap:14px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
@@ -441,6 +452,10 @@ const SVGP = {
   imp_est: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
   csv: '<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
   resp: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  paleta: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.7 5.7 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/>',
+  borrar: '<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L13 5l6 6-8.3 8.3a1 1 0 0 1-.7.3z"/><path d="M22 21H7M5 11l6 6"/>',
+  carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   chev: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
 };
 const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
@@ -1802,7 +1817,7 @@ function estFiltroVivo(inp, cont, cnt){
   if (cnt) $('#' + cnt).textContent = k + ' producto(s)';
 }
 /* Panel colapsable que recuerda si está abierto */
-const panel = (k, titulo, cuerpo, extra) => `<details class="card" ${EST_OPEN[k] ? 'open' : ''} ontoggle="EST_OPEN['${k}']=this.open" ${extra || ''}><summary style="cursor:pointer;font-weight:bold;color:var(--az);font-size:16px">${titulo}</summary><div style="margin-top:10px">${cuerpo}</div></details>`;
+const panel = (k, titulo, cuerpo, extra) => `<details class="card" ${EST_OPEN[k] ? 'open' : ''} ontoggle="EST_OPEN['${k}']=this.open" ${extra || ''}><summary class="psum">${String(titulo).replace(/^\s*(\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u, '')}</summary><div style="margin-top:10px">${cuerpo}</div></details>`;
 function vEstanteria(){
   // guarda la posición de la página y de las zonas con scroll para restaurarla después de redibujar
   const pos = { y: window.scrollY, z: {} };
@@ -2045,10 +2060,9 @@ function vEstanteriaHTML(){
     ${estHuerfHTML()}<div data-keep="plano" data-arr style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-x:contain;border:1px solid #ccc;border-radius:6px;background:#fafafa;padding:4px;margin-top:6px">${estSVG(1, totalCol, { modo, color: true })}</div>
     ${pDet ? `<div id="estDet" style="margin-top:8px;border:2px solid #1F3864;border-radius:8px;padding:10px;background:#f8faff">${pDet}</div>` : ''}
     ${huerf.length ? `<p class="warn">Hay casilleros con productos que ya no están marcados (${[...new Set(huerf)].join(', ')}).</p>` : ''}`;
-  const kp = (t, v, x) => `<div class="card" style="margin:0;padding:6px 12px"><div class="muted">${t}</div><b style="font-size:18px">${v}</b>${x || ''}</div>`;
-  $('#main').innerHTML = `<div class="row noprint" style="margin-bottom:8px;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-weight:bold;color:var(--az);font-size:18px;flex:1">🗄 Estantería</span>
-      ${kp('Productos ubicados', ubic)}${kp('Casilleros usados / libres', `${usadas} / ${cel.length - usadas}`, ` <span class="muted">(${totalCol} col · ${(largo / 100).toFixed(2).replace('.', ',')} m)</span>`)}
-      <button class="b2" onclick="estConfAbrir()">⚙ Colores y medidas</button><button class="b2" onclick="estLimpiar()">🧹 Limpiar</button><button class="b2" onclick="epAbrir()" title="Guardar y cargar propuestas de la estantería">📂 Propuestas</button><button class="b2" onclick="document.getElementById('estRestIn').click()" title="Vuelve a cargar un respaldo descargado">↩ Restaurar respaldo</button><input type="file" id="estRestIn" accept=".json" class="hide" onchange="estRestaurar(this.files[0]);this.value=''"><button class="b" onclick="estDlgImprimir()">🖨 Imprimir</button></div>
+  const kp = (t, v, x) => `<div class="tstat"><span>${t}</span><b>${v}</b>${x ? `<small>${x}</small>` : ''}</div>`, tb = (ic, l, fn, cls, tt) => `<button class="tbtn ${cls || ''}" onclick="${fn}" ${tt ? `title="${tt}"` : ''}>${IC(ic, 17)}<span>${l}</span></button>`;
+  $('#main').innerHTML = `<div class="ptool noprint"><div class="tstats">${kp('Productos ubicados', ubic, 'en la estantería')}${kp('Casilleros usados / libres', `${usadas} / ${cel.length - usadas}`, `${totalCol} col · ${(largo / 100).toFixed(2).replace('.', ',')} m`)}${(() => { const nh = Object.values(e.celdas).flat().filter(estHuerf).length; return kp('Fuera de la ferre', nh ? `<span style="color:var(--er)">${nh}</span>` : '0', nh ? 'casilleros en rojo' : 'todo vigente'); })()}</div>
+      <div class="tbtns">${tb('paleta', 'Colores', 'estConfAbrir()', '', 'Colores, grupos y medidas de la estantería')}${tb('borrar', 'Limpiar', 'estLimpiar()')}${tb('carpeta', 'Propuestas', 'epAbrir()', '', 'Guardar y cargar propuestas de la estantería')}${tb('deshacer', 'Restaurar', "document.getElementById('estRestIn').click()", '', 'Vuelve a cargar un respaldo descargado')}<input type="file" id="estRestIn" accept=".json" class="hide" onchange="estRestaurar(this.files[0]);this.value=''">${tb('imp_est', 'Imprimir', 'estDlgImprimir()', 'pri')}</div></div>
     <div id="estImpBox"></div>
     ${panel('plano', '🗺 Estantería', pPlano)}
     ${panel('busca', '🔎 Buscador de productos', pBusca)}
