@@ -74,12 +74,8 @@ body{padding-bottom:86px}
 .dockin{display:flex;align-items:center;gap:2px;background:rgba(31,56,100,.94);backdrop-filter:blur(6px);border-radius:16px;padding:6px 8px;box-shadow:0 8px 28px #0004;overflow-x:auto;overflow-y:visible;scrollbar-width:none}
 .dk{position:relative;border:0;background:none;color:#fff;font-size:20px;width:44px;height:44px;border-radius:11px;cursor:pointer;flex:none;transition:background .15s,transform .15s}
 .dk:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}.dk.on{background:rgba(255,255,255,.22)}
-.dkl{display:none}#dktip{position:fixed;z-index:95;transform:translate(-50%,-100%);white-space:nowrap;background:#111827;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s}#dktip.ver{opacity:1}
+.dkl{display:none}
 .dsep{width:1px;height:26px;background:rgba(255,255,255,.22);margin:0 5px;flex:none}.dsep.big{width:2px;height:32px;background:rgba(255,255,255,.55);margin:0 8px}
-.dkbus{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#dbe5f5;border-radius:11px;cursor:pointer;font-size:14px;flex:none;margin-right:2px}.dkbus:hover{background:rgba(255,255,255,.16);color:#fff}.dkbus kbd{font:11px sans-serif;background:rgba(255,255,255,.12);border-radius:4px;padding:2px 5px;color:#c7d3ea}
-.dsec{display:flex;gap:2px;background:rgba(255,255,255,.07);border-radius:12px;padding:3px}
-.dkp{display:flex;align-items:center;gap:0;height:38px;border:0;background:none;color:#fff;font-size:19px;padding:0 9px;border-radius:9px;cursor:pointer;flex:none}.dkp span{font-size:13px;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .2s,margin .2s}.dkp:hover{background:rgba(255,255,255,.14)}.dkp:hover span{max-width:140px;margin-left:7px}.dkp.on{background:#fff;color:var(--az)}.dkp.on span{max-width:160px;margin-left:7px;font-weight:600}
-#dkpop{position:fixed;z-index:96;transform:translate(-50%,-100%);background:#fff;border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;min-width:190px;opacity:0;pointer-events:none;transition:opacity .12s}#dkpop.ver{opacity:1;pointer-events:auto}#dkpop .dph{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;padding:4px 10px 6px}#dkpop button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:8px 10px;border-radius:8px;font-size:14px;color:#1f2937;cursor:pointer;text-align:left}#dkpop button:hover{background:#eef3fb;color:var(--az)}
 #cmdk{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.35);backdrop-filter:blur(2px);display:none;align-items:flex-start;justify-content:center;padding-top:12vh}#cmdk.ver{display:flex}
 .cmbox{width:min(680px,94vw);background:#fff;border-radius:14px;box-shadow:0 24px 60px #0005;overflow:hidden}.cmin{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:18px}.cmin .sx{flex:1}.cmin input{flex:1;border:0;outline:none;font-size:17px;padding:6px 0;background:none;box-shadow:none}.cmin kbd{font:11px sans-serif;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:2px 6px;color:#64748b}
 #cmdR{max-height:56vh;overflow:auto;padding:6px}.cmsec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;padding:8px 10px 4px}.cmit{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:9px;cursor:pointer}.cmit.on{background:#eef3fb}.cmic{font-size:18px;width:24px;text-align:center}.cmtx{flex:1;min-width:0;display:flex;flex-direction:column}.cmtx b{font-weight:600;color:#1f2937;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmtx small{color:#64748b;font-size:12px}.cmub{color:var(--az)}.cmbt{display:none;gap:4px}.cmit.on .cmbt{display:flex}.cmbt button{border:1px solid #c9d6ec;background:#fff;color:var(--az);border-radius:7px;padding:4px 8px;font-size:12px;cursor:pointer;white-space:nowrap}.cmbt button:hover{background:#e3ebf8}.cmvac{padding:24px;text-align:center;color:#94a3b8}
@@ -93,6 +89,45 @@ body{padding-bottom:86px}
 .kpi{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px 14px;cursor:pointer;transition:box-shadow .15s,transform .15s}.kpi:hover{box-shadow:0 3px 10px #0002;transform:translateY(-1px)}
 .kpi .v{font-size:26px;font-weight:700;color:var(--az);line-height:1.1}.kpi .t{font-size:12px;color:var(--mu)}.kpi.alerta .v{color:var(--wa)}.kpi.err .v{color:var(--er)}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
+
+/* ===== Tema 2026-11-30: más limpio ===== */
+:root{--az:#1e3a6e;--az2:#2b5aa8;--bd:#e3e7ee;--tx:#0f172a;--mu:#64748b;--fondo:#f4f6fa;--suave:#f8fafc}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--fondo);color:var(--tx);padding-bottom:110px}
+header{background:#fff;color:var(--tx);border-bottom:1px solid var(--bd);padding:0 22px;height:58px;gap:14px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+header h1{flex:none;display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;color:var(--az);letter-spacing:-.01em}
+header .logo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--az);color:#fff}
+#hpag{flex:1;display:flex;align-items:center;gap:9px;color:var(--tx);min-width:0}#hpag .hsep{width:1px;height:22px;background:var(--bd);margin-right:5px}#hpag b{font-size:16px;font-weight:600}#hpag small{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin-left:2px}#hpag .ic{color:var(--az2)}
+header .who{font-size:13px;color:var(--mu);opacity:1}
+header #btnOut{border-radius:8px}
+#nav{display:none!important}
+main{padding:22px 22px 0}
+.card{border:1px solid var(--bd);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04);margin-bottom:16px}
+.card h2{font-size:15px;font-weight:600;color:var(--tx);letter-spacing:-.005em}
+.colh::before{color:#94a3b8}
+input,select,textarea{border:1px solid #d5dbe5;border-radius:8px;padding:7px 10px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#93acd8;box-shadow:0 0 0 3px rgba(43,90,168,.12)}
+button.b{background:var(--az);border-radius:8px;padding:8px 15px;font-weight:500;transition:background .15s}button.b:hover{background:#17305c}
+button.b2{border:1px solid #d5dbe5;color:#1e293b;border-radius:8px;padding:7px 13px;transition:background .15s,border-color .15s}button.b2:hover{background:var(--suave);border-color:#b9c4d6}
+.b2.on{background:#eaf0fa;border-color:#a9bde0;color:var(--az)}
+th{background:var(--suave);color:#475569;font-size:12px;font-weight:600;border-bottom:1px solid var(--bd)}
+td{border-bottom:1px solid #eef1f5}
+.kpi{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}.kpi .v{font-size:27px;font-weight:700;color:var(--tx)}.kpi .t{color:var(--mu)}.kpi:hover{box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.acc{background:#fff;border:1px solid var(--bd);border-radius:12px;color:#1e293b;font-weight:500;transition:border-color .15s,box-shadow .15s}.acc:hover{border-color:#b9c4d6;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.acci{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:#eef3fb;color:var(--az2);flex:none}
+.toast{border-radius:10px}
+#dock{bottom:16px}
+.dockin{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:2px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(15,23,42,.08);border-radius:20px;padding:7px;box-shadow:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);overflow-x:auto;scrollbar-width:none}
+.dockin .dk{display:flex;flex-direction:column;align-items:center;gap:0;width:62px;min-width:0;height:auto;padding:0 4px;border:0;background:none;color:#64748b;cursor:pointer;border-radius:13px;flex:none;transform:none!important}
+.dockin .dki{display:flex;align-items:center;justify-content:center;width:44px;height:42px;border-radius:12px;transition:background .15s,color .15s}
+.dockin .dk:hover .dki{background:#f1f5f9;color:var(--tx)}
+.dockin .dk.on .dki{background:var(--az);color:#fff;box-shadow:0 4px 10px rgba(30,58,110,.3)}
+.dockin .dkl{display:block;max-width:60px;text-overflow:ellipsis;font-size:10.5px;font-weight:500;line-height:1;white-space:nowrap;color:#475569;max-height:0;opacity:0;overflow:hidden;transition:max-height .18s,opacity .18s,margin .18s}
+.dockin:hover .dkl{max-height:14px;opacity:1;margin:5px 0 3px}
+.dockin .dk.on .dkl{color:var(--az);font-weight:600}
+.dockin .dsep{width:1px;height:30px;background:var(--bd);margin:6px 4px;flex:none}
+.dockin .dkhide{width:40px}.dockin .dkhide .dki{width:30px;color:#94a3b8}
+.dkmin{display:flex;align-items:center;justify-content:center;width:52px;height:28px;border-radius:14px;border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(15,23,42,.14);color:#475569;cursor:pointer}
+@media(hover:none){.dockin .dkl{max-height:14px;opacity:1;margin:4px 0 2px;font-size:10px}}
 </style>
 <link rel="manifest" href="manifest.json">
 <script src="catalogo.js"></script>
@@ -103,7 +138,7 @@ body{padding-bottom:86px}
 <body>
 <div id="block"><div><b>Sin conexión a internet</b><br><br>Esta herramienta solo funciona con internet. Revisa la conexión; se reintenta automáticamente.</div></div>
 <div class="toast" id="toast"></div>
-<div id="top"><header><h1>📦 Bodega</h1><span class="who" id="who"></span><span id="filestate" class="who"></span><button class="b2 noprint hide" id="btnOut" onclick="logout()">Salir</button></header>
+<div id="top"><header><h1><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span>Bodega</h1><span id="hpag"></span><span class="who" id="who"></span><span id="filestate" class="who"></span><button class="b2 noprint hide" id="btnOut" onclick="logout()">Salir</button></header>
 <nav id="nav" class="hide"></nav></div>
 <main id="main"></main>
 <div id="dock" class="noprint hide"></div>
@@ -389,6 +424,26 @@ function login(){
 function logout(){ remuBloquear(); USER = null; sessionStorage.removeItem('desp_user'); pantallaInicio(); }
 
 /* ===================== NAVEGACIÓN ===================== */
+const SVGP = {
+  inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  ruta: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  guardados: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+  flota: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 10h18M8 4v6M16 4v6"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/>',
+  mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  sectores: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  estanteria: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>',
+  productos: '<path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
+  etiquetado: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  personal: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
+  turnos: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
+  admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  remu: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  imp_est: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  csv: '<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+  resp: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
+};
+const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
 const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', productos: '⚖', etiquetado: '🏷', personal: '👥', turnos: '📅', admin: '⚙', remu: '💰' };
 const GRUPOS = [
   { k: 'inicio', l: '🏠 Inicio', tabs: [['inicio', 'Inicio']] },
@@ -405,42 +460,11 @@ const grupoDe = t => (GRUPOS.find(g => g.tabs.some(x => x[0] === t)) || GRUPOS[0
 function dockRender(){
   const d = $('#dock'); if (!d) return; if (!USER){ d.classList.add('hide'); return; } d.classList.remove('hide');
   let oculto = false; try { oculto = localStorage.getItem('bodega_dock') === '0'; } catch(e){}
-  if (oculto){ d.className = 'noprint dockmin'; d.innerHTML = `<button class="dk" onclick="dockVer(true)">▴<span class="dkl">Mostrar barra</span></button>`; return; }
+  if (oculto){ d.className = 'noprint dockmin'; d.innerHTML = `<button class="dkmin" onclick="dockVer(true)" title="Mostrar menú">${IC('chevup', 18)}</button>`; return; }
   d.className = 'noprint';
-  const adm = USER.rol === 'admin', gAct = TAB === 'remu' ? 'admin' : grupoDe(TAB).k, gs = GRUPOS.filter(g => g.k !== 'inicio' && (!g.admin || adm));
-  const it = (ic, l, fn, cls, extra) => `<button class="dk ${cls || ''}" onclick="${fn}" ${extra || ''}>${ic}<span class="dkl">${esc(l)}</span></button>`, sep = big => `<span class="dsep${big ? ' big' : ''}"></span>`;
-  const busca = `<button class="dkbus" onclick="cmdAbrir()" title="Buscar (Ctrl+K)">🔍<span>Buscar</span><kbd>Ctrl K</kbd></button>`;
-  let h = busca + sep();
-  if (TAB === 'inicio'){
-    h += gs.map(g => it(g.l.split(' ')[0], g.l.replace(/^\S+\s/, ''), `irGrupo('${g.k}')`, 'dkg', `data-g="${g.k}"`)).join('') + (adm ? it(ICO.remu, 'Remuneración', "irA('remu')") : '');
-  } else {
-    const g = GRUPOS.find(x => x.k === gAct), pags = TAB === 'remu' ? [['admin', 'Administración'], ['remu', 'Remuneración']] : g.tabs;
-    h += it(ICO.inicio, 'Inicio', "irA('inicio')") + gs.filter(x => x.k !== gAct).map(x => it(x.l.split(' ')[0], x.l.replace(/^\S+\s/, ''), `irGrupo('${x.k}')`, 'dkg', `data-g="${x.k}"`)).join('')
-      + sep(true) + `<span class="dsec">${pags.map(([k, l]) => `<button class="dkp${k === TAB ? ' on' : ''}" onclick="irA('${k}')" title="${esc(l)}">${ICO[k]}<span>${esc(l)}</span></button>`).join('')}</span>`;
-  }
-  d.innerHTML = `<div class="dockin">${h}${sep()}<button class="dk dkhide" onclick="dockVer(false)">▾<span class="dkl">Ocultar barra</span></button></div>`;
+  const adm = USER.rol === 'admin', act = TAB, pags = [...TABS.filter(([k]) => k !== 'admin' || adm), ...(adm ? [['remu', 'Remuneración']] : [])];
+  d.innerHTML = `<div class="dockin">${pags.map(([k, l]) => `<button class="dk${k === act ? ' on' : ''}" onclick="irA('${k}')" aria-label="${esc(l)}"><span class="dki">${IC(k, 21)}</span><span class="dkl">${esc(l.replace('Armar reparto', 'Reparto').replace('Administración', 'Admin').replace('Remuneración', 'Remun.').replace('Trabajadores', 'Personal'))}</span></button>`).join('')}<span class="dsep"></span><button class="dk dkhide" onclick="dockVer(false)" aria-label="Ocultar menú"><span class="dki">${IC('chev', 18)}</span><span class="dkl">Ocultar</span></button></div>`;
 }
-/* etiqueta flotante y, en las secciones, menú con sus páginas para ir directo */
-(function(){
-  const el = (id, cls) => document.getElementById(id) || document.body.appendChild(Object.assign(document.createElement('div'), { id, className: cls || '' }));
-  let tPop = null;
-  const ocultarPop = () => { tPop = setTimeout(() => el('dkpop').classList.remove('ver'), 220); };
-  document.addEventListener('mouseover', e => {
-    const tip = el('dktip'), pop = el('dkpop'), t = e.target.closest ? e.target : null; if (!t) return;
-    if (t.closest('#dkpop')){ clearTimeout(tPop); return; }
-    const b = t.closest('#dock .dk'), g = b && b.dataset.g;
-    if (g){
-      tip.classList.remove('ver'); clearTimeout(tPop); const gr = GRUPOS.find(x => x.k === g), r = b.getBoundingClientRect();
-      pop.innerHTML = `<div class="dph">${esc(gr.l)}</div>` + gr.tabs.map(([k, l]) => `<button onclick="irA('${k}')"><span>${ICO[k]}</span>${esc(l)}</button>`).join('');
-      pop.style.left = (r.left + r.width / 2) + 'px'; pop.style.top = (r.top - 10) + 'px'; pop.classList.add('ver'); return;
-    }
-    if (pop.classList.contains('ver') && !t.closest('#dock .dk[data-g]')) ocultarPop();
-    if (!b){ tip.classList.remove('ver'); return; }
-    const r = b.getBoundingClientRect(); tip.textContent = b.querySelector('.dkl').textContent; tip.style.left = (r.left + r.width / 2) + 'px'; tip.style.top = (r.top - 8) + 'px'; tip.classList.add('ver');
-  });
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#dock, #dkpop')){ el('dktip').classList.remove('ver'); el('dkpop').classList.remove('ver'); } }, true);
-})();
-
 /* ---- Buscador general (Ctrl+K o la tecla /): páginas, acciones, productos con su casillero, trabajadores, sectores y camiones ---- */
 let CMD = { q: '', r: [], i: 0 };
 function cmdAbrir(q){
@@ -465,9 +489,9 @@ function cmdBuscar(q){
   if (!ws.length){
     const rec = (() => { try { return JSON.parse(localStorage.getItem('bodega_cmd_rec') || '[]'); } catch(e){ return []; } })();
     rec.forEach(c => { const p = PROD_MAP[c]; if (p) R.push(cmdProd(p, null, 'Recientes')); });
-    pags.forEach(([k, l]) => R.push({ sec: 'Ir a', ic: ICO[k], t: l, go: [() => irA(k)] }));
+    pags.forEach(([k, l]) => R.push({ sec: 'Ir a', ic: IC(k, 18), t: l, go: [() => irA(k)] }));
   } else {
-    pags.filter(([k, l]) => has(l)).forEach(([k, l]) => R.push({ sec: 'Páginas', ic: ICO[k], t: l, go: [() => irA(k)] }));
+    pags.filter(([k, l]) => has(l)).forEach(([k, l]) => R.push({ sec: 'Páginas', ic: IC(k, 18), t: l, go: [() => irA(k)] }));
     ACCESOS.filter(a => !TABS.some(t => t[0] === a[0]) && (!a[3] || adm) && has(a[2])).forEach(a => R.push({ sec: 'Acciones', ic: a[1], t: a[2], go: [() => acceso(a[0])] }));
     if (/^\d+[A-F]/.test(Q.replace(/\s/g, ''))){ const id = Q.replace(/\s/g, ''), e = estInit(), ids = Object.keys(e.celdas).filter(k => k.startsWith(id) && (e.celdas[k] || []).length).slice(0, 6);
       ids.forEach(k => R.push({ sec: 'Casilleros', ic: '🗄', t: 'Casillero ' + k, s: e.celdas[k].map(c => (PROD_MAP[c] || [c, c])[1]).join(' · '), go: [() => { EST_BUS = e.celdas[k][0]; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }] })); }
@@ -518,10 +542,12 @@ function colapsables(){
   document.querySelectorAll('#main .card').forEach(card => {
     const f = card.firstElementChild; if (!f || card.dataset.col) return;
     const h = f.tagName === 'H2' ? f : (f.querySelector(':scope > h2') || (f.tagName === 'DETAILS' ? null : null)); if (!h) return;
+    if (/^\p{Extended_Pictographic}/u.test(h.textContent.trim())) [...h.childNodes].some(n => { if (n.nodeType === 3 && n.textContent.trim()){ n.textContent = n.textContent.replace(/^\s*(\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u, ''); return true; } return false; });
     card.dataset.col = 1; const key = 'bodega_col_' + TAB + '_' + h.textContent.replace(/\(\d+\)|\d+/g, '').trim().slice(0, 40);
     f.classList.add('colhdr'); h.classList.add('colh'); try { if (localStorage.getItem(key) === '1') card.classList.add('cerr'); } catch(e){}
     f.addEventListener('click', ev => { if (ev.target.closest('button,a,input,select,label,textarea') || (f !== h && !ev.target.closest('h2'))) return; card.classList.toggle('cerr'); try { localStorage.setItem(key, card.classList.contains('cerr') ? '1' : ''); } catch(e){} });
   });
+  document.querySelectorAll('#main button.b, #main button.b2, #main a.b2').forEach(b => { if (b.dataset.le) return; b.dataset.le = 1; const n = [...b.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (n && /^\s*(\p{Extended_Pictographic}|[\u2190-\u21FF\u2700-\u27BF\u2B00-\u2BFF])/u.test(n.textContent) && /[a-záéíóúñ]{2}/i.test(n.textContent)) n.textContent = n.textContent.replace(/^\s*(\p{Extended_Pictographic}|[\u2190-\u21FF\u2700-\u27BF\u2B00-\u2BFF]|\uFE0F|\u200D)+\s*/u, ''); });
   limpiables();
 }
 (() => { let t2 = null; if (window.MutationObserver) new MutationObserver(() => { clearTimeout(t2); t2 = setTimeout(limpiables, 60); }).observe(document.body, { childList: true, subtree: true }); })();
@@ -541,6 +567,7 @@ function render(){
   const g = TAB === 'remu' ? GRUPOS.find(x => x.k === 'admin') : grupoDe(TAB);
   if (TAB !== 'remu'){ try { localStorage.setItem('bodega_tab', TAB); localStorage.setItem('bodega_ult_' + g.k, TAB); } catch(e){} if (location.hash !== '#' + TAB) history.pushState(null, '', '#' + TAB); }
   const nomTab = TAB === 'remu' ? 'Remuneración' : (TABS.find(x => x[0] === TAB) || [, ''])[1];
+  const hp = $('#hpag'); if (hp) hp.innerHTML = `<span class="hsep"></span>${IC(TAB, 18)}<b>${esc(nomTab)}</b>${g.k !== 'inicio' ? `<small>${esc(g.l.replace(/^\S+\s/, ''))}</small>` : ''}`;
   $('#nav').innerHTML = `<div class="ptit"><span class="pico">${ICO[TAB] || ''}</span><span class="pnom">${esc(nomTab)}</span>${g.k !== 'inicio' ? `<span class="pcat">${esc(g.l.replace(/^\S+\s/, ''))}</span>` : ''}</div>`;
   dockRender();
   try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, estanteria: vEstanteria, etiquetado: vEtiquetado, admin: vAdmin, remu: vRemu })[TAB](); }
@@ -580,7 +607,7 @@ function vInicio(){
       <div style="margin-top:8px"><button class="b" onclick="irA('ruta')">🚚 Armar reparto</button></div></div>
     <div class="card"><h2>Accesos directos</h2>
       ${INI_ED ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px">${ACCESOS.filter(a => !a[3] || adm).map(([k, ic, l]) => `<label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px"><input type="checkbox" ${acc.includes(k) ? 'checked' : ''} onchange="iniAcc('${k}',this.checked)"> ${ic} ${l}</label>`).join('')}</div><button class="b" style="margin-top:8px" onclick="INI_ED=false;vInicio()">✓ Listo</button>`
-        : `<div class="accs">${acc.map(k => { const a = ACCESOS.find(x => x[0] === k); return `<div class="acc" onclick="acceso('${k}')"><span>${a[1]}</span>${a[2]}</div>`; }).join('')}</div><div style="margin-top:10px"><a href="#" class="muted" style="font-size:12px" onclick="INI_ED=true;vInicio();return false">✎ Elegir accesos</a></div>`}</div>
+        : `<div class="accs">${acc.map(k => { const a = ACCESOS.find(x => x[0] === k); return `<div class="acc" onclick="acceso('${k}')"><span class="acci">${IC(k, 19)}</span>${a[2]}</div>`; }).join('')}</div><div style="margin-top:10px"><a href="#" class="muted" style="font-size:12px" onclick="INI_ED=true;vInicio();return false">✎ Elegir accesos</a></div>`}</div>
   </div>
   <div class="card"><h2>Configuración y datos</h2>
     <p style="margin-top:0">${fileHandle ? `Guardando automáticamente en <b>${esc(fileHandle.name)}</b>.` : fsOK ? 'Este computador aún no está guardando en el pendrive.' : 'En este navegador los datos se guardan en el computador; usa “Descargar datos” para llevarlos al pendrive.'}</p>
