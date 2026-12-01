@@ -1415,8 +1415,7 @@ function pmAbrir(id){
   const e = estInit(); let m = $('#pmModal'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'pmModal'; document.body.appendChild(m);
   m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px';
-  m.onclick = ev => { if (ev.target === m) pmCerrar(); };
-  m.dataset.id = id || ''; PM_F = PM_F || EST_NF || ''; PM_S = PM_F === EST_NF ? (PM_S || EST_NS || '') : PM_S;
+  m.dataset.id = id || ((EST_SEL || []).length > 1 ? EST_SEL.join(', ') : ''); PM_F = PM_F || EST_NF || ''; PM_S = PM_F === EST_NF ? (PM_S || EST_NS || '') : PM_S;
   pmRender(); setTimeout(() => { const i = $('#pmD'); if (i) i.focus(); }, 30);
 }
 function pmCerrar(){ const m = $('#pmModal'); if (m) m.remove(); }
@@ -1438,13 +1437,29 @@ function pmRender(){
     <div class="row" style="align-items:flex-end">
       <label>Familia${selFS(fams, PM_F, "pmFS('f',this)")}</label>
       <label>Subfamilia${PM_F ? selFS(estSubs(e, PM_F), PM_S, "pmFS('s',this)") : '<select disabled><option>elige familia</option></select>'}</label>
-      <label>Casillero<input id="pmId" value="${esc(id)}" placeholder="ej: 28C.1" style="width:120px;text-transform:uppercase"></label>
+      <label title="Uno o varios: 22B.1, 22B.2 · 23C (todas sus partes) · 17B.1-19B.1 (rango)">Casillero(s)<input id="pmId" value="${esc(id)}" placeholder="ej: 22B.1, 22B.2" style="width:200px;text-transform:uppercase"></label>
       <button class="b" onclick="pmGuardar()">Guardar</button></div>
     <h4 style="margin:12px 0 4px">Descripciones libres (${L.length})</h4>
     ${L.length ? `<table><thead><tr><th>#</th><th>Descripción</th><th>Familia › Subfamilia</th><th>Casilleros</th><th></th></tr></thead><tbody>${L.map(([c, p]) => `<tr><td class="muted">${p.n}</td><td style="min-width:240px">${esc(p.d || c)}<div class="muted" style="font-size:11px">${esc(c)} · etiqueta: ${esc(p.lab)}</div></td>
       <td class="muted" style="font-size:12px">${esc(p.f)} › ${esc(p.s)}</td><td style="font-size:12px;max-width:170px">${D[c] ? D[c].join(', ') : '<span class="muted">sin ubicar</span>'}</td>
       <td style="white-space:nowrap"><button type="button" title="Color de este producto" style="width:30px;height:24px;background:${p.col || '#dddddd'};display:inline-block;border:1px solid #888;border-radius:4px;cursor:pointer;padding:0;vertical-align:middle" onclick="colorPick(this,'${p.col || '#dddddd'}',v=>estColProd('${esc(c)}',v))"></button> ${id ? `<button class="b2" title="Poner en ${esc(id)}" onclick="pmPoner('${esc(c)}')">＋ ${esc(id)}</button> ` : ''}<button class="b2" title="Cambiar descripción" onclick="pmEditar('${esc(c)}')">✏</button> <button class="bx" title="Borrar" onclick="pmBorrar('${esc(c)}')">🗑</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Todavía no hay descripciones libres.</p>'}
   </div>`;
+}
+/* Lee uno o varios casilleros: "22B.1, 22B.2", "23C" (todas sus partes), "17B.1-19B.1" o "17B-19B" (rango de columnas, mismo nivel). */
+function estIdsLeer(raw){
+  const cel = estCeldas(), ids = [], malos = [], ex = new Set(cel.map(z => z.id));
+  const base = t => cel.filter(z => z.id.split('.')[0] === t).map(z => z.id);
+  String(raw || '').toUpperCase().split(/[,;\s]+/).filter(Boolean).forEach(tk => {
+    const r = tk.match(/^(\d+)([A-F])(?:\.(\d))?-(\d+)([A-F])?(?:\.(\d))?$/);
+    if (r){ const a = +r[1], b = +r[4], lv = r[2], pt = r[3] || r[6]; if (r[5] && r[5] !== lv){ malos.push(tk); return; }
+      for (let c = Math.min(a, b); c <= Math.max(a, b); c++){ const id = c + lv + (pt ? '.' + pt : ''); if (ex.has(id)) ids.push(id); else { const bs = base(c + lv); if (bs.length && !pt) ids.push(...bs); else if (ex.has(c + lv)) ids.push(c + lv); else malos.push(id); } }
+      return; }
+    if (ex.has(tk)){ ids.push(tk); return; }
+    const mm = tk.match(/^(\d+[A-F])(\d)$/); if (mm && ex.has(mm[1] + '.' + mm[2])){ ids.push(mm[1] + '.' + mm[2]); return; }
+    const bs = base(tk); if (bs.length){ ids.push(...bs); return; }
+    malos.push(tk);
+  });
+  return { ids: [...new Set(ids)], malos };
 }
 function pmCasillero(raw){
   const cel = estCeldas(); let id = String(raw || '').trim().toUpperCase().replace(/\s+/g, ''); if (!id) return '';
@@ -1457,18 +1472,19 @@ function pmCasillero(raw){
 function pmGuardar(){
   const e = estInit(), d = String($('#pmD').value || '').trim().toUpperCase(); if (!d) return toast('Escribe la descripción');
   if (!PM_F || !PM_S) return toast('Elige (o crea) la familia y la subfamilia');
-  const id = pmCasillero($('#pmId').value); if (id === null) return;
-  if (id){ const l = e.celdas[id] || []; if (l.length >= 2 && !confirm(`${id} ya tiene ${l.length} productos. ¿Agregar igual?`)) return; }
+  const L0 = estIdsLeer($('#pmId').value); if (L0.malos.length) return toast(`No existe: ${L0.malos.join(', ')} (ej: 4B.1, 23C, 17B.1-19B.1)`);
+  const ids = L0.ids, llenos = ids.filter(x => (e.celdas[x] || []).length >= 2);
+  if (llenos.length && !confirm(`${llenos.join(', ')} ya tiene(n) 2 o más productos. ¿Agregar igual?`)) return; const id = ids.length ? ids.join(', ') : '';
   const c = pmSigCodigo(e), lab = String($('#pmL').value || '').trim() || d.slice(0, 18);
   e.prods[c] = { f: PM_F, s: PM_S, lab, n: e.sigN++, d, man: true }; estColores(e, false);
-  if (id){ (e.celdas[id] = e.celdas[id] || []).push(c); }
-  guardar(); toast(id ? `"${lab}" puesto en ${id}` : `"${lab}" creado (sin ubicar)`);
+  ids.forEach(x => (e.celdas[x] = e.celdas[x] || []).push(c));
+  guardar(); toast(ids.length ? `"${lab}" puesto en ${id}` : `"${lab}" creado (sin ubicar)`);
   pmCerrar(); if ($('#estModal')) estModalRes(); vEstanteria();
 }
 function pmPoner(c){
-  const m = $('#pmModal'), id = m && m.dataset.id; if (!id) return; const e = S.estanteria, l = e.celdas[id] = e.celdas[id] || [];
-  if (l.includes(c)) return toast('Ya está en ' + id);
-  l.push(c); guardar(); toast(`Puesto en ${id}`); pmRender(); vEstanteria();
+  const m = $('#pmModal'), raw = m && m.dataset.id; if (!raw) return; const e = S.estanteria, L0 = estIdsLeer(raw); if (L0.malos.length) return toast('No existe: ' + L0.malos.join(', '));
+  const nuevos = L0.ids.filter(x => !(e.celdas[x] || []).includes(c)); if (!nuevos.length) return toast('Ya está en ' + L0.ids.join(', '));
+  nuevos.forEach(x => (e.celdas[x] = e.celdas[x] || []).push(c)); guardar(); toast(`Puesto en ${nuevos.join(', ')}`); pmRender(); vEstanteria();
 }
 function pmEditar(c){
   const p = S.estanteria.prods[c]; if (!p) return;
@@ -1989,14 +2005,14 @@ function estMiniHTML(tid, selId, cod){
   cel.forEach(c => {
     const u = 4 / c.nsub, gc = (c.col - first) * 4 + (c.sub - 1) * u + 1, l = e.celdas[c.id] || [], tiene = cod && l.includes(cod);
     const bg = tiene ? '#fde68a' : l.length ? '#bbf7d0' : '#f3f4f6';
-    h += `<button type="button" data-cid="${c.id}" onclick="estUbSel('${c.id}')" ondblclick="estUbSel('${c.id}');estUbPoner()" title="${c.id}${l.length ? ' · ' + l.length + ' producto(s): ' + esc(l.map(x => x + ' ' + estDesc(x)).join(' | ')) : ' · vacío'}" style="grid-column:${gc}/span ${u};grid-row:${LI[c.ls[0]] + 2}/span ${c.ls.length};background:${bg};border:${selId === c.id ? '3px solid #dc2626' : '1px solid #9ca3af'};border-radius:3px;font-size:10px;padding:0;cursor:pointer;line-height:1.15;color:#111">${c.id}${l.length ? `<br><b>${l.length}</b>` : ''}</button>`;
+    h += `<button type="button" data-cid="${c.id}" onclick="estUbSel('${c.id}')" ondblclick="estUbSolo('${c.id}');estUbPoner()" title="${c.id}${l.length ? ' · ' + l.length + ' producto(s): ' + esc(l.map(x => x + ' ' + estDesc(x)).join(' | ')) : ' · vacío'}" style="grid-column:${gc}/span ${u};grid-row:${LI[c.ls[0]] + 2}/span ${c.ls.length};background:${bg};border:${estIdsLeer(selId).ids.includes(c.id) ? '3px solid #dc2626' : '1px solid #9ca3af'};border-radius:3px;font-size:10px;padding:0;cursor:pointer;line-height:1.15;color:#111">${c.id}${l.length ? `<br><b>${l.length}</b>` : ''}</button>`;
   });
   return h + '</div>';
 }
 function estUbAbrir(c, id){
   const e = estInit(), cel = estCeldas(), donde = estDonde(); let tab = 'G1';
   const ref = id || (c && (donde[c] || [])[0]); if (ref){ const z = cel.find(x => x.id === ref); if (z) tab = z.t; }
-  EST_UB = { c: c || null, id: id || '', cant: '', q: '', f: '', s: '', tab };
+  EST_UB = { c: c || null, id: id && (EST_SEL || []).length > 1 && EST_SEL.includes(id) ? EST_SEL.join(', ') : (id || ''), cant: '', q: '', f: '', s: '', tab };
   let m = $('#estUb');
   if (!m){ m = document.createElement('div'); m.id = 'estUb'; document.body.appendChild(m);
     m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto';
@@ -2004,13 +2020,17 @@ function estUbAbrir(c, id){
   estUbRender();
 }
 function estUbCerrar(){ const m = $('#estUb'); if (m) m.remove(); EST_UB = null; vEstanteria(); }
-function estUbSel(id){
-  if (!EST_UB) return; EST_UB.id = id; const i = $('#estUbId'); if (i) i.value = id;
-  document.querySelectorAll('#estUb [data-cid]').forEach(b => b.style.border = b.dataset.cid === id ? '3px solid #dc2626' : '1px solid #9ca3af');
-  estUbEnRef();
+function estUbIds(){ return EST_UB ? estIdsLeer(EST_UB.id).ids : []; }
+function estUbPintar(){ const set = new Set(estUbIds()), bt = $('#estUbBtn'); if (bt) bt.textContent = set.size > 1 ? `＋ Poner en los ${set.size} casilleros` : '＋ Poner en este casillero'; document.querySelectorAll('#estUb [data-cid]').forEach(b => b.style.border = set.has(b.dataset.cid) ? '3px solid #dc2626' : '1px solid #9ca3af'); }
+function estUbSel(id, escrito){ /* clic en el mini plano: agrega o quita el casillero de la lista */
+  if (!EST_UB) return;
+  if (!escrito){ const L = estUbIds(); EST_UB.id = (L.includes(id) ? L.filter(x => x !== id) : L.concat(id)).join(', '); const i = $('#estUbId'); if (i) i.value = EST_UB.id; }
+  estUbPintar(); estUbEnRef();
 }
+function estUbSolo(id){ if (!EST_UB) return; EST_UB.id = id; const i = $('#estUbId'); if (i) i.value = id; estUbPintar(); }
 function estUbEnHTML(){
-  const U = EST_UB; if (!U) return ''; const e = estInit(), cel = estCeldas(); let id = String(U.id || '').trim().toUpperCase();
+  const U = EST_UB; if (!U) return ''; const e = estInit(), cel = estCeldas(), L = estUbIds(); let id = L.length === 1 ? L[0] : '';
+  if (L.length > 1) return `<div style="margin-top:10px;border:2px solid #1F3864;border-radius:8px;padding:8px 10px;background:#f8faff"><b>📍 ${L.length} casilleros elegidos</b> <span class="muted">· el producto se pondrá en todos</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${L.map(x => { const l = e.celdas[x] || []; return `<span style="border:1px solid #c9d6ec;border-radius:6px;padding:2px 8px;font-size:12px;background:#fff"><b>${x}</b> <span class="muted">${l.length ? l.length + ' prod.' : 'vacío'}</span> <a href="#" onclick="estUbSel('${x}');return false" title="Quitar de la lista" style="text-decoration:none;color:#b91c1c">✕</a></span>`; }).join('')}</div></div>`;
   if (!cel.some(z => z.id === id)) return '';
   const l = e.celdas[id] || [];
   return `<div style="margin-top:10px;border:2px solid #1F3864;border-radius:8px;padding:8px 10px;background:#f8faff"><b>📍 Casillero ${id}</b> ${l.length ? `<span class="muted">· ${l.length} producto(s). Quita los que sobren o busca arriba otro para agregar.</span>` : '<span class="muted">· está vacío. Busca arriba un producto para agregarlo.</span>'}
@@ -2038,10 +2058,10 @@ function estUbRender(){
         : `<div><input id="estUbQ" placeholder="🔍 Buscar el producto en la base (código o palabras)" value="${esc(U.q)}" style="width:100%" oninput="EST_UB.q=this.value;estUbBusca()"><div id="estUbRes" style="max-height:200px;overflow:auto;margin-top:6px"></div></div>`}
       <div id="estUbEn">${estUbEnHTML()}</div>
       <div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #e5e7eb">
-        <label>Casillero (escríbelo o tócalo abajo)<input id="estUbId" value="${esc(U.id)}" placeholder="ej: 4B.1, 9A.3, 12F" style="width:170px;text-transform:uppercase" oninput="EST_UB.id=this.value.toUpperCase();estUbSel(this.value.toUpperCase().trim())" onkeydown="if(event.key==='Enter')estUbPoner()"></label>
+        <label title="Uno o varios: 22B.1, 22B.2 · 23C (todas sus partes) · 17B.1-19B.1 (rango)">Casillero(s) — escríbelos o tócalos abajo<input id="estUbId" value="${esc(U.id)}" placeholder="ej: 22B.1, 22B.2 o 17B.1-19B.1" style="width:240px;text-transform:uppercase" oninput="EST_UB.id=this.value.toUpperCase();estUbSel('',true)" onkeydown="if(event.key==='Enter')estUbPoner()"></label>
         ${c && !mk ? `<label>Familia${selFS(fams, f, "estUbFS('f',this)")}</label><label>Subfamilia${selFS(subs, sb, "estUbFS('s',this)")}</label>` : ''}
-        <button class="b" onclick="estUbPoner()" ${c ? '' : 'disabled'}>＋ Poner en este casillero</button></div>
-      <p class="muted" style="margin:6px 0">Doble clic en un casillero lo pone directo. Un producto puede estar en varios casilleros (repite). Al ubicarlo, se limpia todo para buscar el siguiente.${c && !mk ? ' Es la primera vez que se ubica: elige su familia para el color del plano.' : ''}</p>
+        <button class="b" id="estUbBtn" onclick="estUbPoner()" ${c ? '' : 'disabled'}>＋ Poner ${estUbIds().length > 1 ? `en los ${estUbIds().length} casilleros` : 'en este casillero'}</button></div>
+      <p class="muted" style="margin:6px 0">Clic en los casilleros de abajo para elegir uno o varios; doble clic pone el producto solo en ese. También puedes escribir varios separados por coma o un rango (17B.1-19B.1). Al ubicarlo, se limpia todo para buscar el siguiente.${c && !mk ? ' Es la primera vez que se ubica: elige su familia para el color del plano.' : ''}</p>
       <div class="row" style="gap:4px;flex-wrap:wrap;margin:8px 0 6px">${(() => { let a = 1; return e.tramos.map(tr => { const x = `<button class="${U.tab === tr.id ? 'b' : 'b2'}" onclick="estUbTab('${tr.id}')">${esc(tr.nombre)} <span style="font-weight:normal;font-size:11px">(col ${a}${tr.cols > 1 ? '–' + (a + tr.cols - 1) : ''})</span></button>`; a += tr.cols; return x; }).join(''); })()}</div>
       <div data-arr style="overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:4px">${estMiniHTML(U.tab, U.id, c)}</div>
       <p class="muted" style="margin:6px 0 0"><span style="background:#f3f4f6;border:1px solid #9ca3af;padding:0 8px">&nbsp;</span> vacío &nbsp; <span style="background:#bbf7d0;border:1px solid #9ca3af;padding:0 8px">&nbsp;</span> tiene productos (el número es cuántos) &nbsp; <span style="background:#fde68a;border:1px solid #9ca3af;padding:0 8px">&nbsp;</span> ya está este producto &nbsp; <span style="border:3px solid #dc2626;padding:0 8px">&nbsp;</span> elegido. Arriba la fila A y abajo la F (piso).</p>
@@ -2050,20 +2070,15 @@ function estUbRender(){
 }
 function estUbPoner(){
   const U = EST_UB; if (!U) return; if (!U.c) return toast('Primero elige el producto');
-  const e = estInit(), cel = estCeldas(), raw = String($('#estUbId').value || U.id).trim().toUpperCase().replace(/\s+/g, ''); let id = raw;
-  if (!cel.some(z => z.id === id)){
-    const sub = cel.filter(z => z.id.split('.')[0] === raw);
-    if (sub.length > 1) return toast(`${raw} está dividido: usa ${sub.map(z => z.id).join(' o ')}`);
-    const mm = raw.match(/^(\d+[A-F])(\d)$/);
-    if (mm && cel.some(z => z.id === mm[1] + '.' + mm[2])) id = mm[1] + '.' + mm[2]; else return toast(`El casillero "${raw}" no existe (ej: 4B.1, 9A.3, 12F)`);
-  }
+  const e = estInit(), L0 = estIdsLeer($('#estUbId') ? $('#estUbId').value : U.id);
+  if (L0.malos.length) return toast(`No existe: ${L0.malos.join(', ')} (ej: 4B.1, 23C, 17B.1-19B.1)`); if (!L0.ids.length) return toast('Elige uno o más casilleros');
   const c = U.c;
   if (!e.prods[c]){
     const f = U.f || 'Sin clasificar', sb = U.s || (estSubs(e, f)[0] || 'General'), d = estDesc(c), mm = d.match(/(\d+(?:[.,]\d+)?X\d+(?:[.,]\d+)?(?:X\d+(?:[.,]\d+)?)?)/i);
     e.prods[c] = { f, s: sb, lab: mm ? mm[1].toLowerCase() : d.slice(0, 16), n: e.sigN++ }; estColores(e, false);
   }
-  const l = e.celdas[id] = e.celdas[id] || [], ya = l.includes(c); if (!ya) l.push(c);
-  guardar(); toast(ya ? `Actualizado en ${id}` : `Ubicado en ${id}`);
+  const puestos = []; L0.ids.forEach(id => { const l = e.celdas[id] = e.celdas[id] || []; if (!l.includes(c)){ l.push(c); puestos.push(id); } });
+  guardar(); toast(puestos.length ? `Ubicado en ${puestos.join(', ')}` : `Ya estaba en ${L0.ids.join(', ')}`);
   U.c = null; U.q = ''; U.id = ''; U.cant = ''; U.f = ''; U.s = ''; estUbRender(); vEstanteria();
 }
 function estCant(id, c, v){
