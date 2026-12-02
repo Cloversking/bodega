@@ -91,6 +91,12 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.bitcats{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bitcats button{border:1px solid #d5dbe5;background:#fff;border-radius:999px;padding:4px 12px;font:500 12.5px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer}.bitcats button:hover{border-color:var(--c)}.bitcats button.on{background:var(--c);border-color:var(--c);color:#fff}
+.bitres{font-size:13px;color:var(--mu);margin:10px 0 4px}.bitdia{font-size:12px;font-weight:600;text-transform:capitalize;color:var(--az);margin:14px 0 4px;padding-bottom:4px;border-bottom:1px solid #eef1f5}
+.bititem{display:flex;align-items:flex-start;gap:10px;padding:8px 6px;border-radius:8px}.bititem:hover{background:var(--suave)}.bititem.imp{background:#fffbeb}.bithora{font:600 12px "Segoe UI",system-ui;color:#64748b;width:38px;padding-top:2px;flex:none}
+.bitpill{flex:none;font-size:11px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-radius:999px;padding:1px 8px;margin-top:1px}
+.bittxt{flex:1;min-width:0;font-size:14px;line-height:1.4}.bitacc{display:flex;gap:2px;opacity:.35;transition:opacity .15s}.bititem:hover .bitacc{opacity:1}.bitacc button{border:0;background:none;cursor:pointer;font-size:14px;padding:2px 5px;border-radius:5px;color:#475569}.bitacc button:hover{background:#e2e8f0}
+.bitmini{display:flex;flex-direction:column;gap:5px;font-size:13px}.bitmini>div{display:flex;gap:7px;align-items:baseline}.bitdot{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
 .ocbar{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}.ocb{width:180px;height:8px;border-radius:5px;background:#e5e7eb;overflow:hidden;flex:none}.ocb i{display:block;height:100%;background:#16a34a}.ocb.over i{background:#dc2626}
 .evista{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eef1f5}
 .eseg{display:inline-flex;border:1px solid #d5dbe5;border-radius:9px;overflow:hidden;background:#fff}.eseg button{border:0;background:none;padding:6px 12px;font:500 13px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer}.eseg button+button{border-left:1px solid #e3e7ee}.eseg button:hover:not(:disabled){background:var(--suave)}.eseg button.on{background:var(--az);color:#fff}.eseg button:disabled{opacity:.45;cursor:default}
@@ -239,6 +245,7 @@ async function idbSet(k, v){ try { const db = await idb(); await new Promise(ok 
 async function idbGet(k){ try { const db = await idb(); return await new Promise(ok => { const r = db.transaction('h').objectStore('h').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); } catch(e){ return null; } }
 function normalizar(x){
   x.overrides = x.overrides || {}; x.config = Object.assign(nuevoEstado().config, x.config || {}); delete x.config.apiKey; delete x.config.model; x.users = x.users || [];
+  x.bitacora = Array.isArray(x.bitacora) ? x.bitacora : [];
   x.vehicles = x.vehicles || []; x.sectors = x.sectors || []; x.despachos = x.despachos || []; x.repartos = x.repartos || [];
   const mig = { 'Pendiente': 'En espera', 'Asignado': 'En reparto' };
   x.despachos.forEach(d => { if (mig[d.estado]) d.estado = mig[d.estado]; });
@@ -462,6 +469,7 @@ const SVGP = {
   productos: '<path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
   etiquetado: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   personal: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
+  bitacora: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9.5 8h6M9.5 12h6M9.5 16h3"/>',
   turnos: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   remu: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
@@ -475,11 +483,11 @@ const SVGP = {
   chev: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
 };
 const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
-const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', productos: '⚖', etiquetado: '🏷', personal: '👥', turnos: '📅', admin: '⚙', remu: '💰' };
+const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', admin: '⚙', remu: '💰' };
 const GRUPOS = [
   { k: 'inicio', l: '🏠 Inicio', tabs: [['inicio', 'Inicio']] },
   { k: 'despacho', l: '🚚 Despacho', tabs: [['ruta', 'Armar reparto'], ['guardados', 'Repartos'], ['flota', 'Camiones'], ['mapa', 'Mapa'], ['sectores', 'Sectores']] },
-  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['productos', 'Productos'], ['etiquetado', 'Etiquetado']] },
+  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['productos', 'Productos'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
   { k: 'personal', l: '👥 Personal', tabs: [['personal', 'Trabajadores'], ['turnos', 'Turnos']] },
   { k: 'admin', l: '⚙ Admin', admin: true, tabs: [['admin', 'Administración']] }
 ];
@@ -531,6 +539,7 @@ function cmdBuscar(q){
     cand.sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, p]) => R.push(cmdProd(p, ub[String(p[0])] || [])));
     (S.personal || []).filter(x => x.nombre && has([x.nombre, x.cargo, x.turno].join(' '))).slice(0, 5).forEach(x => R.push({ sec: 'Trabajadores', ic: '👤', t: x.nombre, s: [x.cargo, x.turno ? 'turno ' + x.turno : ''].filter(Boolean).join(' · '), go: [() => { PBUS = x.nombre; TAB === 'personal' ? render() : irA('personal'); }] }));
     (S.sectors || []).filter(x => has(x.nombre + ' ' + (x.ruta || ''))).slice(0, 5).forEach(x => R.push({ sec: 'Sectores', ic: '📍', t: x.nombre, s: 'Ruta ' + (x.ruta || 'sin ruta'), go: [() => { irA('mapa'); setTimeout(() => { if (MAPA) enfocarRuta(x.ruta || 'Sin ruta'); }, 900); }] }));
+    (S.bitacora || []).filter(x => has(x.txt + ' ' + x.cat)).sort((a, b) => b.f < a.f ? -1 : 1).slice(0, 5).forEach(x => R.push({ sec: 'Bitácora', ic: IC('bitacora', 18), t: x.txt.slice(0, 90), s: bitFechaTxt(x.f) + ' · ' + x.cat, go: [() => { BIT.q = x.txt.slice(0, 30); irA('bitacora'); }] }));
     (S.vehicles || []).filter(x => has(x.nombre || '')).slice(0, 3).forEach(x => R.push({ sec: 'Camiones', ic: '🚛', t: x.nombre, s: x.activo ? 'activo' : 'inactivo', go: [() => irA('flota')] }));
   }
   CMD.r = R; CMD.i = 0; cmdPintar();
@@ -601,12 +610,12 @@ function render(){
   const hp = $('#hpag'); if (hp) hp.innerHTML = `<span class="hsep"></span>${IC(TAB, 18)}<b>${esc(nomTab)}</b>${g.k !== 'inicio' ? `<small>${esc(g.l.replace(/^\S+\s/, ''))}</small>` : ''}`;
   $('#nav').innerHTML = `<div class="ptit"><span class="pico">${ICO[TAB] || ''}</span><span class="pnom">${esc(nomTab)}</span>${g.k !== 'inicio' ? `<span class="pcat">${esc(g.l.replace(/^\S+\s/, ''))}</span>` : ''}</div>`;
   dockRender();
-  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, estanteria: vEstanteria, etiquetado: vEtiquetado, admin: vAdmin, remu: vRemu })[TAB](); }
+  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, estanteria: vEstanteria, etiquetado: vEtiquetado, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
   catch(err){ console.error(err); mostrarFallo(err, true); }
 }
 
 /* ===================== INICIO (dashboard) ===================== */
-const ACCESOS = [['ruta', '🚚', 'Armar reparto'], ['guardados', '🗂', 'Repartos'], ['flota', '🚛', 'Camiones'], ['mapa', '🗺', 'Mapa'], ['sectores', '📍', 'Sectores'], ['estanteria', '🗄', 'Estantería'], ['productos', '⚖', 'Productos'], ['etiquetado', '🏷', 'Etiquetado'], ['personal', '👥', 'Trabajadores'], ['turnos', '📅', 'Turnos'], ['imp_est', '🖨', 'Imprimir estantería'], ['csv', '🔄', 'Actualizar productos (CSV)', true], ['resp', '⬇', 'Descargar respaldo'], ['admin', '⚙', 'Administración', true]];
+const ACCESOS = [['ruta', '🚚', 'Armar reparto'], ['guardados', '🗂', 'Repartos'], ['flota', '🚛', 'Camiones'], ['mapa', '🗺', 'Mapa'], ['sectores', '📍', 'Sectores'], ['estanteria', '🗄', 'Estantería'], ['productos', '⚖', 'Productos'], ['etiquetado', '🏷', 'Etiquetado'], ['bitacora', '📓', 'Bitácora'], ['personal', '👥', 'Trabajadores'], ['turnos', '📅', 'Turnos'], ['imp_est', '🖨', 'Imprimir estantería'], ['csv', '🔄', 'Actualizar productos (CSV)', true], ['resp', '⬇', 'Descargar respaldo'], ['admin', '⚙', 'Administración', true]];
 let INI_ED = false;
 function acceso(k){
   if (k === 'imp_est'){ irA('estanteria'); setTimeout(() => { if (typeof estDlgImprimir === 'function') estDlgImprimir(); }, 60); return; }
@@ -636,6 +645,7 @@ function vInicio(){
     <div class="card"><h2>Repartos por salir</h2>
       ${porSalir.length ? `<table><thead><tr><th>Fecha</th><th>Camión</th><th class="num">Facturas</th><th class="num">kg</th><th></th></tr></thead><tbody>${porSalir.slice().reverse().slice(0, 8).map(r => { let kg = 0, nf = 0; try { const fs = factsRep(r); nf = fs.length; kg = sumar(fs).kg; } catch(e){} return `<tr><td>${esc(r.fecha || '')}</td><td>${esc(nomVeh(r))}</td><td class="num">${nf}</td><td class="num">${fmt(kg, 0)}</td><td><button class="b2" style="padding:2px 10px" onclick="RESUMEN='${r.id}';irA('guardados')">Ver</button></td></tr>`; }).join('')}</tbody></table>${porSalir.length > 8 ? `<p class="muted">y ${porSalir.length - 8} más…</p>` : ''}` : '<p class="muted">No hay repartos pendientes de salir.</p>'}
       <div style="margin-top:8px"><button class="b" onclick="irA('ruta')">🚚 Armar reparto</button></div></div>
+    <div class="card"><h2>Bitácora</h2>${(() => { const L = (S.bitacora || []).slice().sort((a, b) => b.f < a.f ? -1 : 1).slice(0, 5); return (L.length ? `<div class="bitmini">${L.map(x => `<div><span class="bitdot" style="background:${bitCat(x.cat).c}"></span><span class="muted" style="white-space:nowrap">${bitFechaCorta(x.f)}</span> <span>${x.imp ? '⭐ ' : ''}${esc(x.txt)}</span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">Aún no hay anotaciones.</p>') + `<div class="row" style="margin-top:8px"><input id="bitIni" placeholder="Anotar algo rápido… ej: se compraron 3 gas para la horquilla" style="flex:1" onkeydown="if(event.key==='Enter'&&this.value.trim()){bitRapida(this.value);}"><button class="b2" onclick="irA('bitacora')">Ver todo</button></div>`; })()}</div>
     <div class="card"><h2>Accesos directos</h2>
       ${INI_ED ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px">${ACCESOS.filter(a => !a[3] || adm).map(([k, ic, l]) => `<label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px"><input type="checkbox" ${acc.includes(k) ? 'checked' : ''} onchange="iniAcc('${k}',this.checked)"> ${ic} ${l}</label>`).join('')}</div><button class="b" style="margin-top:8px" onclick="INI_ED=false;vInicio()">✓ Listo</button>`
         : `<div class="accs">${acc.map(k => { const a = ACCESOS.find(x => x[0] === k); return `<div class="acc" onclick="acceso('${k}')"><span class="acci">${IC(k, 19)}</span>${a[2]}</div>`; }).join('')}</div><div style="margin-top:10px"><a href="#" class="muted" style="font-size:12px" onclick="INI_ED=true;vInicio();return false">✎ Elegir accesos</a></div>`}</div>
@@ -3856,6 +3866,68 @@ function remuHtmlCon(D){
       <button class="b2" onclick="remuAdd('fer',{f:'${iso(new Date())}',irr:false})">+ Agregar feriado</button></div>`;
 }
 
+/* ===== Bitácora: registro de hechos importantes del día a día ===== */
+const BIT_CATS = [['Compra', '#2563eb', /compr|boleta|factura|pag[óo]|gast/], ['Mantención', '#7c3aed', /mantenc|repar|aceite|revisi[óo]n|neum[áa]tic|cambi[óo] de/], ['Incidente', '#dc2626', /rompi|accident|choc|cay[óo]|da[ñn]o|falla|robo|perdi/], ['Recepción', '#059669', /lleg[óo]|recib|descarg|ingres[óo]|proveedor/], ['Despacho', '#d97706', /despach|reparto|entreg/], ['Personal', '#db2777', /falt[óo]|licencia|atras|permiso|turno|vacacion/], ['Otro', '#64748b', null]];
+const bitCat = n => { const c = BIT_CATS.find(x => x[0] === n) || BIT_CATS[BIT_CATS.length - 1]; return { n: c[0], c: c[1] }; };
+const bitSugerir = t => { const T = norm(t).toLowerCase(); const c = BIT_CATS.find(x => x[2] && x[2].test(T)); return c ? c[0] : 'Otro'; };
+const bitAhora = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const bitFechaTxt = f => { const d = new Date(f); return isNaN(d) ? f : d.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }); };
+const bitFechaCorta = f => { const d = new Date(f); return isNaN(d) ? f : d.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }); };
+let BIT = { q: '', cat: '', mes: '', imp: false, ed: null, catSel: '' };
+function bitRapida(t){ (S.bitacora = S.bitacora || []).push({ id: uid(), f: bitAhora(), txt: String(t).trim(), cat: bitSugerir(t), por: USER ? USER.nombre : '' }); guardar(); toast('Anotado en la bitácora'); render(); }
+function vBitacora(){
+  const L = (S.bitacora || []).slice().sort((a, b) => b.f < a.f ? -1 : b.f > a.f ? 1 : 0);
+  const meses = [...new Set(L.map(x => x.f.slice(0, 7)))], nomMes = m => { const [y, mm] = m.split('-'); return new Date(+y, +mm - 1, 1).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }); };
+  const ws = norm(BIT.q).split(/\s+/).filter(Boolean);
+  const F = L.filter(x => (!BIT.cat || x.cat === BIT.cat) && (!BIT.mes || x.f.startsWith(BIT.mes)) && (!BIT.imp || x.imp) && ws.every(w => norm(x.txt + ' ' + x.cat + ' ' + (x.por || '')).includes(w)));
+  const gasto = F.reduce((a, x) => a + (+x.monto || 0), 0), ed = BIT.ed ? (S.bitacora || []).find(x => x.id === BIT.ed) : null, catSel = BIT.catSel || (ed ? ed.cat : '');
+  const dias = []; F.forEach(x => { const d = x.f.slice(0, 10); const u = dias[dias.length - 1]; if (u && u.d === d) u.l.push(x); else dias.push({ d, l: [x] }); });
+  const diaTxt = d => { const x = new Date(d + 'T12:00'), hoy = bitAhora().slice(0, 10), ay = new Date(Date.now() - 864e5); ay.setMinutes(ay.getMinutes() - ay.getTimezoneOffset());
+    return d === hoy ? 'Hoy' : d === ay.toISOString().slice(0, 10) ? 'Ayer' : x.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: x.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }); };
+  $('#main').innerHTML = `<div class="card noprint"><h2>${ed ? 'Editar anotación' : 'Nueva anotación'}</h2>
+      <textarea id="bitT" rows="2" style="width:100%;resize:vertical" placeholder="¿Qué pasó? ej: Se compraron 3 gas para la horquilla" oninput="bitAuto(this.value)" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))bitGuardar()">${ed ? esc(ed.txt) : ''}</textarea>
+      <div class="bitcats" id="bitCats">${BIT_CATS.map(([n, c]) => `<button type="button" class="${catSel === n ? 'on' : ''}" style="--c:${c}" onclick="BIT.catSel='${n}';document.querySelectorAll('#bitCats button').forEach(b=>b.classList.toggle('on',b.textContent==='${n}'))">${n}</button>`).join('')}</div>
+      <div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:8px">
+        <label>Fecha y hora<input type="datetime-local" id="bitF" value="${ed ? ed.f : bitAhora()}"></label>
+        <label>Cantidad<input type="number" id="bitQ" min="0" step="any" placeholder="opcional" style="width:110px" value="${ed && ed.cant != null ? ed.cant : ''}"></label>
+        <label>Monto $<input type="number" id="bitM" min="0" step="1" placeholder="opcional" style="width:130px" value="${ed && ed.monto != null ? ed.monto : ''}"></label>
+        <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px;padding-bottom:8px"><input type="checkbox" id="bitImp" ${ed && ed.imp ? 'checked' : ''}> ⭐ Importante</label>
+        <span style="flex:1"></span>
+        ${ed ? `<button class="b2" onclick="BIT.ed=null;BIT.catSel='';vBitacora()">Cancelar</button>` : ''}<button class="b" onclick="bitGuardar()">${ed ? 'Guardar cambios' : 'Anotar'}</button></div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">Ctrl + Enter para anotar. La categoría se sugiere sola según lo que escribes; puedes cambiarla.</p></div>
+    <div class="card"><div class="row noprint" style="align-items:center;flex-wrap:wrap">
+        <input id="bitBus" placeholder="Buscar en la bitácora" value="${esc(BIT.q)}" style="flex:1;min-width:200px" oninput="BIT.q=this.value;clearTimeout(window._bt);window._bt=setTimeout(()=>{vBitacora();const i=$('#bitBus');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">
+        <select onchange="BIT.cat=this.value;vBitacora()"><option value="">Todas las categorías</option>${BIT_CATS.map(([n]) => `<option ${BIT.cat === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select onchange="BIT.mes=this.value;vBitacora()"><option value="">Todos los meses</option>${meses.map(m => `<option value="${m}" ${BIT.mes === m ? 'selected' : ''}>${nomMes(m)}</option>`).join('')}</select>
+        <label style="flex-direction:row;align-items:center;gap:6px;color:inherit;font-size:14px"><input type="checkbox" ${BIT.imp ? 'checked' : ''} onchange="BIT.imp=this.checked;vBitacora()"> Solo ⭐</label>
+        <button class="b2" onclick="bitCSV()">Exportar</button><button class="b2" onclick="window.print()">Imprimir</button></div>
+      <div class="bitres"><b>${F.length}</b> anotación(es)${gasto ? ` · gastos registrados: <b>$${fmt(gasto, 0)}</b>` : ''}${BIT.mes ? ' · ' + nomMes(BIT.mes) : ''}</div>
+      ${dias.length ? dias.map(g => `<div class="bitdia">${diaTxt(g.d)}</div>${g.l.map(x => { const c = bitCat(x.cat); return `<div class="bititem${x.imp ? ' imp' : ''}">
+          <span class="bithora">${x.f.slice(11, 16)}</span><span class="bitpill" style="--c:${c.c}">${c.n}</span>
+          <div class="bittxt">${esc(x.txt).replace(/\n/g, '<br>')}${x.cant != null || x.monto != null ? `<div class="muted" style="font-size:12px;margin-top:2px">${x.cant != null ? 'Cantidad: <b>' + fmt(+x.cant, 0) + '</b>' : ''}${x.cant != null && x.monto != null ? ' · ' : ''}${x.monto != null ? 'Monto: <b>$' + fmt(+x.monto, 0) + '</b>' : ''}</div>` : ''}${x.por ? `<div class="muted" style="font-size:11px">${esc(x.por)}</div>` : ''}</div>
+          <span class="bitacc noprint"><button title="${x.imp ? 'Quitar de importantes' : 'Marcar como importante'}" onclick="bitImp('${x.id}')">${x.imp ? '⭐' : '☆'}</button><button title="Editar" onclick="BIT.ed='${x.id}';BIT.catSel='';vBitacora();window.scrollTo({top:0,behavior:'smooth'})">✏</button><button title="Borrar" onclick="bitBorrar('${x.id}')">✕</button></span></div>`; }).join('')}`).join('')
+      : `<p class="muted">${L.length ? 'No hay anotaciones con esos filtros.' : 'Todavía no hay anotaciones. Escribe arriba lo que pasó y toca Anotar.'}</p>`}</div>`;
+  if (!ed) setTimeout(() => { const t = $('#bitT'); if (t && !BIT.q) t.focus(); }, 30);
+}
+function bitAuto(t){ if (BIT.catSel) return; const c = bitSugerir(t); document.querySelectorAll('#bitCats button').forEach(b => b.classList.toggle('on', b.textContent === c && !!t.trim())); }
+function bitGuardar(){
+  const t = String($('#bitT').value || '').trim(); if (!t) { toast('Escribe qué pasó'); return; }
+  const on = document.querySelector('#bitCats button.on'), cat = BIT.catSel || (on ? on.textContent : bitSugerir(t));
+  const q = $('#bitQ').value, m = $('#bitM').value, f = $('#bitF').value || bitAhora();
+  const reg = { f, txt: t, cat, cant: q === '' ? null : +q, monto: m === '' ? null : Math.round(+m), imp: $('#bitImp').checked };
+  if (reg.cant == null) delete reg.cant; if (reg.monto == null) delete reg.monto; if (!reg.imp) delete reg.imp;
+  S.bitacora = S.bitacora || [];
+  if (BIT.ed){ const x = S.bitacora.find(z => z.id === BIT.ed); if (x){ ['cant', 'monto', 'imp'].forEach(k => delete x[k]); Object.assign(x, reg, { edit: bitAhora() }); } toast('Anotación actualizada'); }
+  else { S.bitacora.push(Object.assign({ id: uid(), por: USER ? USER.nombre : '' }, reg)); toast('Anotado'); }
+  BIT.ed = null; BIT.catSel = ''; guardar(); vBitacora();
+}
+function bitImp(id){ const x = (S.bitacora || []).find(z => z.id === id); if (!x) return; if (x.imp) delete x.imp; else x.imp = true; guardar(); vBitacora(); }
+function bitBorrar(id){ const x = (S.bitacora || []).find(z => z.id === id); if (!x || !confirm('¿Borrar esta anotación?\n\n' + x.txt.slice(0, 120))) return; S.bitacora = S.bitacora.filter(z => z.id !== id); guardar(); vBitacora(); }
+function bitCSV(){
+  const L = (S.bitacora || []).slice().sort((a, b) => a.f < b.f ? -1 : 1), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = '﻿' + ['Fecha;Hora;Categoría;Anotación;Cantidad;Monto;Importante;Registró'].concat(L.map(x => [x.f.slice(0, 10), x.f.slice(11, 16), x.cat, x.txt, x.cant ?? '', x.monto ?? '', x.imp ? 'Sí' : '', x.por || ''].map(q).join(';'))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'bitacora_bodega_' + bitAhora().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 function vAdmin(){
   $('#main').innerHTML = `<div class="grid2">
   <div class="card"><h2>Usuarios</h2>
