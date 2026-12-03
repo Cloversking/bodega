@@ -91,6 +91,10 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.lq{max-width:720px}.lqhead{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mu);padding:8px 10px;background:var(--suave);border:1px solid var(--bd);border-radius:8px;margin-bottom:10px}.lqhead b{color:var(--tx)}
+.lqt{width:100%;border-collapse:collapse}.lqt td{padding:5px 8px;border-bottom:1px solid #f1f4f8;font-size:14px}.lqt .lqsec{text-align:left;background:#eef3fb;color:var(--az);font-size:12px;letter-spacing:.05em;padding:6px 8px}
+.lqt .lqtot td{font-weight:700;border-top:1px solid #cbd5e1}.lqt .lqliq td{font-size:18px;font-weight:700;color:var(--az);border-top:2px solid var(--az);padding-top:9px}
+.lqcmp{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1}
 .bitcats{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bitcats button{border:1px solid #d5dbe5;background:#fff;border-radius:999px;padding:4px 12px;font:500 12.5px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer}.bitcats button:hover{border-color:var(--c)}.bitcats button.on{background:var(--c);border-color:var(--c);color:#fff}
 .bitres{font-size:13px;color:var(--mu);margin:10px 0 4px}.bitdia{font-size:12px;font-weight:600;text-transform:capitalize;color:var(--az);margin:14px 0 4px;padding-bottom:4px;border-bottom:1px solid #eef1f5}
 .bititem{display:flex;align-items:flex-start;gap:10px;padding:8px 6px;border-radius:8px}.bititem:hover{background:var(--suave)}.bititem.imp{background:#fffbeb}.bithora{font:600 12px "Segoe UI",system-ui;color:#64748b;width:38px;padding-top:2px;flex:none}
@@ -3602,38 +3606,27 @@ async function remuAbrir(pin){
   try {
     const salt = _unb64(S.remu.s), key = await remuKey(pin, salt);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(S.remu.i) }, key, _unb64(S.remu.c));
-    REMU.d = JSON.parse(new TextDecoder().decode(pt)); remuMigrar(REMU.d); remuMigrar3(REMU.d); REMU.key = key; REMU.salt = salt; return true;
+    REMU.d = JSON.parse(new TextDecoder().decode(pt)); remuMigrar(REMU.d); remuMigrar3(REMU.d); remuMigrar4(REMU.d); REMU.key = key; REMU.salt = salt; return true;
   } catch (e){ return false; }
 }
 function remuBloquear(){ REMU.d = null; REMU.key = null; clearTimeout(REMU.timer); }
 function remuTick(){ clearTimeout(REMU.timer); REMU.timer = setTimeout(() => { if (REMU.d){ remuBloquear(); if (TAB === 'remu') vRemu(); toast('Remuneración bloqueada por inactividad'); } }, 5 * 60 * 1000); }
-function remuRefNombre(c){ const r = n(c.ref), t = c.refTipo || 'liquido'; return t === 'base' ? 'sueldo base ' + clp(r) : t === 'bono' ? 'base ' + clp(n(c.base)) + ' + bono NO imponible ' + clp(Math.max(0, r - n(c.base))) : t === 'bonoimp' ? 'base ' + clp(n(c.base)) + ' + bono imponible ' + clp(Math.max(0, r - n(c.base))) : clp(r) + ' líquidos'; }
-function remuEsperado(D, ym, hasta, tipo){ // lo que "debería" recibir según cómo se interprete el monto acordado (tipo opcional para comparar escenarios)
-  const c = D.c, r0 = n(c.ref), t = tipo || c.refTipo || 'liquido'; if (!r0) return null; const R0 = remuCalc(D, ym, hasta); if (R0.err) return null;
-  const pro = R0.diasC < 30 ? ', proporcional a ' + R0.diasC + '/30 días' : '';
-  if (t === 'base'){ const x = remuCalc({ ...D, c: { ...c, base: r0 } }, ym, hasta); return x.err ? null : { v: x.liquido, txt: 'Debería recibir (sueldo base ' + clp(r0) + pro + ')' }; }
-  if (t === 'bono' || t === 'bonoimp'){ const dif = Math.max(0, r0 - n(c.base)) * R0.diasC / 30, b = { n: 'Bono acordado', m: dif, imp: t === 'bonoimp' }; const x = remuCalc({ ...D, c: { ...c, bonos: [...c.bonos, b] } }, ym, hasta); return x.err ? null : { v: x.liquido, txt: 'Debería recibir (' + remuRefNombre(c).replace(/^.*?base/, 'base') + pro + ')' }; }
-  return { v: r0 * R0.diasC / 30, txt: 'Debería recibir: ' + clp(r0) + ' líquidos por mes completo' + pro };
+function remuMigrar(D){ if (!D.v2) D.v2 = true; }
+function remuMigrar4(D){ // el "monto acordado" pasa a ser un bono imponible y proporcional (como en la liquidación real); se elimina el acuerdo de palabra
+  if (D.v4) return; const c = D.c; c.bonos = c.bonos || [];
+  const dif = n(c.ref) - n(c.base);
+  if (dif > 0 && !c.bonos.some(b => /responsab/i.test(b.n || ''))) c.bonos.unshift({ n: 'Bono responsabilidad', m: dif, imp: true, prop: true });
+  c.bonos.forEach(b => { if (/responsab/i.test(b.n || '')) b.prop = true; });
+  delete c.ref; delete c.refTipo;
+  if (n(D.par.uf) === 41300) D.par.uf = 41439.89;
+  D.v4 = true;
 }
-function remuEscenarios(D, ym){ // todas las lecturas posibles del acuerdo de palabra, para ver cuál calza con lo que realmente pagaron
-  const R = remuCalc(D, ym); if (R.err) return [];
-  const L = [{ k: 'contrato', n: 'Solo contrato escrito (sueldo ' + clp(n(D.c.base)) + ', sin bono)', v: R.liquido }];
-  if (n(D.c.ref)){ [['base', 'El monto acordado es el sueldo base'], ['bono', 'Base del contrato + bono NO imponible'], ['bonoimp', 'Base del contrato + bono imponible'], ['liquido', 'El monto acordado es el líquido']].forEach(([k, nm]) => { const e = remuEsperado(D, ym, undefined, k); if (e) L.push({ k, n: nm, v: e.v }); }); }
-  return L;
-}
-function remuMigrar(D){ // completa datos del contrato en registros guardados antes de tenerlo (no pisa lo ya ingresado, salvo base en 0)
-  if (D.v2) return; const c = D.c;
-  if (!n(c.base)) c.base = 620000;
-  if (!c.ini){ c.ini = '2026-11-09'; c.fin = '2027-01-31'; c.plazo = 'fijo'; c.ces = false; }
-  if (c.ref === undefined){ c.ref = 670000; c.refTipo = 'base'; }
-  D.v2 = true;
-}
-function remuMigrar3(D){ if (D.v3) return; const c = D.c; c.afp = 'ProVida'; c.afpC = REMU_AFP.ProVida; c.salud = 'fonasa'; c.refTipo = 'base'; if (!n(c.ref)) c.ref = 670000; D.v3 = true; }
+function remuMigrar3(D){ if (D.v3) return; D.v3 = true; }
 function remuDefault(){
-  const p = (S.personal || []).find(x => /LEONARDO/.test(norm(x.nombre))) || (S.personal || [])[0] || {};
+  const p = (S.personal || [])[0] || {};
   return { v: 1, pid: p.id || '',
-    c: { base: 620000, hs: 42, gr: 'legal', grM: 0, bonos: [], noimp: [{ n: 'Colación', m: 0 }, { n: 'Movilización', m: 0 }], afp: 'ProVida', afpC: REMU_AFP.ProVida, afpT: 10, salud: 'fonasa', plan: 0, ces: false, plazo: 'fijo', ini: '2026-11-09', fin: '2027-01-31', ref: 670000, refTipo: 'base', rec: 50, atraso: false, fest: 'ninguno', festV: 0, otros: [] }, v2: true, v3: true,
-    par: { imm: 553553, uf: 41300, utm: 72440, tope: 90, topeC: 135.2, tgr: 4.75 },
+    c: { base: 0, hs: 42, gr: 'legal', grM: 0, bonos: [], noimp: [{ n: 'Colación', m: 0 }, { n: 'Movilización', m: 0 }], afp: 'ProVida', afpC: REMU_AFP.ProVida, afpT: 10, salud: 'fonasa', plan: 0, ces: false, plazo: 'fijo', ini: '', fin: '', rec: 50, atraso: false, fest: 'ninguno', festV: 0, otros: [] }, v2: true, v3: true, v4: true,
+    par: { imm: 553553, uf: 41439.89, utm: 72440, tope: 90, topeC: 135.2, tgr: 4.75 },
     fer: REMU_FER.map(([f, i]) => ({ f, irr: !!i })), reg: {}, aj: {}, rec: {} };
 }
 /* ---- cálculo de la liquidación de un mes ---- */
@@ -3679,7 +3672,8 @@ function remuCalc(D, ym, hasta){ // hasta (opcional, 'AAAA-MM-DD'): calcula lo d
     det.push(`Semana del ${s.lun.split('-').reverse().join('-')}: programadas ${fmt(s.prog / 60, 2)} h · reales ${fmt(s.real / 60, 2)} h · límite ${n(c.hs, 42)} h → ${ex ? '<b>' + fmt(ex / 60, 2) + ' h extra</b>' : 'sin extras'}`);
   });
   const descFalt = (faltas.length + lics.length) * vDia, sueldo = vDia * diasC - descFalt;
-  const bonosImp = c.bonos.filter(b => b.imp !== false).reduce((a, b) => a + n(b.m), 0), bonosNo = c.bonos.filter(b => b.imp === false).reduce((a, b) => a + n(b.m), 0);
+  const bm = b => b.prop ? n(b.m) * diasC / 30 : n(b.m), bonosL = c.bonos.map(b => ({ n: b.n, m: bm(b), imp: b.imp !== false, prop: !!b.prop }));
+  const bonosImp = bonosL.filter(b => b.imp).reduce((a, b) => a + b.m, 0), bonosNo = bonosL.filter(b => !b.imp).reduce((a, b) => a + b.m, 0);
   const noimp = c.noimp.reduce((a, b) => a + n(b.m), 0);
   const heVal = heMin / 60 * vHE;
   let festVal = 0;
@@ -3688,7 +3682,8 @@ function remuCalc(D, ym, hasta){ // hasta (opcional, 'AAAA-MM-DD'): calcula lo d
   if (c.fest === 'dia') festVal = festDias * n(c.festV) * vDia;
   const atrVal = atrMin / 60 * vHora;
   let grat = 0; const topeGr = n(par.imm) * n(par.tgr, 4.75) / 12;
-  if (c.gr === 'legal') grat = Math.min(0.25 * (sueldo + bonosImp), topeGr); else if (c.gr === 'fija') grat = n(c.grM);
+  const baseGr = sueldo + bonosImp + heVal + festVal - atrVal; // como en la liquidación real: la gratificación se calcula sobre todo lo imponible (incluye horas extra)
+  if (c.gr === 'legal') grat = Math.min(0.25 * baseGr, topeGr); else if (c.gr === 'fija') grat = n(c.grM);
   const imponible = sueldo + grat + heVal + festVal + bonosImp - atrVal;
   const topeAfp = n(par.tope, 90) * n(par.uf), topeCes = n(par.topeC, 135.2) * n(par.uf);
   const impAfp = Math.min(imponible, topeAfp);
@@ -3709,9 +3704,9 @@ function remuCalc(D, ym, hasta){ // hasta (opcional, 'AAAA-MM-DD'): calcula lo d
   if (lics.length) det.push(`Licencia médica: ${lics.length} día(s) → el empleador no paga (${clp(lics.length * vDia)}); lo cubre el subsidio, que no está en este cálculo`);
   if (atrMin) det.push(`Atrasos: ${atrMin} min → descuento ${clp(atrVal)}`);
   det.push(`Domingos/festivos trabajados: ${festDias} día(s), ${fmt(festMin / 60, 2)} h · modalidad: ${{ ninguno: 'sin pago extra (se compensa con descanso)', recargo: 'pago adicional de ' + n(c.festV) + ' % sobre el valor hora', he: 'se pagan como hora extra (+' + n(c.rec, 50) + ' %) además del sueldo', dia: n(c.festV) + ' día(s) extra por cada uno' }[c.fest]}`);
-  det.push(`Gratificación legal (art. 50): 25 % de ${clp(sueldo + bonosImp)} con tope mensual ${clp(topeGr)} (${n(par.tgr, 4.75)} IMM ÷ 12)`);
+  det.push(`Gratificación legal (art. 50): 25 % de ${clp(baseGr)} (sueldo + bonos + horas extra) con tope mensual ${clp(topeGr)} (${n(par.tgr, 4.75)} IMM ÷ 12)`);
   det.push(`Base del impuesto único: ${clp(baseTrib)} (imponible − AFP − salud 7 % − cesantía) · tramo ${tramo + 1}${tramo === 0 ? ' (exento)' : ''}`);
-  return { diasC, dias, sueldo, descFalt, grat, heMin, heVal, festVal, bonosImp, bonosNo, noimp, atrVal, imponible, afp, salud, salud7, ces, imp, haberes, descLeg, otros, otrosFijos, aj, liquido, det, vDia, vHora, vHE, topeAfp, baseTrib };
+  return { diasC, bonosL, noContr: vDia * (30 - diasC), dias, sueldo, descFalt, grat, heMin, heVal, festVal, bonosImp, bonosNo, noimp, atrVal, imponible, afp, salud, salud7, ces, imp, haberes, descLeg, otros, otrosFijos, aj, liquido, det, vDia, vHora, vHE, topeAfp, baseTrib };
 }
 /* ---- edición y guardado ---- */
 async function remuGuardar(){ remuTick(); try { await remuCifrar(); } catch (e){ toast('No se pudo guardar la remuneración'); } }
@@ -3727,7 +3722,7 @@ function remuReg(di, k, v){
 }
 function remuAj(ym, k, v){ const a = REMU.d.aj[ym] = REMU.d.aj[ym] || {}; a[k] = k === 'nota' ? v : n(v); remuGuardar(); vRemu(); }
 function remuRec(ym, v){ if (String(v).trim() === '') delete REMU.d.rec[ym]; else REMU.d.rec[ym] = { liq: n(v) }; remuGuardar(); vRemu(); }
-function remuLista(path, i, k, v){ const l = path.split('.').reduce((o, x) => o[x], REMU.d); l[i][k] = (k === 'm') ? n(v) : (k === 'imp' || k === 'irr') ? !!v : v; remuGuardar(); vRemu(); }
+function remuLista(path, i, k, v){ const l = path.split('.').reduce((o, x) => o[x], REMU.d); l[i][k] = (k === 'm') ? n(v) : (k === 'imp' || k === 'irr' || k === 'prop') ? !!v : v; remuGuardar(); vRemu(); }
 function remuAdd(path, obj){ path.split('.').reduce((o, x) => o[x], REMU.d).push(obj); remuGuardar(); vRemu(); }
 function remuDel(path, i){ path.split('.').reduce((o, x) => o[x], REMU.d).splice(i, 1); remuGuardar(); vRemu(); }
 async function remuCrear(){
@@ -3762,70 +3757,50 @@ function vRemu(){
     <span style="flex:1"></span><button class="b2" onclick="remuCambiarPin()">Cambiar PIN</button><button class="b2" onclick="remuBloquear();vRemu()">🔒 Bloquear</button></div></div>`;
   m.innerHTML = barra + ({ liq: remuHtmlLiq, reg: remuHtmlReg, con: remuHtmlCon })[REMU.tab](D);
 }
+const hhmm = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h + ',' + String(m).padStart(2, '0'); }; // como la liquidación: 2,42 = 2 h 42 min
 function remuHtmlLiq(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
-  const c = D.c, rec = D.rec[ym], aj = R.aj;
-  const f = (l, v, neg, nota) => `<tr><td>${l}${nota ? ` <span class="muted">${nota}</span>` : ''}</td><td class="num">${neg ? clp(-Math.abs(v)) : clp(v)}</td></tr>`;
-  const sec = t => `<tr><th colspan="2" style="text-align:left;background:#eef2fa">${t}</th></tr>`;
-  const tot = (l, v) => `<tr><td><b>${l}</b></td><td class="num"><b>${clp(v)}</b></td></tr>`;
-  const sinBase = n(c.base) <= 0 ? '<p class="warn">Falta el sueldo base: completa “Contrato y parámetros”.</p>' : '';
-  const dif = rec ? rec.liq - R.liquido : null;
-  const refL = remuEsperado(D, ym);
-  const hoyI = iso(new Date()), RA = hoyI.slice(0, 7) === ym ? remuCalc(D, ym, hoyI) : null, refA = RA && !RA.err ? remuEsperado(D, ym, hoyI) : null;
-  const acum = RA && !RA.err ? (() => { const hrs = RA.dias.filter(x => x.enMes && x.di <= hoyI).reduce((a, x) => a + x.real, 0), dt = RA.dias.filter(x => x.enMes && x.di <= hoyI && x.real > 0).length;
-    return `<div class="card" style="border:2px solid #1F3864"><h3 style="margin-top:0">Acumulado a hoy (${(c.ini && c.ini.slice(0, 7) === ym ? c.ini : ym + '-01').split('-').reverse().join('-')} al ${hoyI.split('-').reverse().join('-')})</h3>
-      <table style="max-width:640px"><tbody>
-      <tr><td>Días de contrato devengados</td><td class="num">${RA.diasC}</td></tr>
-      <tr><td>Días trabajados · horas registradas</td><td class="num">${dt} · ${fmt(hrs / 60, 1)} h</td></tr>
-      ${RA.heVal ? `<tr><td>Horas extra a la fecha</td><td class="num">${clp(RA.heVal)}</td></tr>` : ''}
-      <tr><td><b>Líquido a la fecha (contrato escrito)</b></td><td class="num"><b>${clp(RA.liquido)}</b></td></tr>
-      ${refA ? `<tr><td><b>Líquido a la fecha que debería recibir</b> <span class="muted">(${remuRefNombre(c)}, proporcional)</span></td><td class="num" style="font-size:18px;color:#1F3864"><b>${clp(refA.v)}</b></td></tr>` : ''}
-      </tbody></table><p class="muted">Se actualiza solo con cada día que pasa y con lo que registres en Turnos (doble clic en el día) o en Registro diario. La liquidación completa del mes está más abajo.</p></div>`; })() : '';
-  const refCard = refL ? `<div class="card"><h3 style="margin-top:0">Lo que debería recibir vs. contrato</h3><table style="max-width:640px"><tbody>
-      <tr><td>Líquido según contrato escrito (sueldo ${clp(n(c.base))})</td><td class="num">${clp(R.liquido)}</td></tr>
-      <tr><td>${refL.txt}</td><td class="num">${clp(refL.v)}</td></tr>
-      <tr><td><b>${R.liquido >= refL.v ? 'El contrato supera lo esperado en' : 'Diferencia contrato escrito vs. lo que debería recibir'}</b></td><td class="num"><b>${clp(Math.abs(R.liquido - refL.v))}</b></td></tr></tbody></table>
-      <p class="muted">Lo acordado de palabra no consta en el contrato. Hasta tener la primera liquidación, horas extra, AFP y demás cálculos legales usan el sueldo del contrato; el monto “debería recibir” es la referencia para comparar con lo que te depositen.</p></div>` : '';
-  const hist = Object.keys(D.rec).sort().reverse().map(k => { const x = remuCalc(D, k); if (x.err) return ''; const e = remuEsperado(D, k), ev = e ? e.v : x.liquido, d = D.rec[k].liq - ev; return `<tr><td>${k}</td><td class="num">${clp(ev)}</td><td class="num">${clp(D.rec[k].liq)}</td><td class="num" style="color:${Math.abs(d) < 1 ? '#166534' : d < 0 ? '#b91c1c' : '#1d4ed8'}"><b>${clp(d)}</b></td></tr>`; }).join('');
-  return `${sinBase}${acum}<div class="card"><h3 style="margin-top:0">Liquidación de ${ym} — ${esc((S.personal.find(x => x.id === D.pid) || {}).nombre || '')}</h3>
-    <table style="max-width:640px"><tbody>
-    ${sec('HABERES')}
-    ${f('Sueldo base', R.sueldo, false, R.descFalt ? '(descontadas faltas/licencias: ' + clp(R.descFalt) + ')' : '')}
-    ${R.grat ? f('Gratificación', R.grat) : ''}
-    ${R.heVal ? f('Horas extra', R.heVal, false, fmt(R.heMin / 60, 2) + ' h × ' + clp(R.vHE)) : ''}
+  const c = D.c, rec = D.rec[ym], aj = R.aj, nom = (S.personal.find(x => x.id === D.pid) || {}).nombre || '';
+  const f = (l, v, neg, nota) => `<tr><td>${l}${nota ? ` <span class="muted" style="font-size:12px">${nota}</span>` : ''}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
+  const sec = t => `<tr><th colspan="2" class="lqsec">${t}</th></tr>`;
+  const tot = (l, v, neg) => `<tr class="lqtot"><td>${l}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
+  const dif = rec ? rec.liq - R.liquido : null, nNo = 30 - R.diasC;
+  const mesTxt = new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  const hoyI = iso(new Date()), RA = hoyI.slice(0, 7) === ym && hoyI < iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)) ? remuCalc(D, ym, hoyI) : null;
+  const hist = Object.keys(D.rec).sort().reverse().map(k => { const x = remuCalc(D, k); if (x.err) return ''; const d = D.rec[k].liq - x.liquido; return `<tr><td>${k}</td><td class="num">${fmt(x.liquido, 0)}</td><td class="num">${fmt(D.rec[k].liq, 0)}</td><td class="num" style="color:${Math.abs(d) < 2 ? '#166534' : d < 0 ? '#b91c1c' : '#1d4ed8'}"><b>${Math.abs(d) < 2 ? '✔' : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 0)}</b></td></tr>`; }).join('');
+  return `${n(c.base) <= 0 ? '<p class="warn">Falta el sueldo base: completa “Contrato y parámetros”.</p>' : ''}
+    <div class="card lq"><h2 style="text-align:center;margin:0 0 2px">Liquidación de remuneraciones</h2><p class="muted" style="text-align:center;margin:0 0 12px;text-transform:capitalize">${esc(mesTxt)} · ${esc(nom)}</p>
+    <div class="lqhead"><span>Días trabajados <b>${R.diasC}</b></span><span>Base imponible <b>${fmt(R.imponible, 0)}</b></span><span>Base tributable <b>${fmt(R.baseTrib, 0)}</b></span><span>AFP <b>${esc(c.afp)}</b> · Salud <b>${c.salud === 'isapre' ? 'Isapre' : 'Fonasa'}</b></span></div>
+    <table class="lqt"><tbody>
+    ${sec('HABERES · IMPONIBLE')}
+    ${f('Sueldo base', n(c.base))}
+    ${R.bonosL.filter(b => b.imp).map(b => f(esc(b.n || 'Bono'), b.m, false, b.prop && R.diasC < 30 ? `proporcional ${R.diasC}/30` : '')).join('')}
+    ${nNo > 0 ? f(`${nNo} día(s) no contratado(s)`, R.noContr, true) : ''}
+    ${R.descFalt ? f('Faltas / licencias', R.descFalt, true) : ''}
+    ${R.heMin ? f(`${hhmm(R.heMin)} hora(s) extra al ${n(c.rec, 50)} %`, R.heVal, false, `${fmt(R.heMin / 60, 2)} h × ${fmt(R.vHE, 0)}`) : ''}
     ${R.festVal ? f('Domingos / festivos trabajados', R.festVal) : ''}
-    ${c.bonos.filter(b => b.imp !== false).map(b => f(esc(b.n || 'Bono'), n(b.m))).join('')}
     ${R.atrVal ? f('Atrasos', R.atrVal, true) : ''}
+    ${R.grat ? f(c.gr === 'legal' ? 'Gratificación 25 % con tope' : 'Gratificación', R.grat) : ''}
     ${tot('TOTAL IMPONIBLE', R.imponible)}
-    ${c.noimp.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m))).join('')}
-    ${c.bonos.filter(b => b.imp === false).map(b => f(esc(b.n || 'Bono no imponible'), n(b.m))).join('')}
-    ${n(aj.otH) ? f('Otros haberes del mes', n(aj.otH)) : ''}
+    ${c.noimp.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m))).join('')}${R.bonosL.filter(b => !b.imp).map(b => f(esc(b.n || 'Bono no imponible'), b.m)).join('')}${n(aj.otH) ? f('Otros haberes del mes', n(aj.otH)) : ''}
     ${tot('TOTAL HABERES', R.haberes)}
     ${sec('DESCUENTOS')}
-    ${f('AFP ' + esc(c.afp) + ' (' + fmt(n(c.afpT, 10) + n(c.afpC), 2) + ' %)', R.afp, true)}
-    ${f(c.salud === 'isapre' ? 'Salud Isapre' : 'Salud Fonasa 7 %', R.salud, true)}
-    ${R.ces ? f('Seguro de cesantía 0,6 %', R.ces, true) : ''}
-    ${f('Impuesto único', R.imp, true)}
-    ${c.otros.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m), true)).join('')}
-    ${n(aj.ant) ? f('Anticipo / préstamo', n(aj.ant), true) : ''}${n(aj.otD) ? f('Otros descuentos del mes', n(aj.otD), true) : ''}
-    ${tot('TOTAL DESCUENTOS', R.descLeg + R.otros)}
-    <tr><td style="font-size:17px"><b>LÍQUIDO A RECIBIR</b></td><td class="num" style="font-size:20px;color:#1F3864"><b>${clp(R.liquido)}</b></td></tr>
-    </tbody></table></div>
-    ${(() => { const f = '2026-12', a = remuCalc(D, f), b = remuEsperado(D, f); if (a.err || !b) return ''; return `<div class="card"><h3 style="margin-top:0">Mes normal completo (sin horas extra)</h3><table style="max-width:640px"><tbody><tr><td>Líquido con el contrato escrito (${clp(n(c.base))})</td><td class="num">${clp(a.liquido)}</td></tr><tr><td><b>Líquido que debería recibir (${remuRefNombre(c)})</b></td><td class="num"><b>${clp(b.v)}</b></td></tr></tbody></table></div>`; })()}
-    ${refCard}
-    ${(() => { const E = remuEscenarios(D, ym); if (E.length < 2) return ''; const best = rec ? E.reduce((a, b) => Math.abs(b.v - rec.liq) < Math.abs(a.v - rec.liq) ? b : a) : null;
-      return `<div class="card"><h3 style="margin-top:0">¿Cómo se interpreta el acuerdo? (escenarios de ${ym})</h3><table style="max-width:640px"><thead><tr><th>Escenario</th><th class="num">Líquido calculado</th>${rec ? '<th class="num">Diferencia con lo recibido</th>' : ''}</tr></thead><tbody>${E.map(x => { const d = rec ? rec.liq - x.v : 0; const ok = best && x.k === best.k && Math.abs(d) < 1500; return `<tr${ok ? ' style="background:#e8f5e9"' : ''}><td>${ok ? '✔ ' : ''}${x.n}</td><td class="num">${clp(x.v)}</td>${rec ? `<td class="num">${clp(d)}</td>` : ''}</tr>`; }).join('')}</tbody></table>
-      <p class="muted">${rec ? (Math.abs(rec.liq - best.v) < 1500 ? 'El escenario marcado calza con lo que te pagaron (diferencia menor a $1.500). Selecciónalo en “Contrato y parámetros → El monto acordado es” y la app lo usará de ahora en adelante.' : 'Ningún escenario calza con tu liquidación (diferencia mayor a $1.500). Revisa la liquidación línea por línea: horas extra, bonos, descuentos extra, días trabajados, valor UF de AFP, o si hay otro haber que no esté cargado.') : 'Ingresa más abajo el líquido que recibiste y la app marcará qué lectura del acuerdo calza.'}</p></div>`; })()}
-    <div class="card"><h3 style="margin-top:0">Comparar con lo que me pagaron</h3><div class="row">
-      <label>Líquido que recibí realmente<input value="${rec ? rec.liq : ''}" placeholder="monto" onchange="remuRec('${ym}',this.value)"></label>
-      <label>Anticipo / préstamo del mes<input value="${aj.ant || ''}" onchange="remuAj('${ym}','ant',this.value)"></label>
-      <label>Otros descuentos del mes<input value="${aj.otD || ''}" onchange="remuAj('${ym}','otD',this.value)"></label>
-      <label>Otros haberes del mes<input value="${aj.otH || ''}" onchange="remuAj('${ym}','otH',this.value)"></label></div>
-      ${dif === null ? '<p class="muted">Ingresa el líquido de tu liquidación para ver la diferencia.</p>' : Math.abs(dif) < 1 ? '<p style="color:#166534;font-size:16px"><b>✔ Sin diferencia.</b></p>' : `<p style="font-size:16px;color:${dif < 0 ? '#b91c1c' : '#1d4ed8'}"><b>${dif < 0 ? 'Te pagaron ' + clp(-dif) + ' MENOS de lo calculado' : 'Te pagaron ' + clp(dif) + ' MÁS de lo calculado'}</b></p>`}
-      ${refL && rec ? `<p style="font-size:15px;color:${Math.abs(rec.liq - refL.v) < 1 ? '#166534' : rec.liq < refL.v ? '#b91c1c' : '#1d4ed8'}"><b>Respecto de lo acordado (${clp(refL.v)}): ${Math.abs(rec.liq - refL.v) < 1 ? 'sin diferencia' : rec.liq < refL.v ? 'te pagaron ' + clp(refL.v - rec.liq) + ' menos' : 'te pagaron ' + clp(rec.liq - refL.v) + ' más'}</b></p>` : ''}
-      ${hist ? `<table style="max-width:560px;margin-top:8px"><thead><tr><th>Mes</th><th class="num">Debería recibir</th><th class="num">Recibido</th><th class="num">Diferencia</th></tr></thead><tbody>${hist}</tbody></table>` : ''}</div>
-    <div class="card"><h3 style="margin-top:0">Detalle del cálculo</h3><ul style="margin:0;padding-left:18px;font-size:13px">${R.det.map(x => `<li>${x}</li>`).join('')}</ul>
-      <p class="muted">Cálculo referencial con los parámetros de “Contrato y parámetros”; no reemplaza la liquidación oficial. Las semanas se asignan al mes en que termina el domingo.</p></div>`;
+    ${f(`Cotización obligatoria AFP ${esc(c.afp)} ${fmt(n(c.afpT, 10) + n(c.afpC), 2)} %`, R.afp, true)}
+    ${f(c.salud === 'isapre' ? 'Cotización de salud Isapre' : 'Cotización de salud Fonasa', R.salud, true)}
+    ${R.ces ? f('Seguro de cesantía 0,6 %', R.ces, true) : ''}${R.imp ? f('Impuesto único', R.imp, true) : ''}
+    ${c.otros.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m), true)).join('')}${n(aj.ant) ? f('Anticipo / préstamo', n(aj.ant), true) : ''}${n(aj.otD) ? f('Otros descuentos del mes', n(aj.otD), true) : ''}
+    ${tot('TOTAL DESCUENTOS', R.descLeg + R.otros, true)}
+    <tr class="lqliq"><td>TOTAL LÍQUIDO A PAGAR</td><td class="num">${fmt(R.liquido, 0)}</td></tr>
+    </tbody></table>
+    <div class="lqcmp"><label>Líquido que me pagaron<input value="${rec ? rec.liq : ''}" placeholder="según la liquidación" onchange="remuRec('${ym}',this.value)" style="width:150px"></label>
+      ${dif === null ? '<span class="muted">Anótalo cuando llegue la liquidación para comparar.</span>' : Math.abs(dif) < 2 ? '<span style="color:#166534;font-weight:600">✔ Coincide con lo calculado</span>' : `<span style="font-weight:600;color:${dif < 0 ? '#b91c1c' : '#1d4ed8'}">Te pagaron ${fmt(Math.abs(dif), 0)} ${dif < 0 ? 'menos' : 'más'} de lo calculado</span>`}</div></div>
+    ${RA && !RA.err ? `<div class="card"><h2>Acumulado a hoy</h2><p style="margin:0">Llevas <b>${RA.diasC}</b> día(s) de contrato este mes${RA.heMin ? ` y <b>${hhmm(RA.heMin)}</b> horas extra` : ''}: líquido devengado a la fecha <b>$${fmt(RA.liquido, 0)}</b>.</p></div>` : ''}
+    <div class="card"><h2>Ajustes del mes</h2><div class="row">
+      <label>Anticipo / préstamo<input value="${aj.ant || ''}" onchange="remuAj('${ym}','ant',this.value)"></label>
+      <label>Otros descuentos<input value="${aj.otD || ''}" onchange="remuAj('${ym}','otD',this.value)"></label>
+      <label>Otros haberes<input value="${aj.otH || ''}" onchange="remuAj('${ym}','otH',this.value)"></label></div></div>
+    ${hist ? `<div class="card"><h2>Historial</h2><table style="max-width:520px"><thead><tr><th>Mes</th><th class="num">Calculado</th><th class="num">Pagado</th><th class="num">Diferencia</th></tr></thead><tbody>${hist}</tbody></table></div>` : ''}
+    <div class="card"><h2>Detalle del cálculo</h2><ul style="margin:0;padding-left:18px;font-size:13px">${R.det.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 function remuHtmlReg(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
@@ -3847,7 +3822,7 @@ function remuHtmlCon(D){
   const c = D.c, par = D.par;
   const I = (path, label, val, t = 'n', w = 110) => `<label>${label}<input style="width:${w}px" value="${esc(val)}" onchange="remuSet('${path}',this.value,'${t}')"></label>`;
   const S2 = (path, label, val, opts) => `<label>${label}<select onchange="remuSet('${path}',this.value)">${opts.map(([k, l]) => `<option value="${k}" ${String(val) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-  const lista = (path, arr, tit, extra) => `<h4 style="margin:10px 0 4px">${tit}</h4>${arr.map((b, i) => `<div class="row" style="align-items:end"><label>Nombre<input value="${esc(b.n)}" onchange="remuLista('${path}',${i},'n',this.value)"></label><label>Monto<input style="width:100px" value="${b.m}" onchange="remuLista('${path}',${i},'m',this.value)"></label>${extra ? `<label><span><input type="checkbox" ${b.imp !== false ? 'checked' : ''} onchange="remuLista('${path}',${i},'imp',this.checked)"> imponible</span></label>` : ''}<button class="bx" onclick="remuDel('${path}',${i})">✕</button></div>`).join('')}<button class="b2" onclick="remuAdd('${path}',${extra ? "{n:'',m:0,imp:true}" : "{n:'',m:0}"})">+ Agregar</button>`;
+  const lista = (path, arr, tit, extra) => `<h4 style="margin:10px 0 4px">${tit}</h4>${arr.map((b, i) => `<div class="row" style="align-items:end"><label>Nombre<input value="${esc(b.n)}" onchange="remuLista('${path}',${i},'n',this.value)"></label><label>Monto<input style="width:100px" value="${b.m}" onchange="remuLista('${path}',${i},'m',this.value)"></label>${extra ? `<label><span><input type="checkbox" ${b.imp !== false ? 'checked' : ''} onchange="remuLista('${path}',${i},'imp',this.checked)"> imponible</span></label><label><span><input type="checkbox" ${b.prop ? 'checked' : ''} onchange="remuLista('${path}',${i},'prop',this.checked)"> proporcional a los días</span></label>` : ''}<button class="bx" onclick="remuDel('${path}',${i})">✕</button></div>`).join('')}<button class="b2" onclick="remuAdd('${path}',${extra ? "{n:'',m:0,imp:true}" : "{n:'',m:0}"})">+ Agregar</button>`;
   return `<div class="card"><h3 style="margin-top:0">Contrato</h3>
     <div class="row"><label>Trabajador (de la pestaña Personal)<select onchange="remuSet('pid',this.value)">${activos().map(p => `<option value="${p.id}" ${p.id === D.pid ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
       ${I('c.base', 'Sueldo base mensual $ (contrato)', c.base)}${I('c.ini', 'Ingreso (AAAA-MM-DD)', c.ini || '', 's', 110)}${I('c.fin', 'Fin del plazo fijo', c.fin || '', 's', 110)}${I('c.hs', 'Horas semanales del contrato', c.hs, 'n', 70)}${I('c.rec', 'Recargo hora extra %', c.rec, 'n', 60)}</div>
@@ -3855,12 +3830,11 @@ function remuHtmlCon(D){
     <div class="row"><label>AFP<select onchange="remuSet('c.afp',this.value);remuSet('c.afpC',REMU_AFP[this.value])">${Object.keys(REMU_AFP).map(k => `<option ${k === c.afp ? 'selected' : ''}>${k}</option>`).join('')}</select></label>${I('c.afpC', 'Comisión AFP %', c.afpC, 'n', 70)}${I('c.afpT', 'Cotización obligatoria %', c.afpT, 'n', 70)}
       ${S2('c.salud', 'Salud', c.salud, [['fonasa', 'Fonasa (7 %)'], ['isapre', 'Isapre (plan en UF)']])}${c.salud === 'isapre' ? I('c.plan', 'Plan Isapre (UF)', c.plan, 'n', 80) : ''}
       <label><span><input type="checkbox" ${c.ces ? 'checked' : ''} onchange="remuSet('c.ces',this.checked,'b')"> Descontar cesantía 0,6 % (solo contrato indefinido; en plazo fijo paga el empleador)</span></label></div>
-    <div class="row">${I('c.ref', 'Monto acordado de palabra $', c.ref || 0)}${S2('c.refTipo', 'El monto acordado es', c.refTipo || 'liquido', [['liquido', 'Líquido mensual (mes completo)'], ['base', 'Sueldo base'], ['bono', 'Bono NO imponible (sobre la base del contrato)'], ['bonoimp', 'Bono imponible (sobre la base del contrato)']])}</div>
     <div class="row">${S2('c.fest', 'Domingo / festivo trabajado', c.fest, [['ninguno', 'Sin pago extra (se compensa con descanso)'], ['he', 'Como hora extra (valor hora + recargo HE, además del sueldo)'], ['recargo', 'Pago adicional % sobre el valor hora (100 = doble, 150 = como HE)'], ['dia', 'Días extra de sueldo por cada uno']])}${(c.fest === 'recargo' || c.fest === 'dia') ? I('c.festV', c.fest === 'recargo' ? 'Pago adicional %' : 'Días extra', c.festV, 'n', 70) : ''}
       <label><span><input type="checkbox" ${c.atraso ? 'checked' : ''} onchange="remuSet('c.atraso',this.checked,'b')"> Descontar atrasos (entrada real después de la programada)</span></label></div>
     ${lista('c.bonos', c.bonos, 'Bonos y asignaciones', true)}${lista('c.noimp', c.noimp, 'No imponibles (colación, movilización, etc.)', false)}${lista('c.otros', c.otros, 'Otros descuentos fijos mensuales (sindicato, cuotas, etc.)', false)}</div>
     <div class="card"><h3 style="margin-top:0">Parámetros legales (se actualizan)</h3><div class="row">${I('par.uf', 'Valor UF $', par.uf)}${I('par.utm', 'Valor UTM $', par.utm)}${I('par.imm', 'Ingreso mínimo $', par.imm)}${I('par.tope', 'Tope imponible AFP/salud (UF)', par.tope, 'n', 80)}${I('par.topeC', 'Tope cesantía (UF)', par.topeC, 'n', 80)}${I('par.tgr', 'Tope gratificación (IMM)', par.tgr, 'n', 70)}</div>
-      <p class="muted">Valores de referencia de nov-2026 (UF ≈ 41.300, UTM 72.440, ingreso mínimo 553.553, tope 90 UF, cesantía 135,2 UF, comisiones AFP según la Superintendencia de Pensiones). Cámbialos cada mes. El impuesto único usa la tabla del SII en UTM (8 tramos).</p></div>
+      <p class="muted">Valores de nov-2026 según tu liquidación (UF 41.439,89, UTM 72.440, ingreso mínimo 553.553, tope 90 UF, cesantía 135,2 UF, comisiones AFP según la Superintendencia de Pensiones). Cámbialos cada mes. El impuesto único usa la tabla del SII en UTM (8 tramos).</p></div>
     <div class="card"><h3 style="margin-top:0">Feriados</h3><p class="muted" style="margin-top:0">Elige si ese día se trabaja o no: si no se trabaja queda libre en Turnos y en Remuneración, sin descuento. Los irrenunciables (1 ene, 1 may, 18 y 19 sep, 25 dic) parten como “no se trabaja”.</p>
       <div style="max-height:260px;overflow:auto">${D.fer.map((x, i) => `<div class="row" style="align-items:center"><input type="date" value="${x.f}" onchange="remuLista('fer',${i},'f',this.value)"><label><span><input type="checkbox" ${x.irr ? 'checked' : ''} onchange="remuLista('fer',${i},'irr',this.checked)"> irrenunciable</span></label>${ferSel(x.f)}<button class="bx" onclick="remuDel('fer',${i})">✕</button></div>`).join('')}</div>
       <button class="b2" onclick="remuAdd('fer',{f:'${iso(new Date())}',irr:false})">+ Agregar feriado</button></div>`;
