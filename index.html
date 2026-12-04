@@ -3825,8 +3825,7 @@ function remuHtmlLiq(D){
         <label>Otros haberes<input value="${R.aj.otH || ''}" onchange="remuAj('${ym}','otH',this.value)" style="width:120px"></label></div>
         <p class="muted" style="margin:6px 0 0;font-size:12px">Faltas, licencias y cambios de turno se marcan en Registro diario o en Turnos.</p></div>
     </div>
-    <div class="card lq"><h2>${O ? 'Cálculo del sistema' : 'Liquidación estimada'}</h2><div class="lqhead"><span>Días <b>${R.diasC}</b></span><span>Imponible <b>${fmt(R.imponible, 0)}</b></span><span>Tributable <b>${fmt(R.baseTrib, 0)}</b></span><span>AFP <b>${esc(c.afp)}</b> · <b>${c.salud === 'isapre' ? 'Isapre' : 'Fonasa'}</b></span></div>${remuLiqTabla(D, R)}</div>
-    <div class="card"><h2>Detalle del cálculo</h2><ul style="margin:0;padding-left:18px;font-size:13px">${R.det.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+    <div class="card lq"><h2>${O ? 'Cálculo del sistema' : 'Liquidación estimada'}</h2><div class="lqhead"><span>Días <b>${R.diasC}</b></span><span>Imponible <b>${fmt(R.imponible, 0)}</b></span><span>Tributable <b>${fmt(R.baseTrib, 0)}</b></span><span>AFP <b>${esc(c.afp)}</b> · <b>${c.salud === 'isapre' ? 'Isapre' : 'Fonasa'}</b></span></div>${remuLiqTabla(D, R)}</div>`;
 }
 /* ---- liquidaciones oficiales: registro y cotejo con el sistema ---- */
 const REMU_OF = [['dias', 'Días trabajados', 'n'], ['sueldo', 'Sueldo (proporcional)', '$'], ['bono', 'Bonos imponibles', '$'], ['heMin', 'Horas extra (h,mm)', 'h'], ['he', 'Horas extra $', '$'], ['grat', 'Gratificación', '$'], ['imponible', 'Total imponible', '$'], ['afp', 'AFP', '$'], ['salud', 'Salud', '$'], ['ces', 'Seguro cesantía', '$'], ['imp', 'Impuesto único', '$'], ['otros', 'Otros descuentos', '$'], ['liquido', 'Líquido a pagar', '$']];
