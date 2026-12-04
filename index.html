@@ -91,6 +91,13 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
+.rmbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}.rmmes{display:flex;align-items:center;gap:6px}.rmmes span{min-width:150px;text-align:center;font-weight:600}.rmmes .b2{padding:5px 11px}
+.rmhero{background:linear-gradient(135deg,#1e3a6e,#2b5aa8);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:16px;box-shadow:0 8px 24px rgba(30,58,110,.25)}
+.rmh1{display:flex;flex-direction:column;gap:2px}.rmh1 .muted{color:#c7d6f2!important;font-size:13px;text-transform:none}.rmh1 b{font-size:40px;letter-spacing:-.02em;line-height:1.1}.rmh1 .ok{color:#86efac;font-weight:600}.rmh1 .warn{color:#fde68a;font-weight:600}
+.rmprog{margin-top:14px}.rmpb{height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.rmpb i{display:block;height:100%;background:#93c5fd}
+.rmkpis{display:flex;gap:28px;flex-wrap:wrap;margin-top:12px}.rmkpis div{display:flex;flex-direction:column}.rmkpis span{font-size:12px;color:#c7d6f2}.rmkpis b{font-size:18px}
+.rmcot th{background:var(--suave);font-size:12px;text-align:left;padding:6px 8px}.rmcot .rmdif td{background:#fff7ed}.ok{color:#166534}.rmpist{margin:10px 0 0;padding-left:18px;font-size:13px}
+.rmofg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}.rmofg input{width:100%}
 .lq{max-width:720px}.lqhead{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mu);padding:8px 10px;background:var(--suave);border:1px solid var(--bd);border-radius:8px;margin-bottom:10px}.lqhead b{color:var(--tx)}
 .lqt{width:100%;border-collapse:collapse}.lqt td{padding:5px 8px;border-bottom:1px solid #f1f4f8;font-size:14px}.lqt .lqsec{text-align:left;background:#eef3fb;color:var(--az);font-size:12px;letter-spacing:.05em;padding:6px 8px}
 .lqt .lqtot td{font-weight:700;border-top:1px solid #cbd5e1}.lqt .lqliq td{font-size:18px;font-weight:700;color:var(--az);border-top:2px solid var(--az);padding-top:9px}
@@ -3671,6 +3678,8 @@ function remuCalc(D, ym, hasta){ // hasta (opcional, 'AAAA-MM-DD'): calcula lo d
     const ex = Math.max(0, s.real - n(c.hs, 42) * 60); heMin += ex;
     det.push(`Semana del ${s.lun.split('-').reverse().join('-')}: programadas ${fmt(s.prog / 60, 2)} h · reales ${fmt(s.real / 60, 2)} h · límite ${n(c.hs, 42)} h → ${ex ? '<b>' + fmt(ex / 60, 2) + ' h extra</b>' : 'sin extras'}`);
   });
+  const heL = ((D.heL || {})[ym] || []).filter(x => !hasta || x.f <= hasta), heManual = heL.reduce((a, x) => a + n(x.min), 0);
+  if (heManual){ heMin += heManual; det.push(`Horas extra anotadas a mano: ${heL.length} registro(s) → ${hhmm(heManual)} (h,mm)`); }
   const descFalt = (faltas.length + lics.length) * vDia, sueldo = vDia * diasC - descFalt;
   const bm = b => b.prop ? n(b.m) * diasC / 30 : n(b.m), bonosL = c.bonos.map(b => ({ n: b.n, m: bm(b), imp: b.imp !== false, prop: !!b.prop }));
   const bonosImp = bonosL.filter(b => b.imp).reduce((a, b) => a + b.m, 0), bonosNo = bonosL.filter(b => !b.imp).reduce((a, b) => a + b.m, 0);
@@ -3750,57 +3759,113 @@ function vRemu(){
     m.innerHTML = `<div class="card" style="max-width:420px"><h2>Remuneración</h2><div class="row"><label>PIN<input id="rp1" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')remuDesbloquear()" autofocus></label><button class="b" onclick="remuDesbloquear()">Abrir</button></div></div>`; setTimeout(() => $('#rp1') && $('#rp1').focus(), 50); return;
   }
   remuTick(); const D = REMU.d; if (!REMU.ym) REMU.ym = iso(new Date()).slice(0, 7);
-  const tabs = [['liq', 'Liquidación'], ['reg', 'Registro diario'], ['con', 'Contrato y parámetros']];
-  const barra = `<div class="card"><div class="row" style="align-items:end"><h2 style="margin:0">Remuneración</h2>
-    <label>Mes<input type="month" value="${REMU.ym}" onchange="REMU.ym=this.value||REMU.ym;vRemu()"></label>
-    ${tabs.map(([k, l]) => `<button class="${REMU.tab === k ? 'b' : 'b2'}" onclick="REMU.tab='${k}';vRemu()">${l}</button>`).join('')}
-    <span style="flex:1"></span><button class="b2" onclick="remuCambiarPin()">Cambiar PIN</button><button class="b2" onclick="remuBloquear();vRemu()">🔒 Bloquear</button></div></div>`;
-  m.innerHTML = barra + ({ liq: remuHtmlLiq, reg: remuHtmlReg, con: remuHtmlCon })[REMU.tab](D);
+  if (!['liq', 'of', 'reg', 'con'].includes(REMU.tab)) REMU.tab = 'liq';
+  const tabs = [['liq', 'Este mes'], ['of', 'Liquidaciones'], ['reg', 'Registro diario'], ['con', 'Contrato']];
+  const mesN = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+  const mv = d => { const [y, mm] = REMU.ym.split('-').map(Number), x = new Date(y, mm - 1 + d, 1); REMU.ym = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  window._remuMv = d => { mv(d); vRemu(); };
+  const barra = `<div class="rmbar"><div class="eseg">${tabs.map(([k, l]) => `<button class="${REMU.tab === k ? 'on' : ''}" onclick="REMU.tab='${k}';vRemu()">${l}</button>`).join('')}</div>
+    ${REMU.tab !== 'con' ? `<div class="rmmes"><button class="b2" onclick="_remuMv(-1)" title="Mes anterior">‹</button><span>${esc(mesN(REMU.ym))}</span><button class="b2" onclick="_remuMv(1)" title="Mes siguiente">›</button>${REMU.ym !== iso(new Date()).slice(0, 7) ? `<button class="b2" onclick="REMU.ym=iso(new Date()).slice(0,7);vRemu()">Hoy</button>` : ''}</div>` : ''}
+    <span style="flex:1"></span><button class="b2" onclick="remuCambiarPin()">Cambiar PIN</button><button class="b2" onclick="remuBloquear();vRemu()">Bloquear</button></div>`;
+  m.innerHTML = barra + ({ liq: remuHtmlLiq, of: remuHtmlOf, reg: remuHtmlReg, con: remuHtmlCon })[REMU.tab](D);
 }
 const hhmm = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h + ',' + String(m).padStart(2, '0'); }; // como la liquidación: 2,42 = 2 h 42 min
+function remuMin(t){ t = String(t || '').trim().replace(/\s/g, ''); if (!t) return 0; const m = t.match(/^(\d+)[:,.hH](\d{1,2})$/); if (m) return +m[1] * 60 + Math.min(59, +m[2]); return Math.round(parseFloat(t.replace(',', '.')) * 60) || 0; }
+function remuHeAdd(){ const f = $('#rhF').value, min = remuMin($('#rhH').value), nota = $('#rhN').value.trim(); if (!f || !min) return toast('Indica el día y las horas (ej: 1,30 = 1 h 30 min)');
+  const ym = f.slice(0, 7), L = (REMU.d.heL = REMU.d.heL || {})[ym] = (REMU.d.heL[ym] || []); L.push({ f, min, nota }); L.sort((a, b) => a.f < b.f ? -1 : 1); remuGuardar(); vRemu(); }
+function remuHeDel(ym, i){ REMU.d.heL[ym].splice(i, 1); if (!REMU.d.heL[ym].length) delete REMU.d.heL[ym]; remuGuardar(); vRemu(); }
+function remuLiqTabla(D, R){
+  const c = D.c, aj = R.aj, nNo = 30 - R.diasC;
+  const f = (l, v, neg, nota) => `<tr><td>${l}${nota ? ` <span class="muted" style="font-size:12px">${nota}</span>` : ''}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
+  const sec = t => `<tr><th colspan="2" class="lqsec">${t}</th></tr>`, tot = (l, v, neg) => `<tr class="lqtot"><td>${l}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
+  return `<table class="lqt"><tbody>${sec('HABERES · IMPONIBLE')}${f('Sueldo base', n(c.base))}
+    ${R.bonosL.filter(b => b.imp).map(b => f(esc(b.n || 'Bono'), b.m, false, b.prop && R.diasC < 30 ? `proporcional ${R.diasC}/30` : '')).join('')}
+    ${nNo > 0 ? f(`${nNo} día(s) no contratado(s)`, R.noContr, true) : ''}${R.descFalt ? f('Faltas / licencias', R.descFalt, true) : ''}
+    ${R.heMin ? f(`${hhmm(R.heMin)} hora(s) extra al ${n(c.rec, 50)} %`, R.heVal) : ''}${R.festVal ? f('Domingos / festivos', R.festVal) : ''}${R.atrVal ? f('Atrasos', R.atrVal, true) : ''}
+    ${R.grat ? f(c.gr === 'legal' ? 'Gratificación 25 % con tope' : 'Gratificación', R.grat) : ''}${tot('TOTAL IMPONIBLE', R.imponible)}
+    ${c.noimp.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m))).join('')}${R.bonosL.filter(b => !b.imp).map(b => f(esc(b.n || 'Bono no imponible'), b.m)).join('')}${n(aj.otH) ? f('Otros haberes', n(aj.otH)) : ''}
+    ${tot('TOTAL HABERES', R.haberes)}${sec('DESCUENTOS')}
+    ${f(`Cotización obligatoria AFP ${esc(c.afp)} ${fmt(n(c.afpT, 10) + n(c.afpC), 2)} %`, R.afp, true)}${f(c.salud === 'isapre' ? 'Cotización de salud Isapre' : 'Cotización de salud Fonasa', R.salud, true)}
+    ${R.ces ? f('Seguro de cesantía 0,6 %', R.ces, true) : ''}${R.imp ? f('Impuesto único', R.imp, true) : ''}
+    ${c.otros.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m), true)).join('')}${n(aj.ant) ? f('Anticipo / préstamo', n(aj.ant), true) : ''}${n(aj.otD) ? f('Otros descuentos', n(aj.otD), true) : ''}
+    ${tot('TOTAL DESCUENTOS', R.descLeg + R.otros, true)}<tr class="lqliq"><td>TOTAL LÍQUIDO A PAGAR</td><td class="num">${fmt(R.liquido, 0)}</td></tr></tbody></table>`;
+}
 function remuHtmlLiq(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
-  const c = D.c, rec = D.rec[ym], aj = R.aj, nom = (S.personal.find(x => x.id === D.pid) || {}).nombre || '';
-  const f = (l, v, neg, nota) => `<tr><td>${l}${nota ? ` <span class="muted" style="font-size:12px">${nota}</span>` : ''}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
-  const sec = t => `<tr><th colspan="2" class="lqsec">${t}</th></tr>`;
-  const tot = (l, v, neg) => `<tr class="lqtot"><td>${l}</td><td class="num">${neg ? '(' + fmt(Math.abs(v), 0) + ')' : fmt(v, 0)}</td></tr>`;
-  const dif = rec ? rec.liq - R.liquido : null, nNo = 30 - R.diasC;
-  const mesTxt = new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
-  const hoyI = iso(new Date()), RA = hoyI.slice(0, 7) === ym && hoyI < iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)) ? remuCalc(D, ym, hoyI) : null;
-  const hist = Object.keys(D.rec).sort().reverse().map(k => { const x = remuCalc(D, k); if (x.err) return ''; const d = D.rec[k].liq - x.liquido; return `<tr><td>${k}</td><td class="num">${fmt(x.liquido, 0)}</td><td class="num">${fmt(D.rec[k].liq, 0)}</td><td class="num" style="color:${Math.abs(d) < 2 ? '#166534' : d < 0 ? '#b91c1c' : '#1d4ed8'}"><b>${Math.abs(d) < 2 ? '✔' : (d > 0 ? '+' : '−') + fmt(Math.abs(d), 0)}</b></td></tr>`; }).join('');
-  return `${n(c.base) <= 0 ? '<p class="warn">Falta el sueldo base: completa “Contrato y parámetros”.</p>' : ''}
-    <div class="card lq"><h2 style="text-align:center;margin:0 0 2px">Liquidación de remuneraciones</h2><p class="muted" style="text-align:center;margin:0 0 12px;text-transform:capitalize">${esc(mesTxt)} · ${esc(nom)}</p>
-    <div class="lqhead"><span>Días trabajados <b>${R.diasC}</b></span><span>Base imponible <b>${fmt(R.imponible, 0)}</b></span><span>Base tributable <b>${fmt(R.baseTrib, 0)}</b></span><span>AFP <b>${esc(c.afp)}</b> · Salud <b>${c.salud === 'isapre' ? 'Isapre' : 'Fonasa'}</b></span></div>
-    <table class="lqt"><tbody>
-    ${sec('HABERES · IMPONIBLE')}
-    ${f('Sueldo base', n(c.base))}
-    ${R.bonosL.filter(b => b.imp).map(b => f(esc(b.n || 'Bono'), b.m, false, b.prop && R.diasC < 30 ? `proporcional ${R.diasC}/30` : '')).join('')}
-    ${nNo > 0 ? f(`${nNo} día(s) no contratado(s)`, R.noContr, true) : ''}
-    ${R.descFalt ? f('Faltas / licencias', R.descFalt, true) : ''}
-    ${R.heMin ? f(`${hhmm(R.heMin)} hora(s) extra al ${n(c.rec, 50)} %`, R.heVal, false, `${fmt(R.heMin / 60, 2)} h × ${fmt(R.vHE, 0)}`) : ''}
-    ${R.festVal ? f('Domingos / festivos trabajados', R.festVal) : ''}
-    ${R.atrVal ? f('Atrasos', R.atrVal, true) : ''}
-    ${R.grat ? f(c.gr === 'legal' ? 'Gratificación 25 % con tope' : 'Gratificación', R.grat) : ''}
-    ${tot('TOTAL IMPONIBLE', R.imponible)}
-    ${c.noimp.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m))).join('')}${R.bonosL.filter(b => !b.imp).map(b => f(esc(b.n || 'Bono no imponible'), b.m)).join('')}${n(aj.otH) ? f('Otros haberes del mes', n(aj.otH)) : ''}
-    ${tot('TOTAL HABERES', R.haberes)}
-    ${sec('DESCUENTOS')}
-    ${f(`Cotización obligatoria AFP ${esc(c.afp)} ${fmt(n(c.afpT, 10) + n(c.afpC), 2)} %`, R.afp, true)}
-    ${f(c.salud === 'isapre' ? 'Cotización de salud Isapre' : 'Cotización de salud Fonasa', R.salud, true)}
-    ${R.ces ? f('Seguro de cesantía 0,6 %', R.ces, true) : ''}${R.imp ? f('Impuesto único', R.imp, true) : ''}
-    ${c.otros.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m), true)).join('')}${n(aj.ant) ? f('Anticipo / préstamo', n(aj.ant), true) : ''}${n(aj.otD) ? f('Otros descuentos del mes', n(aj.otD), true) : ''}
-    ${tot('TOTAL DESCUENTOS', R.descLeg + R.otros, true)}
-    <tr class="lqliq"><td>TOTAL LÍQUIDO A PAGAR</td><td class="num">${fmt(R.liquido, 0)}</td></tr>
-    </tbody></table>
-    <div class="lqcmp"><label>Líquido que me pagaron<input value="${rec ? rec.liq : ''}" placeholder="según la liquidación" onchange="remuRec('${ym}',this.value)" style="width:150px"></label>
-      ${dif === null ? '<span class="muted">Anótalo cuando llegue la liquidación para comparar.</span>' : Math.abs(dif) < 2 ? '<span style="color:#166534;font-weight:600">✔ Coincide con lo calculado</span>' : `<span style="font-weight:600;color:${dif < 0 ? '#b91c1c' : '#1d4ed8'}">Te pagaron ${fmt(Math.abs(dif), 0)} ${dif < 0 ? 'menos' : 'más'} de lo calculado</span>`}</div></div>
-    ${RA && !RA.err ? `<div class="card"><h2>Acumulado a hoy</h2><p style="margin:0">Llevas <b>${RA.diasC}</b> día(s) de contrato este mes${RA.heMin ? ` y <b>${hhmm(RA.heMin)}</b> horas extra` : ''}: líquido devengado a la fecha <b>$${fmt(RA.liquido, 0)}</b>.</p></div>` : ''}
-    <div class="card"><h2>Ajustes del mes</h2><div class="row">
-      <label>Anticipo / préstamo<input value="${aj.ant || ''}" onchange="remuAj('${ym}','ant',this.value)"></label>
-      <label>Otros descuentos<input value="${aj.otD || ''}" onchange="remuAj('${ym}','otD',this.value)"></label>
-      <label>Otros haberes<input value="${aj.otH || ''}" onchange="remuAj('${ym}','otH',this.value)"></label></div></div>
-    ${hist ? `<div class="card"><h2>Historial</h2><table style="max-width:520px"><thead><tr><th>Mes</th><th class="num">Calculado</th><th class="num">Pagado</th><th class="num">Diferencia</th></tr></thead><tbody>${hist}</tbody></table></div>` : ''}
+  const c = D.c, O = (D.of || {})[ym], hoyI = iso(new Date()), ult = iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)), esActual = hoyI.slice(0, 7) === ym, pasado = hoyI > ult;
+  const RA = esActual ? remuCalc(D, ym, hoyI) : null, diaHoy = +hoyI.slice(8), diasMes = +ult.slice(8);
+  const heL = (D.heL || {})[ym] || [], heMan = heL.reduce((a, x) => a + n(x.min), 0);
+  // valor líquido aproximado de 1 hora extra este mes (incluye su gratificación si no está topada)
+  const R1 = remuCalc({ ...D, heL: { ...(D.heL || {}), [ym]: heL.concat({ f: ym + '-01', min: 60 }) } }, ym), v1 = R1.err ? 0 : R1.liquido - R.liquido;
+  const mesTxt = new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('es-CL', { month: 'long' });
+  const titulo = O ? 'Pagado en ' + mesTxt : pasado ? 'Pago calculado de ' + mesTxt : 'Pago estimado a fin de ' + mesTxt;
+  const valor = O ? n(O.liquido) : R.liquido;
+  const dif = O ? n(O.liquido) - R.liquido : null;
+  return `<div class="rmhero">
+      <div class="rmh1"><span class="muted">${titulo}</span><b>$${fmt(valor, 0)}</b>
+        ${O ? `<span class="${Math.abs(dif) < 2 ? 'ok' : 'warn'}">${Math.abs(dif) < 2 ? '✔ Coincide con el cálculo del sistema' : `El sistema calculaba $${fmt(R.liquido, 0)} (${dif > 0 ? '+' : '−'}$${fmt(Math.abs(dif), 0)})`}</span>`
+          : `<span class="muted">${esActual ? `Faltan ${diasMes - diaHoy} día(s) para fin de mes · ${R.heMin ? `incluye ${hhmm(R.heMin)} h extra` : 'sin horas extra anotadas'}` : pasado ? 'Sube la liquidación en la pestaña Liquidaciones para cotejarla' : 'Proyección según contrato y turnos'}</span>`}</div>
+      ${esActual ? `<div class="rmprog"><div class="rmpb"><i style="width:${Math.round(diaHoy / diasMes * 100)}%"></i></div><div class="rmkpis">
+        <div><span>Devengado a hoy</span><b>$${fmt(RA && !RA.err ? RA.liquido : 0, 0)}</b></div>
+        <div><span>Horas extra del mes</span><b>${hhmm(R.heMin)}</b></div>
+        <div><span>Cada hora extra suma</span><b>≈ $${fmt(v1, 0)}</b></div></div></div>` : `<div class="rmkpis" style="margin-top:6px">
+        <div><span>Total imponible</span><b>$${fmt(R.imponible, 0)}</b></div><div><span>Descuentos</span><b>$${fmt(R.descLeg + R.otros, 0)}</b></div><div><span>Horas extra</span><b>${hhmm(R.heMin)}</b></div></div>`}
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Horas extra de ${esc(mesTxt)}</h2>
+        <div class="row" style="align-items:flex-end"><label>Día<input type="date" id="rhF" value="${esActual ? hoyI : ym + '-01'}" min="${ym}-01" max="${ult}"></label>
+          <label>Horas (h,mm)<input id="rhH" placeholder="1,30" style="width:80px" onkeydown="if(event.key==='Enter')remuHeAdd()"></label>
+          <label style="flex:1">Nota<input id="rhN" placeholder="opcional" onkeydown="if(event.key==='Enter')remuHeAdd()"></label><button class="b" onclick="remuHeAdd()">Agregar</button></div>
+        ${heL.length ? `<table style="margin-top:8px"><tbody>${heL.map((x, i) => `<tr><td>${x.f.slice(8)}/${x.f.slice(5, 7)}</td><td><b>${hhmm(x.min)}</b></td><td class="muted">${esc(x.nota || '')}</td><td style="width:30px"><button class="bx" onclick="remuHeDel('${ym}',${i})" title="Quitar">✕</button></td></tr>`).join('')}
+          <tr><td><b>Total</b></td><td><b>${hhmm(heMan)}</b></td><td colspan="2" class="muted">≈ $${fmt(R.heVal * (heMan / Math.max(1, R.heMin)), 0)} brutos</td></tr></tbody></table>` : '<p class="muted" style="margin:8px 0 0">Anota aquí las horas extra cuando las hagas (ej: 1,30 = 1 h 30 min). También se suman las que salen del Registro diario.</p>'}
+        ${R.heMin - heMan > 0 ? `<p class="muted" style="margin:6px 0 0;font-size:12px">+ ${hhmm(R.heMin - heMan)} h según el Registro diario.</p>` : ''}</div>
+      <div class="card"><h2>Ajustes del mes</h2><div class="row">
+        <label>Anticipo / préstamo<input value="${R.aj.ant || ''}" onchange="remuAj('${ym}','ant',this.value)" style="width:120px"></label>
+        <label>Otros descuentos<input value="${R.aj.otD || ''}" onchange="remuAj('${ym}','otD',this.value)" style="width:120px"></label>
+        <label>Otros haberes<input value="${R.aj.otH || ''}" onchange="remuAj('${ym}','otH',this.value)" style="width:120px"></label></div>
+        <p class="muted" style="margin:6px 0 0;font-size:12px">Faltas, licencias y cambios de turno se marcan en Registro diario o en Turnos.</p></div>
+    </div>
+    <div class="card lq"><h2>${O ? 'Cálculo del sistema' : 'Liquidación estimada'}</h2><div class="lqhead"><span>Días <b>${R.diasC}</b></span><span>Imponible <b>${fmt(R.imponible, 0)}</b></span><span>Tributable <b>${fmt(R.baseTrib, 0)}</b></span><span>AFP <b>${esc(c.afp)}</b> · <b>${c.salud === 'isapre' ? 'Isapre' : 'Fonasa'}</b></span></div>${remuLiqTabla(D, R)}</div>
     <div class="card"><h2>Detalle del cálculo</h2><ul style="margin:0;padding-left:18px;font-size:13px">${R.det.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+}
+/* ---- liquidaciones oficiales: registro y cotejo con el sistema ---- */
+const REMU_OF = [['dias', 'Días trabajados', 'n'], ['sueldo', 'Sueldo (proporcional)', '$'], ['bono', 'Bonos imponibles', '$'], ['heMin', 'Horas extra (h,mm)', 'h'], ['he', 'Horas extra $', '$'], ['grat', 'Gratificación', '$'], ['imponible', 'Total imponible', '$'], ['afp', 'AFP', '$'], ['salud', 'Salud', '$'], ['ces', 'Seguro cesantía', '$'], ['imp', 'Impuesto único', '$'], ['otros', 'Otros descuentos', '$'], ['liquido', 'Líquido a pagar', '$']];
+function remuOfSis(R){ return { dias: R.diasC, sueldo: R.sueldo, bono: R.bonosImp, heMin: R.heMin, he: R.heVal, grat: R.grat, imponible: R.imponible, afp: R.afp, salud: R.salud, ces: R.ces, imp: R.imp, otros: R.otros, liquido: R.liquido }; }
+function remuOfPegar(){
+  const t = String($('#rofTxt').value || '').trim(); if (!t) return; let o;
+  try { o = JSON.parse(t.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch(e){ return toast('No pude leer el texto: pega el bloque completo que te entregó Claude'); }
+  const ym = o.mes || REMU.ym; if (!/^\d{4}-\d{2}$/.test(ym)) return toast('Falta el mes (AAAA-MM)');
+  const x = {}; REMU_OF.forEach(([k, , tp]) => { if (o[k] != null && o[k] !== '') x[k] = tp === 'h' ? (typeof o[k] === 'string' ? remuMin(o[k]) : n(o[k])) : n(o[k]); }); if (o.pdf) x.pdf = String(o.pdf);
+  (REMU.d.of = REMU.d.of || {})[ym] = x; if (x.liquido) REMU.d.rec[ym] = { liq: x.liquido }; REMU.ym = ym; remuGuardar(); toast('Liquidación de ' + ym + ' registrada'); vRemu();
+}
+function remuOfSet(ym, k, v){ const o = (REMU.d.of = REMU.d.of || {})[ym] = REMU.d.of[ym] || {}; const tp = (REMU_OF.find(x => x[0] === k) || [])[2]; if (String(v).trim() === '') delete o[k]; else o[k] = tp === 'h' ? remuMin(v) : k === 'pdf' ? String(v).trim() : n(v);
+  if (k === 'liquido'){ if (o.liquido) REMU.d.rec[ym] = { liq: o.liquido }; else delete REMU.d.rec[ym]; } if (!Object.keys(o).length) delete REMU.d.of[ym]; remuGuardar(); vRemu(); }
+function remuOfBorrar(ym){ if (!confirm('¿Quitar la liquidación registrada de ' + ym + '?')) return; delete REMU.d.of[ym]; delete REMU.d.rec[ym]; remuGuardar(); vRemu(); }
+function remuHtmlOf(D){
+  const ym = REMU.ym, R = remuCalc(D, ym), O = (D.of || {})[ym], ofs = Object.keys(D.of || {}).sort().reverse();
+  const val = (k, v) => v == null || v === '' ? '—' : k === 'heMin' ? hhmm(v) : k === 'dias' ? fmt(v, 0) : fmt(v, 0);
+  let cot = '';
+  if (!R.err){
+    const Sx = remuOfSis(R);
+    if (O){
+      const filas = REMU_OF.filter(([k]) => O[k] != null || Sx[k]).map(([k, l]) => { const a = Sx[k], b = O[k], d = b == null ? null : b - a, ok = d == null || (k === 'heMin' ? Math.abs(d) < 1 : Math.abs(d) < 2);
+        return `<tr class="${ok ? '' : 'rmdif'}"><td>${l}</td><td class="num">${val(k, a)}</td><td class="num">${val(k, b)}</td><td class="num">${d == null ? '' : ok ? '<span class="ok">✔</span>' : (d > 0 ? '+' : '−') + (k === 'heMin' ? hhmm(Math.abs(d)) : fmt(Math.abs(d), 0))}</td></tr>`; }).join('');
+      const pistas = []; const dh = (O.heMin ?? Sx.heMin) - Sx.heMin;
+      if (O.heMin != null && Math.abs(dh) >= 1) pistas.push(dh > 0 ? `La liquidación trae <b>${hhmm(dh)}</b> h extra más que las anotadas: agrégalas en "Este mes" para que el cálculo cuadre.` : `Anotaste <b>${hhmm(-dh)}</b> h extra más de las que pagaron. Revisa si alguna quedó para el mes siguiente.`);
+      if (O.dias != null && O.dias !== Sx.dias) pistas.push(`Días trabajados distintos (${O.dias} vs ${Sx.dias}): revisa faltas, licencias o fechas del contrato.`);
+      if (O.imp && !Sx.imp) pistas.push('La liquidación descuenta impuesto y el sistema no: revisa el valor UTM en Contrato.');
+      cot = `<div class="card lq"><h2>Cotejo de ${ym}</h2><table class="lqt rmcot"><thead><tr><th>Concepto</th><th class="num">Sistema</th><th class="num">Liquidación</th><th class="num">Diferencia</th></tr></thead><tbody>${filas}</tbody></table>
+        ${pistas.length ? `<ul class="rmpist">${pistas.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p class="ok" style="margin:10px 0 0">✔ Todo cuadra con el sistema.</p>`}
+        <div class="row" style="margin-top:10px;align-items:flex-end">${O.pdf ? `<a class="b2" href="${esc(O.pdf)}" target="_blank" rel="noopener" style="text-decoration:none">Ver PDF en Drive ↗</a>` : ''}<label style="flex:1">Enlace al PDF en Drive<input value="${esc(O.pdf || '')}" placeholder="https://drive.google.com/…" onchange="remuOfSet('${ym}','pdf',this.value)"></label><button class="b2" onclick="remuOfBorrar('${ym}')">Quitar</button></div></div>`;
+    }
+  }
+  const form = `<div class="card"><h2>${O ? 'Corregir valores de' : 'Registrar la liquidación de'} ${ym}</h2>
+    <p class="muted" style="margin-top:0">Cada fin de mes sube el PDF a Claude: lo guarda en tu Drive y te entrega un bloque de texto para pegar aquí. También puedes escribir los valores a mano.</p>
+    <div class="row" style="align-items:flex-end"><label style="flex:1">Pegar bloque de la liquidación<textarea id="rofTxt" rows="2" placeholder='{"mes":"AAAA-MM","liquido":…}' style="width:100%;font-family:monospace;font-size:12px"></textarea></label><button class="b" onclick="remuOfPegar()">Registrar</button></div>
+    <div class="rmofg">${REMU_OF.map(([k, l, tp]) => `<label>${l}<input value="${O && O[k] != null ? (tp === 'h' ? hhmm(O[k]) : O[k]) : ''}" placeholder="${tp === 'h' ? 'h,mm' : ''}" onchange="remuOfSet('${ym}','${k}',this.value)"></label>`).join('')}</div></div>`;
+  const hist = ofs.length ? `<div class="card"><h2>Historial</h2><table style="max-width:620px"><thead><tr><th>Mes</th><th class="num">Sistema</th><th class="num">Pagado</th><th class="num">Diferencia</th><th></th></tr></thead><tbody>${ofs.map(k => { const x = remuCalc(D, k), p = n(D.of[k].liquido), d = x.err ? null : p - x.liquido;
+      return `<tr><td><a href="#" onclick="REMU.ym='${k}';vRemu();return false">${k}</a></td><td class="num">${x.err ? '—' : fmt(x.liquido, 0)}</td><td class="num"><b>${fmt(p, 0)}</b></td><td class="num">${d == null ? '' : Math.abs(d) < 2 ? '<span class="ok">✔</span>' : `<span style="color:${d < 0 ? '#b91c1c' : '#1d4ed8'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d), 0)}</span>`}</td><td>${D.of[k].pdf ? `<a href="${esc(D.of[k].pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+  return (R.err ? `<div class="card"><p class="warn">${R.err}</p></div>` : '') + cot + form + hist;
 }
 function remuHtmlReg(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
