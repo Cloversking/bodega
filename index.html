@@ -271,6 +271,10 @@ function normalizar(x){
   /* v3 (18-11-2026): calendario desde el 09-11-2026, periodo previo a la apertura con horario único y turnos definitivos bloqueables. Se limpian los datos de prueba del calendario (los cambios a mano). */
   if (!x.turnos.v3){ x.turnos.cambios = {}; delete x.turnos.ref; x.turnos.def = null; x.turnos.v3 = true; }
   x.turnos.def = x.turnos.def || null; x.turnos.asist = x.turnos.asist || {};
+  /* v4 (10-12-2026): horario definitivo de 42 h. Mañana L–S 08:30–16:30; tarde L–V 10:30–20:00 y sábado 11:00–20:00; domingo (turno de mañana) en dos grupos: 1º 10:00–18:00, 2º 12:00–20:00 */
+  if (!x.turnos.v4){ const H = x.turnos.horario; H.manana = { e: '08:30', c: (H.manana || {}).c || '13:00', s: '16:30' }; H.tarde = { e: '10:30', c: (H.tarde || {}).c || '14:00', s: '20:00' }; H.tardeSab = { e: '11:00', c: (H.tardeSab || {}).c || '14:00', s: '20:00' }; H.domingo = { e: '10:00', c: '14:00', s: '18:00' }; H.domingo2 = { e: '12:00', c: '15:00', s: '20:00' }; H.colMin = 60;
+    x.turnos.domG = x.turnos.domG || {}; ['mwjlntx9xqb9y', 'mwmgfzkwo1wgx', 'mwjlntx9vsn9x', 'mwjlntx9iw1om'].forEach(id => { if ((x.personal || []).some(p => p.id === id)) x.turnos.domG[id] = 2; }); x.turnos.v4 = true; }
+  x.turnos.horario.domingo2 = x.turnos.horario.domingo2 || { e: '12:00', c: '15:00', s: '20:00' }; x.turnos.domG = x.turnos.domG || {};
   x.turnos.pre = Object.assign({}, { lj: { e: '08:00', c: '14:00', s: '17:30' }, vi: { e: '08:00', c: '14:00', s: '17:00' } }, x.turnos.pre || {});
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
@@ -2949,12 +2953,27 @@ function ferSel(di){
 function ferSet(di, v){ S.turnos.fer = S.turnos.fer || {}; S.turnos.fer[di] = v; guardar(); if (TAB === 'remu') vRemu(); else if (TAB === 'turnos') vTurnos(); }
 function esCumple(p, di){ return !!(p && p.cumple && /^\d{4}-\d{2}-\d{2}$/.test(p.cumple) && p.cumple.slice(5) === di.slice(5)); }
 function ferNoTrab(di){ const v = ((S.turnos || {}).fer || {})[di]; return v === 'no' || (v !== 'si' && FER_IRR_SET.has(di)); }
+/* grupo de domingo del trabajador: 1 (10–18) o 2 (12–20); por defecto 1 */
+const domGrupo = p => (((S.turnos || {}).domG || {})[p.id] === 2 ? 2 : 1);
+function setDomG(pid, g){ S.turnos.domG = S.turnos.domG || {}; if (g === 2) S.turnos.domG[pid] = 2; else delete S.turnos.domG[pid]; guardar(); vTurnos(); }
+/* horas efectivas de una jornada (sin colación) */
+const horasJor = o => o && o.e && o.s ? (minutos(o.s) - minutos(o.e) - (o.c ? S.turnos.horario.colMin : 0)) / 60 : 0;
+/* revisión legal de los horarios: 42 h semanales (Ley 21.561, desde el 26-04-2026), máx. 10 h diarias, 5 a 6 días */
+function legalHtml(){
+  const H = S.turnos.horario, MAX = 42, f1 = v => fmt(v, 1).replace(/,0$/, '');
+  const ok = b => b ? '<b style="color:#15803d">✔</b>' : '<b style="color:#dc2626">✖</b>';
+  const filas = [['Semana de mañana, domingo 1º grupo', 5 * horasJor(H.manana) + horasJor(H.domingo), 6], ['Semana de mañana, domingo 2º grupo', 5 * horasJor(H.manana) + horasJor(H.domingo2), 6], ['Semana de tarde', 4 * horasJor(H.tarde) + horasJor(H.tardeSab || H.tarde), 5]];
+  const dia = [['Mañana', H.manana], ['Tarde', H.tarde], ['Tarde sábado', H.tardeSab || H.tarde], ['Domingo 1º', H.domingo], ['Domingo 2º', H.domingo2]];
+  return `<b>Revisión legal</b> <span class="muted">(jornada máxima 42 h semanales y 10 h diarias; colación de ${H.colMin} min no se cuenta)</span>
+    <table style="width:auto;margin-top:4px"><thead><tr><th>Semana</th><th>Días</th><th>Horas</th><th></th></tr></thead><tbody>${filas.map(([l, h, d]) => `<tr><td>${l}</td><td>${d}</td><td>${f1(h)}</td><td>${ok(h <= MAX + 0.01)}${h > MAX + 0.01 ? ` <span style="color:#dc2626">${f1(h - MAX)} h de más</span>` : ''}</td></tr>`).join('')}</tbody></table>
+    <div class="muted" style="margin-top:4px">Por día: ${dia.map(([l, o]) => `${l} ${f1(horasJor(o))} h ${ok(horasJor(o) <= 10)}`).join(' · ')}</div>`;
+}
 /* horario normal (sin cambios a mano) de un trabajador un día de la semana */
 function horarioBase(p, d, gm, di){
   if (!esDef(di)){ if (d >= 5) return { libre: true }; const P = S.turnos.pre; return { ...(d === 4 ? P.vi : P.lj) }; } // antes de los turnos definitivos: horario único
   if (p.descanso && p.descanso === DIAS[d]) return { libre: true };
   const H = S.turnos.horario, man = p.turno === gm;
-  if (d === 6) return man ? { ...H.domingo } : { libre: true };
+  if (d === 6) return man ? { ...(domGrupo(p) === 2 ? H.domingo2 : H.domingo) } : { libre: true };
   return man ? { ...H.manana } : (d === 5 ? { ...(H.tardeSab || H.tarde) } : { ...H.tarde });
 }
 function horarioDia(p, d, lunesIso){
@@ -2967,7 +2986,7 @@ function horarioDia(p, d, lunesIso){
   // supervisor: si el supervisor del otro turno está libre, hace las dos jornadas
   if (!h.libre && esDef(di) && p.cargo === 'Supervisor'){
     const otroLibre = S.personal.some(o => o.id !== p.id && o.cargo === 'Supervisor' && o.turno !== p.turno && horarioDia_simple(o, d, lunesIso, gm).libre);
-    if (otroLibre){ const H = S.turnos.horario; return d === 6 ? { ...H.domingo, doble: true } : { e: H.manana.e, c: h.c, s: H.tarde.s, doble: true }; }
+    if (otroLibre){ const H = S.turnos.horario; return d === 6 ? { ...h, doble: true } : { e: H.manana.e, c: h.c, s: H.tarde.s, doble: true }; }
   }
   return h;
 }
@@ -2994,9 +3013,12 @@ function confTurnosHtml(){
     <table style="width:auto;margin-top:4px">${cab}<tbody>${fila('Lunes a jueves', P.lj, 'S.turnos.pre.lj')}${fila('Viernes', P.vi, 'S.turnos.pre.vi')}</tbody></table>
     <hr style="margin:12px 0">${def}
     <b>Horas de cada turno</b> <span class="muted">(se usan desde que parten los turnos definitivos; se pueden cambiar cuando quieras)</span>
-    <table style="width:auto;margin-top:4px">${cab}<tbody>${[['manana', 'Mañana (lunes a sábado)'], ['tarde', 'Tarde (lunes a viernes)'], ['tardeSab', 'Tarde (sábado)'], ['domingo', 'Domingo (turno de mañana)']].map(([k, l]) => fila(l, H[k], 'S.turnos.horario.' + k)).join('')}</tbody></table>
+    <table style="width:auto;margin-top:4px">${cab}<tbody>${[['manana', 'Mañana (lunes a sábado)'], ['tarde', 'Tarde (lunes a viernes)'], ['tardeSab', 'Tarde (sábado)'], ['domingo', 'Domingo 1º grupo'], ['domingo2', 'Domingo 2º grupo']].map(([k, l]) => fila(l, H[k], 'S.turnos.horario.' + k)).join('')}</tbody></table>
     <div class="row" style="margin-top:8px"><label>Duración de la colación (minutos)<input type="number" value="${H.colMin}" style="width:70px" onchange="S.turnos.horario.colMin=n(this.value,60);guardar();vTurnos()"></label>
     <button class="b2" onclick="if(confirm('¿Quitar todos los cambios a mano de esta semana (días libres movidos y horarios distintos)? La asistencia registrada no se borra.')){delete S.turnos.cambios[SEMANA];guardar();vTurnos()}">Quitar cambios de esta semana</button></div>
+    <hr style="margin:12px 0"><b>Grupo de domingo</b> <span class="muted">(el domingo trabaja el turno de mañana de esa semana; aquí eliges quién entra en el 1º o 2º horario)</span>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${S.personal.filter(p => !p.pendiente && p.nombre).map(p => `<label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:normal"><span style="min-width:150px">${esc(nombreCorto(p.nombre))} <span class="muted">(${esc(p.turno || '?')})</span></span><select onchange="setDomG('${p.id}',+this.value)"><option value="1" ${domGrupo(p) === 1 ? 'selected' : ''}>1º ${esc(H.domingo.e)}–${esc(H.domingo.s)}</option><option value="2" ${domGrupo(p) === 2 ? 'selected' : ''}>2º ${esc(H.domingo2.e)}–${esc(H.domingo2.s)}</option></select></label>`).join('')}</div>
+    <hr style="margin:12px 0">${legalHtml()}
     <hr style="margin:12px 0"><b>Feriados próximos</b> <span class="muted">(si no se trabaja, queda libre y pagado para todos)</span>
     <div style="margin-top:4px">${REMU_FER.filter(x => x[0] >= iso(new Date())).slice(0, 6).map(x => `<div class="row" style="align-items:center;margin:2px 0"><span style="min-width:96px">${x[0].split('-').reverse().join('-')}${x[1] ? ' <span class="tag REVISAR">irr.</span>' : ''}</span>${ferSel(x[0])}</div>`).join('')}</div>
     <p class="muted">Cambio puntual (otro día libre, otro horario) y asistencia real: doble clic en el día del trabajador en el calendario. La asistencia que registres ahí alimenta Remuneración.</p></div></details>`;
