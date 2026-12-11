@@ -3359,7 +3359,7 @@ function docGuardar(silencio){
   if (DOC.rut) DOC.rut = rutFmt(DOC.rut);
   const p = S.personal.find(x => x.id === DOC.pid); if (p && DOC.rut && !p.rut) p.rut = DOC.rut; // el RUT queda en la ficha para la próxima vez
   const i = S.docs.findIndex(d => d.id === DOC.id); if (i >= 0) S.docs[i] = { ...DOC }; else S.docs.unshift({ ...DOC });
-  guardar(); if (!silencio){ toast('Documento guardado'); vDocumentos(); } return true;
+  guardar(); if (!silencio){ toast('Documento guardado'); DOC = null; vDocumentos(); window.scrollTo(0, 0); } return true;
 }
 function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d){ DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
 function docBorrar(id){ const d = S.docs.find(x => x.id === id); if (!d || !confirm(`¿Eliminar la solicitud de ${d.nombre} (${fDoc(d.desde)})?`)) return; S.docs = S.docs.filter(x => x.id !== id); if (DOC && DOC.id === id) DOC = null; guardar(); vDocumentos(); }
@@ -3384,13 +3384,13 @@ function vDocumentos(){
     <div style="margin-top:12px;font-size:12px;color:var(--mu)">Tipo de permiso</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:4px">${PERM_TIPOS.map(([k, l]) => `<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" ${ck(k)} onchange="docTipo('${k}',this.checked)"> ${l}</label>`).join('')}</div>
     <div class="row" style="margin-top:12px"><label>Desde<input type="date" min="2026-01-01" max="2099-12-31" ${inp('desde')}></label><label>Hasta<input type="date" min="2026-01-01" max="2099-12-31" ${inp('hasta')}></label></div>
-    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>
+    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" spellcheck="true" lang="es" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>
     <details style="margin-top:12px" ${d.estado ? 'open' : ''}><summary style="cursor:pointer;color:var(--az);font-size:13px">Aprobación de la administración</summary>
       <div class="row" style="margin-top:8px;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'aprobada' ? 'checked' : ''} onchange="docCampo('estado','aprobada')"> Aprobada</label>
         <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'rechazada' ? 'checked' : ''} onchange="docCampo('estado','rechazada')"> Rechazada</label>
         <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${!d.estado ? 'checked' : ''} onchange="docCampo('estado','')"> Sin resolver</label>
         <label>Fecha<input type="date" min="2026-01-01" max="2099-12-31" ${inp('fechaAdm')}></label></div>
-      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:8px">Comentarios<textarea rows="2" onchange="docCampo('coment',this.value)">${esc(d.coment)}</textarea></label>
+      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:8px">Comentarios<textarea rows="2" spellcheck="true" lang="es" onchange="docCampo('coment',this.value)">${esc(d.coment)}</textarea></label>
       <div class="muted" style="margin-top:4px">Si lo dejas vacío, esa parte sale en blanco para llenarla a mano.</div></details>
   </div>` + lista;
 }
@@ -3406,12 +3406,13 @@ function docImprimir(){
     h1{text-align:center;font-size:23px;margin:26px 0 6px}
     .bar{background:#3a3a3a;color:#fff;text-align:center;font-size:13px;padding:3px 0;letter-spacing:.3px}
     .f{display:flex;align-items:flex-end;gap:10px;margin:14px 0 0}.f b{font-weight:normal;white-space:nowrap}
-    .ln{display:inline-block;border-bottom:1px solid #222;min-height:17px;padding:0 4px 1px}
+    .ty,.ln,.mot,.com{font-family:'Courier New',Courier,monospace;font-size:15px;font-style:normal;letter-spacing:.3px;color:#000}
+    .ln{display:inline-block;border-bottom:1px solid #222;min-height:19px;padding:0 4px 1px}
     .tp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;margin:6px 0 0 16px}.tp div{display:flex;align-items:flex-end;gap:8px}
-    .bx{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid #222;font-size:11px;line-height:1;flex:none;margin-bottom:1px}
-    .mot{min-height:150px;white-space:pre-wrap;margin-top:6px;font-size:13px}
+    .bx{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid #222;font-family:'Courier New',Courier,monospace;font-weight:bold;font-size:13px;line-height:1;flex:none;margin-bottom:1px}
+    .mot{min-height:150px;white-space:pre-wrap;margin-top:6px;line-height:1.45}
     .firmas{display:flex;justify-content:space-between;border-top:1px solid #222;margin-top:10px;padding-top:2px;font-style:italic;font-size:10.5px}
-    .com{min-height:80px;white-space:pre-wrap;margin-top:4px}
+    .com{min-height:80px;white-space:pre-wrap;margin-top:4px;line-height:1.45}
     </style></head><body>
     <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">
     <h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
@@ -3428,7 +3429,7 @@ function docImprimir(){
     <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'aprobada')} Aprobada</div>
     <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'rechazada')} Rechazada</div>
     <div>Comentarios:</div><div class="com">${esc(d.coment)}</div>
-    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha ${esc(fDoc(d.fechaAdm))}</span></div>
+    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha <span class="ty">${esc(fDoc(d.fechaAdm))}</span></span></div>
     <script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`;
   const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
   w.document.write(html); w.document.close();
