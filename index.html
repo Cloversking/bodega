@@ -3369,6 +3369,7 @@ function docGuardar(silencio){
   if (DOC.rut) DOC.rut = rutFmt(DOC.rut);
   const p = S.personal.find(x => x.id === DOC.pid); if (p && DOC.rut && !p.rut) p.rut = DOC.rut; // el RUT queda en la ficha para la próxima vez
   const prev = S.docs.find(d => d.id === DOC.id); if (prev && prev.estado === 'nula') { toast('Este documento está nulo'); return false; }
+  if (prev){ DOC.estado = prev.estado || ''; DOC.fechaAdm = prev.fechaAdm || ''; } // el estado se cambia solo desde la ficha
   if (!DOC.cod) DOC.cod = docCodigo(DOC, S.docs);
   const i = S.docs.findIndex(d => d.id === DOC.id); if (i >= 0) S.docs[i] = { ...DOC }; else S.docs.unshift({ ...DOC });
   guardar(); if (!silencio){ toast('Documento guardado'); DOC = null; vDocumentos(); window.scrollTo(0, 0); } return true;
@@ -3379,6 +3380,10 @@ function docAnular(id){
   const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return;
   if (!confirm(`¿Dejar nula la ${docTipoNom(d.tipo).toLowerCase()} ${d.cod}?\n\nUn documento nulo se mantiene en la lista, pero ya no se puede editar.`)) return;
   d.estado = 'nula'; d.anulada = iso(new Date()); if (DOC && DOC.id === id) DOC = null; guardar(); docVer(id); vDocumentos();
+}
+function docEstado(id, e){
+  const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return;
+  d.estado = e; d.fechaAdm = e ? iso(new Date()) : ''; guardar(); docVer(id); vDocumentos(); toast(`${docTipoNom(d.tipo)} ${DOC_EST[e][0].toLowerCase()}`);
 }
 function docVer(id){
   const d = S.docs.find(x => x.id === id); if (!d) return; docCerrar();
@@ -3392,9 +3397,9 @@ function docVer(id){
       ${f('Trabajador', esc(d.nombre))}${f('RUT', esc(d.rut))}${f('Área', esc(d.area))}${f('Creada', fDoc(d.creado))}
       ${f('Tipo de permiso', esc((d.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', ')))}${f('Días', d.desde ? fDoc(d.desde) + (d.hasta && d.hasta !== d.desde ? ' al ' + fDoc(d.hasta) : '') : '')}
       <div style="grid-column:1/-1">${f('Motivo', esc(d.motivo))}</div>
-      ${f('Estado', docEst(d.estado) + (nula && d.anulada ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.anulada)}</span>` : d.fechaAdm ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.fechaAdm)}</span>` : ''))}${f('Comentarios', esc(d.coment))}
+      ${f('Estado', docEst(d.estado) + (nula && d.anulada ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.anulada)}</span>` : d.estado && d.fechaAdm ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.fechaAdm)}</span>` : ''))}${d.coment ? f('Comentarios', esc(d.coment)) : ''}
     </div>
-    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er)" onclick="docAnular('${d.id}')">Dejar nula</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
+    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er);margin-right:auto" onclick="docAnular('${d.id}')">Anular</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>${d.estado === 'rechazada' ? '' : `<button class="b2" style="color:var(--er)" onclick="docEstado('${d.id}','rechazada')">Rechazar</button>`}${d.estado === 'aprobada' ? '' : `<button class="b2" style="color:var(--ok)" onclick="docEstado('${d.id}','aprobada')">Aprobar</button>`}${d.estado ? `<button class="b2" title="Volver a pendiente" onclick="docEstado('${d.id}','')">Pendiente</button>` : ''}`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
 }
 function vDocumentos(){
   S.docs = S.docs || [];
@@ -3418,13 +3423,6 @@ function vDocumentos(){
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:4px">${PERM_TIPOS.map(([k, l]) => `<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" ${ck(k)} onchange="docTipo('${k}',this.checked)"> ${l}</label>`).join('')}</div>
     <div class="row" style="margin-top:12px"><label>Desde<input type="date" min="2026-01-01" max="2099-12-31" ${inp('desde')}></label><label>Hasta<input type="date" min="2026-01-01" max="2099-12-31" ${inp('hasta')}></label></div>
     <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" spellcheck="true" lang="es" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>
-    <details style="margin-top:12px" ${d.estado ? 'open' : ''}><summary style="cursor:pointer;color:var(--az);font-size:13px">Aprobación de la administración</summary>
-      <div class="row" style="margin-top:8px;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'aprobada' ? 'checked' : ''} onchange="docCampo('estado','aprobada')"> Aprobada</label>
-        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'rechazada' ? 'checked' : ''} onchange="docCampo('estado','rechazada')"> Rechazada</label>
-        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${!d.estado ? 'checked' : ''} onchange="docCampo('estado','')"> Pendiente</label>
-        <label>Fecha<input type="date" min="2026-01-01" max="2099-12-31" ${inp('fechaAdm')}></label></div>
-      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:8px">Comentarios<textarea rows="2" spellcheck="true" lang="es" onchange="docCampo('coment',this.value)">${esc(d.coment)}</textarea></label>
-      <div class="muted" style="margin-top:4px">Si lo dejas vacío, esa parte sale en blanco para llenarla a mano.</div></details>
   </div>` + lista;
 }
 function docImprimir(){ if (!DOC || !docGuardar(true)) return; const d = S.docs.find(x => x.id === DOC.id); vDocumentos(); docPrint(d); }
@@ -3463,10 +3461,10 @@ function docPrint(d){
     <div style="margin-top:12px">Motivo del permiso laboral:</div><div class="mot">${esc(d.motivo)}</div>
     <div class="firmas" style="margin-top:20px"><span>FIRMA DEL SUPERVISOR</span><span>FIRMA DEL TRABAJADOR</span></div>
     <div class="bar" style="margin-top:26px">Aprobación de la administración</div>
-    <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'aprobada')} Aprobada</div>
-    <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'rechazada')} Rechazada</div>
-    <div style="margin-top:12px">Comentarios:</div><div class="com">${esc(d.coment)}</div>
-    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha <span class="ty">${esc(fDoc(d.fechaAdm))}</span></span></div></div>
+    <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(false)} Aprobada</div>
+    <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(false)} Rechazada</div>
+    <div style="margin-top:12px">Comentarios:</div><div class="com"></div>
+    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha</span></div></div>
     <script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`;
   const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
   w.document.write(html); w.document.close();
