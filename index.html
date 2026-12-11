@@ -283,7 +283,7 @@ function normalizar(x){
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
   if (x.cat.base !== BASE_FECHA){ x.cat = { nuevos: [], mods: {}, log: x.cat.log, bajas: [], base: BASE_FECHA }; } // base nueva incluida en la app: los cambios de CSV anteriores ya vienen aplicados
-  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : [];
+  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs);
   codMigrar(x, COD_ALIAS);
   aplicarCatalogo(x);
   return x;
@@ -3351,6 +3351,16 @@ function docTrab(pid){
   if (p){ DOC.nombre = p.nombre || ''; DOC.rut = p.rut ? rutFmt(p.rut) : ''; DOC.area = areaObj(areaDe(p)).nombre; }
   vDocumentos();
 }
+/* código del documento: tipo + fecha de creación + iniciales del trabajador (ej. SP-20261211-MOF), con -2, -3… si se repite */
+function docCodigo(d, docs){
+  const ini = String(d.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/\s+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 4) || 'X';
+  const base = `${d.tipo === 'permiso' ? 'SP' : 'DOC'}-${String(d.creado || iso(new Date())).replace(/-/g, '')}-${ini}`;
+  let c = base, n = 2; while (docs.some(x => x !== d && x.id !== d.id && x.cod === c)) c = `${base}-${n++}`;
+  return c;
+}
+function docCodigos(docs){ docs.slice().reverse().forEach(d => { if (!d.cod) d.cod = docCodigo(d, docs); }); }
+const DOC_EST = { aprobada: ['Aprobada', 'okc'], rechazada: ['Rechazada', 'err'], nula: ['Nula', 'muted'], '': ['Pendiente', 'muted'] };
+const docEst = e => { const [l, c] = DOC_EST[e || ''] || DOC_EST['']; return `<span class="${c}"${e === 'nula' ? ' style="text-decoration:line-through"' : ''}>${l}</span>`; };
 function docElegir(k){ DOC = k ? docNuevo(k) : null; vDocumentos(); }
 function docCampo(k, v){ DOC[k] = v; }
 function docTipo(k, on){ DOC.tipos = DOC.tipos.filter(x => x !== k); if (on) DOC.tipos.push(k); }
@@ -3358,23 +3368,46 @@ function docGuardar(silencio){
   if (!String(DOC.nombre).trim()) { toast('Elige o escribe el trabajador'); return false; }
   if (DOC.rut) DOC.rut = rutFmt(DOC.rut);
   const p = S.personal.find(x => x.id === DOC.pid); if (p && DOC.rut && !p.rut) p.rut = DOC.rut; // el RUT queda en la ficha para la próxima vez
+  const prev = S.docs.find(d => d.id === DOC.id); if (prev && prev.estado === 'nula') { toast('Este documento está nulo'); return false; }
+  if (!DOC.cod) DOC.cod = docCodigo(DOC, S.docs);
   const i = S.docs.findIndex(d => d.id === DOC.id); if (i >= 0) S.docs[i] = { ...DOC }; else S.docs.unshift({ ...DOC });
   guardar(); if (!silencio){ toast('Documento guardado'); DOC = null; vDocumentos(); window.scrollTo(0, 0); } return true;
 }
-function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d){ DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
-function docBorrar(id){ const d = S.docs.find(x => x.id === id); if (!d || !confirm(`¿Eliminar la solicitud de ${d.nombre} (${fDoc(d.desde)})?`)) return; S.docs = S.docs.filter(x => x.id !== id); if (DOC && DOC.id === id) DOC = null; guardar(); vDocumentos(); }
+function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d && d.estado !== 'nula'){ docCerrar(); DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
+function docCerrar(){ const m = $('#docModal'); if (m) m.remove(); }
+function docAnular(id){
+  const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return;
+  if (!confirm(`¿Dejar nula la ${docTipoNom(d.tipo).toLowerCase()} ${d.cod}?\n\nUn documento nulo se mantiene en la lista, pero ya no se puede editar.`)) return;
+  d.estado = 'nula'; d.anulada = iso(new Date()); if (DOC && DOC.id === id) DOC = null; guardar(); docVer(id); vDocumentos();
+}
+function docVer(id){
+  const d = S.docs.find(x => x.id === id); if (!d) return; docCerrar();
+  const m = document.createElement('div'); m.id = 'docModal'; document.body.appendChild(m);
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
+  m.onclick = e => { if (e.target === m) docCerrar(); };
+  const f = (l, v) => `<div><div class="muted" style="font-size:12px">${l}</div><div style="font-size:14px;white-space:pre-wrap">${v || '<span class="muted">—</span>'}</div></div>`;
+  const nula = d.estado === 'nula';
+  m.innerHTML = `<div class="card" style="max-width:640px;width:100%;margin:0"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${esc(docTipoNom(d.tipo))} <span class="muted" style="font-size:14px;font-weight:normal">${esc(d.cod || '')}</span></h2><button class="bx" title="Cerrar" onclick="docCerrar()">✕</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:12px">
+      ${f('Trabajador', esc(d.nombre))}${f('RUT', esc(d.rut))}${f('Área', esc(d.area))}${f('Creada', fDoc(d.creado))}
+      ${f('Tipo de permiso', esc((d.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', ')))}${f('Días', d.desde ? fDoc(d.desde) + (d.hasta && d.hasta !== d.desde ? ' al ' + fDoc(d.hasta) : '') : '')}
+      <div style="grid-column:1/-1">${f('Motivo', esc(d.motivo))}</div>
+      ${f('Estado', docEst(d.estado) + (nula && d.anulada ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.anulada)}</span>` : d.fechaAdm ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.fechaAdm)}</span>` : ''))}${f('Comentarios', esc(d.coment))}
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er)" onclick="docAnular('${d.id}')">Dejar nula</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
+}
 function vDocumentos(){
   S.docs = S.docs || [];
   const elegir = `<div class="card"><div class="row" style="align-items:flex-end"><label style="min-width:280px">Documento<select onchange="docElegir(this.value)"><option value="">— elegir documento —</option>${DOC_TIPOS.map(([k, l]) => `<option value="${k}" ${DOC && DOC.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>`;
-  const lista = `<div class="card"><h2>Documentos guardados (${S.docs.length})</h2>${S.docs.length ? `<table><thead><tr><th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${S.docs.map(x => `<tr style="cursor:pointer${DOC && x.id === DOC.id ? ';background:#eef3fb' : ''}" onclick="docAbrir('${x.id}')"><td>${fDoc(x.creado)}</td><td>${esc(docTipoNom(x.tipo))}</td><td>${esc(x.nombre)}</td><td>${esc((x.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', '))}</td><td>${fDoc(x.desde)}</td><td>${fDoc(x.hasta)}</td>
-      <td>${x.estado === 'aprobada' ? '<span class="okc">Aprobada</span>' : x.estado === 'rechazada' ? '<span class="err">Rechazada</span>' : '<span class="muted">Pendiente</span>'}</td>
-      <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="bx" style="color:var(--az)" title="Imprimir" onclick="docAbrir('${x.id}');docImprimir()">🖨</button><button class="bx" title="Eliminar" onclick="docBorrar('${x.id}')">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Todavía no hay documentos guardados.</div>'}</div>`;
+  const lista = `<div class="card"><h2>Documentos guardados (${S.docs.length})</h2>${S.docs.length ? `<table><thead><tr><th>Código</th><th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${S.docs.map(x => `<tr style="cursor:pointer${DOC && x.id === DOC.id ? ';background:#eef3fb' : ''}" onclick="docVer('${x.id}')"><td style="white-space:nowrap">${esc(x.cod || '')}</td><td>${fDoc(x.creado)}</td><td>${esc(docTipoNom(x.tipo))}</td><td>${esc(x.nombre)}</td><td>${esc((x.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', '))}</td><td>${fDoc(x.desde)}</td><td>${fDoc(x.hasta)}</td>
+      <td>${docEst(x.estado)}</td>
+      <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="bx" style="color:var(--az)" title="Imprimir" onclick="docPrint(S.docs.find(d=>d.id==='${x.id}'))">🖨</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Todavía no hay documentos guardados.</div>'}</div>`;
   if (!DOC){ $('#main').innerHTML = elegir + lista; return; }
   const d = DOC, guardada = S.docs.some(x => x.id === d.id), ck = k => d.tipos.includes(k) ? 'checked' : '';
   const trabs = S.personal.filter(p => p.nombre && !p.pendiente).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const inp = (k, extra) => `value="${esc(d[k] || '')}" onchange="docCampo('${k}',this.value)" ${extra || ''}`;
-  $('#main').innerHTML = elegir + `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${docTipoNom(d.tipo)} ${guardada ? '<span class="muted">(guardada)</span>' : ''}</h2>
+  $('#main').innerHTML = elegir + `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${docTipoNom(d.tipo)} ${guardada ? `<span class="muted" style="font-size:14px;font-weight:normal">${esc(d.cod || '')}</span>` : ''}</h2>
       <button class="b2" onclick="DOC=docNuevo(DOC.tipo);vDocumentos()">Nueva</button><button class="b2" onclick="docGuardar()">Guardar</button><button class="b" onclick="docImprimir()">🖨 Imprimir / PDF</button></div>
     <div class="row" style="margin-top:12px">
       <label style="flex:2;min-width:220px">Trabajador<select onchange="docTrab(this.value)"><option value="">${d.pid ? '' : esc(d.nombre) || '— elegir —'}</option>${trabs.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
@@ -3388,21 +3421,25 @@ function vDocumentos(){
     <details style="margin-top:12px" ${d.estado ? 'open' : ''}><summary style="cursor:pointer;color:var(--az);font-size:13px">Aprobación de la administración</summary>
       <div class="row" style="margin-top:8px;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'aprobada' ? 'checked' : ''} onchange="docCampo('estado','aprobada')"> Aprobada</label>
         <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'rechazada' ? 'checked' : ''} onchange="docCampo('estado','rechazada')"> Rechazada</label>
-        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${!d.estado ? 'checked' : ''} onchange="docCampo('estado','')"> Sin resolver</label>
+        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${!d.estado ? 'checked' : ''} onchange="docCampo('estado','')"> Pendiente</label>
         <label>Fecha<input type="date" min="2026-01-01" max="2099-12-31" ${inp('fechaAdm')}></label></div>
       <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:8px">Comentarios<textarea rows="2" spellcheck="true" lang="es" onchange="docCampo('coment',this.value)">${esc(d.coment)}</textarea></label>
       <div class="muted" style="margin-top:4px">Si lo dejas vacío, esa parte sale en blanco para llenarla a mano.</div></details>
   </div>` + lista;
 }
-function docImprimir(){
-  const d = DOC; if (!d || !docGuardar(true)) return; vDocumentos();
+function docImprimir(){ if (!DOC || !docGuardar(true)) return; const d = S.docs.find(x => x.id === DOC.id); vDocumentos(); docPrint(d); }
+function docPrint(d){
+  if (!d) return;
   const bx = on => `<span class="bx">${on ? '✕' : ''}</span>`, t = k => bx(d.tipos.includes(k));
   const linea = (v, w) => `<span class="ln" style="${w ? 'width:' + w : 'flex:1'}">${esc(v || '')}</span>`;
-  const tit = `Solicitud de permiso - ${d.nombre}${d.desde ? ' - ' + fDoc(d.desde) : ''}`;
+  const tit = `Solicitud de permiso - ${d.nombre}${d.desde ? ' - ' + fDoc(d.desde) : ''}${d.cod ? ' - ' + d.cod : ''}`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>
     @page{size:letter;margin:14mm 16mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#111;margin:0}
-    .logo{height:48px;display:block}
+    .pg{height:249mm;display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .cod{position:absolute;top:4px;right:0;font-size:11px;color:#333}.cod span{font-family:'Courier New',Courier,monospace;font-size:13px}
+    .nula{position:absolute;top:38%;left:0;right:0;text-align:center;font-size:120px;font-weight:bold;color:rgba(200,0,0,.18);transform:rotate(-28deg);letter-spacing:12px;pointer-events:none}
+    .logo{height:48px;width:auto;display:block;align-self:flex-start}
     h1{text-align:center;font-size:23px;margin:26px 0 6px}
     .bar{background:#3a3a3a;color:#fff;text-align:center;font-size:13px;padding:3px 0;letter-spacing:.3px}
     .f{display:flex;align-items:flex-end;gap:10px;margin:14px 0 0}.f b{font-weight:normal;white-space:nowrap}
@@ -3410,11 +3447,11 @@ function docImprimir(){
     .ln{display:inline-block;border-bottom:1px solid #222;min-height:19px;padding:0 4px 1px}
     .tp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;margin:6px 0 0 16px}.tp div{display:flex;align-items:flex-end;gap:8px}
     .bx{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid #222;font-family:'Courier New',Courier,monospace;font-weight:bold;font-size:13px;line-height:1;flex:none;margin-bottom:1px}
-    .mot{min-height:150px;white-space:pre-wrap;margin-top:6px;line-height:1.45}
+    .mot{flex:1;min-height:150px;white-space:pre-wrap;margin-top:6px;line-height:1.45}
     .firmas{display:flex;justify-content:space-between;border-top:1px solid #222;margin-top:10px;padding-top:2px;font-style:italic;font-size:10.5px}
     .com{min-height:80px;white-space:pre-wrap;margin-top:4px;line-height:1.45}
-    </style></head><body>
-    <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">
+    </style></head><body><div class="pg">
+    <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">${d.cod ? `<div class="cod">N° <span>${esc(d.cod)}</span></div>` : ''}${d.estado === 'nula' ? '<div class="nula">NULA</div>' : ''}
     <h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
     <div class="bar">Información sobre el permiso</div>
     <div class="f"><b>Nombre del<br>trabajador :</b>${linea(d.nombre)}</div>
@@ -3425,11 +3462,11 @@ function docImprimir(){
     <div class="f" style="margin-top:22px"><b>Días de<br>permiso: Desde:</b>${linea(fDoc(d.desde))}<b>hasta:</b>${linea(fDoc(d.hasta))}</div>
     <div style="margin-top:12px">Motivo del permiso laboral:</div><div class="mot">${esc(d.motivo)}</div>
     <div class="firmas" style="margin-top:20px"><span>FIRMA DEL SUPERVISOR</span><span>FIRMA DEL TRABAJADOR</span></div>
-    <div class="bar" style="margin-top:70px">Aprobación de la administración</div>
+    <div class="bar" style="margin-top:26px">Aprobación de la administración</div>
     <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'aprobada')} Aprobada</div>
     <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'rechazada')} Rechazada</div>
-    <div>Comentarios:</div><div class="com">${esc(d.coment)}</div>
-    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha <span class="ty">${esc(fDoc(d.fechaAdm))}</span></span></div>
+    <div style="margin-top:12px">Comentarios:</div><div class="com">${esc(d.coment)}</div>
+    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha <span class="ty">${esc(fDoc(d.fechaAdm))}</span></span></div></div>
     <script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`;
   const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
   w.document.write(html); w.document.close();
