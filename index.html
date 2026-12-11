@@ -283,7 +283,7 @@ function normalizar(x){
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
   if (x.cat.base !== BASE_FECHA){ x.cat = { nuevos: [], mods: {}, log: x.cat.log, bajas: [], base: BASE_FECHA }; } // base nueva incluida en la app: los cambios de CSV anteriores ya vienen aplicados
-  areasNormalizar(x, 'Bodega'); ferNormalizar(x);
+  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : [];
   codMigrar(x, COD_ALIAS);
   aplicarCatalogo(x);
   return x;
@@ -491,6 +491,7 @@ const SVGP = {
   personal: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
   bitacora: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9.5 8h6M9.5 12h6M9.5 16h3"/>',
   turnos: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
+  documentos: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   remu: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
   imp_est: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
@@ -503,12 +504,12 @@ const SVGP = {
   chev: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
 };
 const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
-const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', admin: '⚙', remu: '💰' };
+const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', documentos: '📝', admin: '⚙', remu: '💰' };
 const GRUPOS = [
   { k: 'inicio', l: '🏠 Inicio', tabs: [['inicio', 'Inicio']] },
   { k: 'despacho', l: '🚚 Despacho', tabs: [['ruta', 'Armar reparto'], ['guardados', 'Repartos'], ['flota', 'Camiones'], ['mapa', 'Mapa'], ['sectores', 'Sectores']] },
   { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['productos', 'Productos'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
-  { k: 'personal', l: '👥 Personal', tabs: [['personal', 'Trabajadores'], ['turnos', 'Turnos']] },
+  { k: 'personal', l: '👥 Personal', tabs: [['personal', 'Trabajadores'], ['turnos', 'Turnos'], ['documentos', 'Documentos']] },
   { k: 'admin', l: '⚙ Admin', admin: true, tabs: [['admin', 'Administración']] }
 ];
 const TABS = GRUPOS.flatMap(g => g.tabs.map(t => [t[0], t[1], g.k]));
@@ -631,7 +632,7 @@ function render(){
   $('#nav').innerHTML = `<div class="ptit"><span class="pico">${ICO[TAB] || ''}</span><span class="pnom">${esc(nomTab)}</span>${g.k !== 'inicio' ? `<span class="pcat">${esc(g.l.replace(/^\S+\s/, ''))}</span>` : ''}</div>`;
   dockRender();
   usarArea(['personal', 'turnos'].includes(TAB) ? (localStorage.getItem(AREA_KEY) || '') : '');
-  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, estanteria: vEstanteria, etiquetado: vEtiquetado, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
+  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, documentos: vDocumentos, estanteria: vEstanteria, etiquetado: vEtiquetado, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
   catch(err){ console.error(err); mostrarFallo(err, true); }
 }
 
@@ -3330,6 +3331,95 @@ function guardarTurnoDia(pid, d){
   else delete dia[pid];
   if (!Object.keys(dia).length) delete TT.asist[di];
   $('#tmodal').remove(); guardar(); vTurnos();
+}
+
+/* ===================== DOCUMENTOS (formularios para llenar, imprimir o guardar en PDF) ===================== */
+const PERM_TIPOS = [['enf', 'Enfermedad sin licencia'], ['mat', 'Matrimonio'], ['def', 'Defunción otros parientes'], ['media', 'Media jornada'], ['cambia', 'Cambia día'], ['tram', 'Trámites'], ['otros', 'Otros'], ['completo', 'Día completo']];
+let DOC = null; // solicitud abierta en el formulario
+const docNuevo = () => ({ id: uid(), tipo: 'permiso', creado: iso(new Date()), pid: '', nombre: '', rut: '', area: '', tipos: [], desde: '', hasta: '', motivo: '', estado: '', coment: '', fechaAdm: '' });
+const fDoc = s => s ? s.split('-').reverse().join('-') : '';
+function docTrab(pid){
+  const p = S.personal.find(x => x.id === pid); DOC.pid = pid;
+  if (p){ DOC.nombre = p.nombre || ''; DOC.rut = p.rut || ''; DOC.area = areaObj(areaDe(p)).nombre; }
+  vDocumentos();
+}
+function docCampo(k, v){ DOC[k] = v; }
+function docTipo(k, on){ DOC.tipos = DOC.tipos.filter(x => x !== k); if (on) DOC.tipos.push(k); }
+function docGuardar(silencio){
+  if (!String(DOC.nombre).trim()) { toast('Elige o escribe el trabajador'); return false; }
+  const p = S.personal.find(x => x.id === DOC.pid); if (p && DOC.rut && p.rut !== DOC.rut) p.rut = DOC.rut; // el RUT queda en la ficha para la próxima vez
+  const i = S.docs.findIndex(d => d.id === DOC.id); if (i >= 0) S.docs[i] = { ...DOC }; else S.docs.unshift({ ...DOC });
+  guardar(); if (!silencio){ toast('Solicitud guardada'); vDocumentos(); } return true;
+}
+function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d){ DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
+function docBorrar(id){ const d = S.docs.find(x => x.id === id); if (!d || !confirm(`¿Eliminar la solicitud de ${d.nombre} (${fDoc(d.desde)})?`)) return; S.docs = S.docs.filter(x => x.id !== id); if (DOC && DOC.id === id) DOC = docNuevo(); guardar(); vDocumentos(); }
+function vDocumentos(){
+  S.docs = S.docs || []; if (!DOC) DOC = docNuevo();
+  const d = DOC, guardada = S.docs.some(x => x.id === d.id), ck = k => d.tipos.includes(k) ? 'checked' : '';
+  const trabs = S.personal.filter(p => p.nombre && !p.pendiente).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const inp = (k, extra) => `value="${esc(d[k] || '')}" onchange="docCampo('${k}',this.value)" ${extra || ''}`;
+  $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Solicitud de permiso laboral ${guardada ? '<span class="muted">(guardada)</span>' : ''}</h2>
+      <button class="b2" onclick="DOC=docNuevo();vDocumentos()">Nueva</button><button class="b2" onclick="docGuardar()">Guardar</button><button class="b" onclick="docImprimir()">🖨 Imprimir / PDF</button></div>
+    <div class="row" style="margin-top:12px">
+      <label style="flex:2;min-width:220px">Trabajador<select onchange="docTrab(this.value)"><option value="">${d.pid ? '' : esc(d.nombre) || '— elegir —'}</option>${trabs.map(p => `<option value="${p.id}" ${p.id === d.pid ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
+      <label style="flex:2;min-width:220px">Nombre en el documento<input ${inp('nombre')}></label>
+      <label style="width:150px">RUT<input ${inp('rut', 'placeholder="12.345.678-9"')}></label>
+      <label style="flex:1;min-width:180px">Área<input ${inp('area')}></label></div>
+    <div style="margin-top:12px;font-size:12px;color:var(--mu)">Tipo de permiso</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:4px">${PERM_TIPOS.map(([k, l]) => `<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" ${ck(k)} onchange="docTipo('${k}',this.checked)"> ${l}</label>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><label>Desde<input type="date" min="2026-01-01" max="2099-12-31" ${inp('desde')}></label><label>Hasta<input type="date" min="2026-01-01" max="2099-12-31" ${inp('hasta')}></label></div>
+    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>
+    <details style="margin-top:12px" ${d.estado ? 'open' : ''}><summary style="cursor:pointer;color:var(--az);font-size:13px">Aprobación de la administración</summary>
+      <div class="row" style="margin-top:8px;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'aprobada' ? 'checked' : ''} onchange="docCampo('estado','aprobada')"> Aprobada</label>
+        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${d.estado === 'rechazada' ? 'checked' : ''} onchange="docCampo('estado','rechazada')"> Rechazada</label>
+        <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px"><input type="radio" name="docE" ${!d.estado ? 'checked' : ''} onchange="docCampo('estado','')"> Sin resolver</label>
+        <label>Fecha<input type="date" min="2026-01-01" max="2099-12-31" ${inp('fechaAdm')}></label></div>
+      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:8px">Comentarios<textarea rows="2" onchange="docCampo('coment',this.value)">${esc(d.coment)}</textarea></label>
+      <div class="muted" style="margin-top:4px">Si lo dejas vacío, esa parte sale en blanco para llenarla a mano.</div></details>
+  </div>
+  <div class="card"><h2>Solicitudes guardadas (${S.docs.length})</h2>${S.docs.length ? `<table><thead><tr><th>Fecha</th><th>Trabajador</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${S.docs.map(x => `<tr style="cursor:pointer${x.id === d.id ? ';background:#eef3fb' : ''}" onclick="docAbrir('${x.id}')"><td>${fDoc(x.creado)}</td><td>${esc(x.nombre)}</td><td>${esc(x.tipos.map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', '))}</td><td>${fDoc(x.desde)}</td><td>${fDoc(x.hasta)}</td>
+      <td>${x.estado === 'aprobada' ? '<span class="okc">Aprobada</span>' : x.estado === 'rechazada' ? '<span class="err">Rechazada</span>' : '<span class="muted">Pendiente</span>'}</td>
+      <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="bx" style="color:var(--az)" title="Imprimir" onclick="docAbrir('${x.id}');docImprimir()">🖨</button><button class="bx" title="Eliminar" onclick="docBorrar('${x.id}')">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Todavía no hay solicitudes guardadas.</div>'}</div>`;
+}
+function docImprimir(){
+  const d = DOC; if (!docGuardar(true)) return; vDocumentos();
+  const bx = on => `<span class="bx">${on ? '✕' : ''}</span>`, t = k => bx(d.tipos.includes(k));
+  const linea = (v, w) => `<span class="ln" style="${w ? 'width:' + w : 'flex:1'}">${esc(v || '')}</span>`;
+  const tit = `Solicitud de permiso - ${d.nombre}${d.desde ? ' - ' + fDoc(d.desde) : ''}`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>
+    @page{size:letter;margin:14mm 16mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#111;margin:0}
+    .logo{font-family:'Arial Black',Arial,sans-serif;font-weight:900;line-height:.95;font-size:17px;letter-spacing:.3px}.logo small{display:block;font-family:Arial,sans-serif;font-weight:bold;font-size:6.5px;letter-spacing:.2px;margin-top:2px}
+    h1{text-align:center;font-size:23px;margin:26px 0 6px}
+    .bar{background:#3a3a3a;color:#fff;text-align:center;font-size:13px;padding:3px 0;letter-spacing:.3px}
+    .f{display:flex;align-items:flex-end;gap:10px;margin:14px 0 0}.f b{font-weight:normal;white-space:nowrap}
+    .ln{display:inline-block;border-bottom:1px solid #222;min-height:17px;padding:0 4px 1px}
+    .tp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;margin:6px 0 0 16px}.tp div{display:flex;align-items:flex-end;gap:8px}
+    .bx{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid #222;font-size:11px;line-height:1;flex:none;margin-bottom:1px}
+    .mot{min-height:150px;white-space:pre-wrap;margin-top:6px;font-size:13px}
+    .firmas{display:flex;justify-content:space-between;border-top:1px solid #222;margin-top:10px;padding-top:2px;font-style:italic;font-size:10.5px}
+    .com{min-height:80px;white-space:pre-wrap;margin-top:4px}
+    </style></head><body>
+    <div class="logo">FERRETERIA<br>HIGUERILLAS<small>SANCHEZ Y COMPAÑIA LTDA.</small></div>
+    <h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
+    <div class="bar">Información sobre el permiso</div>
+    <div class="f"><b>Nombre del<br>trabajador :</b>${linea(d.nombre)}</div>
+    <div class="f"><b>RUT:</b>${linea(d.rut, '170px')}<b>Área :</b>${linea(d.area)}</div>
+    <div style="margin-top:22px">Tipo de permiso solicitado:</div>
+    <div class="tp"><div>${t('enf')}Enfermedad sin<br>licencia</div><div>${t('mat')}Matrimonio</div><div>${t('def')}Defunción<br>Otros parientes</div><div>${t('media')}Media jornada</div>
+      <div>${t('cambia')}Cambia día</div><div>${t('tram')}Trámites</div><div>${t('otros')}Otros</div><div>${t('completo')}Día completo</div></div>
+    <div class="f" style="margin-top:22px"><b>Días de<br>permiso: Desde:</b>${linea(fDoc(d.desde))}<b>hasta:</b>${linea(fDoc(d.hasta))}</div>
+    <div style="margin-top:12px">Motivo del permiso laboral:</div><div class="mot">${esc(d.motivo)}</div>
+    <div class="firmas" style="margin-top:20px"><span>FIRMA DEL SUPERVISOR</span><span>FIRMA DEL TRABAJADOR</span></div>
+    <div class="bar" style="margin-top:70px">Aprobación de la administración</div>
+    <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'aprobada')} Aprobada</div>
+    <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(d.estado === 'rechazada')} Rechazada</div>
+    <div>Comentarios:</div><div class="com">${esc(d.coment)}</div>
+    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha ${esc(fDoc(d.fechaAdm))}</span></div>
+    <script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`;
+  const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
+  w.document.write(html); w.document.close();
 }
 
 /* ===================== PRODUCTOS ===================== */
