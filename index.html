@@ -3435,7 +3435,7 @@ function docPrint(d){
     @page{size:letter;margin:14mm 16mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#111;margin:0}
     .pg{height:249mm;display:flex;flex-direction:column;overflow:hidden;position:relative}
-    .cod{position:absolute;top:4px;right:0;font-size:11px;color:#333}.cod span{font-family:'Courier New',Courier,monospace;font-size:13px}
+    .cod{position:absolute;top:4px;right:0;font-family:Arial,Helvetica,sans-serif;font-size:8.5px;color:#000;opacity:.3;letter-spacing:.2px}
     .nula{position:absolute;top:38%;left:0;right:0;text-align:center;font-size:120px;font-weight:bold;color:rgba(200,0,0,.18);transform:rotate(-28deg);letter-spacing:12px;pointer-events:none}
     .logo{height:48px;width:auto;display:block;align-self:flex-start}
     h1{text-align:center;font-size:23px;margin:26px 0 6px}
@@ -3449,7 +3449,7 @@ function docPrint(d){
     .firmas{display:flex;justify-content:space-between;border-top:1px solid #222;margin-top:10px;padding-top:2px;font-style:italic;font-size:10.5px}
     .com{min-height:80px;white-space:pre-wrap;margin-top:4px;line-height:1.45}
     </style></head><body><div class="pg">
-    <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">${d.cod ? `<div class="cod">N° <span>${esc(d.cod)}</span></div>` : ''}${d.estado === 'nula' ? '<div class="nula">NULA</div>' : ''}
+    <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">${d.cod ? `<div class="cod">N° ${esc(d.cod)}</div>` : ''}${d.estado === 'nula' ? '<div class="nula">NULA</div>' : ''}
     <h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
     <div class="bar">Información sobre el permiso</div>
     <div class="f"><b>Nombre del<br>trabajador :</b>${linea(d.nombre)}</div>
