@@ -2302,6 +2302,26 @@ function etqLineas(it){
 function etqRT(k, el){ const i = ETQ.it[k]; i.h = el.innerHTML; i.d = el.innerText.replace(/\n$/, ''); i.hd = i.d; etqPrev(); }
 function etqCmd(ev, c, v){ ev.preventDefault(); document.execCommand('styleWithCSS', false, false); document.execCommand(c, false, v); const ed = ev.target.closest('.rtw').querySelector('.rted'); ed.dispatchEvent(new Event('input')); }
 const etqTI = t => ETQ.fuente === 'term' ? `<span style="display:block;width:121.95%;margin-left:-10.976%;text-align:center;white-space:pre-wrap;overflow-wrap:break-word;transform:scaleX(.82);transform-origin:center">${t}</span>` : t;
+/* etiqueta variable con letra "auto": el código se achica hasta caber en una línea y el nombre hasta que todo el texto quepa en la caja */
+let ETQ_CV = null;
+function etqAjuste(m, lines, ctxt){
+  const term = ETQ.fuente === 'term', ns = m.name, cs = m.code, bw = m.blue[2], bh = m.blue[3], k = term ? 1.04 : 1, mm = 72 / 25.4;
+  const x = ETQ_CV = ETQ_CV || document.createElement('canvas').getContext('2d'), fam = term ? ETQ_TF : m.font;
+  const ancho = (ml, mr) => (bw - 5.08 - (ml || 0) - (mr || 0)) * mm * (term ? 1 / .82 : 1) * .97;
+  let cpt = cs.pt; if (ctxt){ x.font = `${term || !cs.b ? 400 : 700} ${k}px ${fam}`; const w1 = x.measureText(ctxt).width; if (w1 > 0) cpt = Math.max(4, Math.min(cs.pt, Math.floor(ancho() / w1 * 2) / 2)); }
+  const wmax = ancho(ns.ml, ns.mr), hmax = (bh - 2.54) * mm - cs.lh * m.nat * cpt * k - cs.after;
+  const des = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.textContent; };
+  const txt = lines.map(s => s.h != null ? des(s.h) : s.t);
+  const cabe = pt => {
+    x.font = `${term ? 400 : 700} ${pt * k}px ${fam}`; let n = 0;
+    for (const t of txt){
+      const ws = String(t || '').split(/\s+/).filter(Boolean); if (!ws.length){ n++; continue; }
+      let cur = ''; for (const w of ws){ if (x.measureText(w).width > wmax) return false; const p = cur ? cur + ' ' + w : w; if (x.measureText(p).width <= wmax) cur = p; else { n++; cur = w; } } n++;
+    }
+    return n * ns.lh * m.nat * pt * k <= hmax;
+  };
+  let pt = ns.pt; while (pt > 4 && !cabe(pt)) pt -= .5; return { cpt, pt };
+}
 function etqLabel(mk, it, ancho){
   if (ETQ_MOD[mk] && ETQ_MOD[mk].term) return etqTerm(it);
   const m = etqGeo(mk, ancho), fr = m.frame ? (m.frame[4] || 5) : 0, W = m.W, H = m.H, [bx, by, bw, bh] = m.blue, t = 2.822, tk = 1.411, gp = .706, tn = .706;
@@ -2321,8 +2341,9 @@ function etqLabel(mk, it, ancho){
   }
   if (m.logo) h += m.logoD || mk === 'dvp' ? etqCrop(ETQ_IMG.logoD, m.logo[0], m.logo[1], m.logo[2], m.logo[3], { l: .09538, t: .11145, r: .09435, b: .03012 }) : etqCrop(ETQ_IMG.logo, m.logo[0], m.logo[1], m.logo[2], m.logo[3], ETQ_CROP);
   if (m.logoD) h += `<img src="${ETQ_IMG.dvp}" style="position:absolute;left:${m.logoD[0]}mm;top:${m.logoD[1]}mm;width:${m.logoD[2]}mm;height:${m.logoD[3]}mm">`;
-  const lines = etqLineas(it), cs = m.code, ns = m.name, cb = cs.b ? 700 : 400;
+  let lines = etqLineas(it), cs = m.code, ns = m.name, cb = cs.b ? 700 : 400;
   const cod = String(it.c || '').trim(), ctxt = !cod ? '' : cs.pre ? (cs.pre + cod).replace(/\s+$/, '') : cod;
+  if (mk === 'libre' && !(ETQ.libre.fz > 0)){ const a = etqAjuste(m, lines, ctxt); cs = { ...cs, pt: a.cpt }; ns = { ...ns, pt: a.pt }; }
   h += `<div style="position:absolute;left:${bx + 2.54}mm;top:${by + 1.27}mm;width:${bw - 5.08}mm;height:${bh - 2.54}mm;display:flex;flex-direction:column;justify-content:center;text-align:center${ETQ.fuente === 'term' ? ';font-family:' + ETQ_TF : ''}">`
     + `<div style="${etqFS(cs.pt, cb)}line-height:${(cs.lh * m.nat).toFixed(4)};margin-bottom:${cs.after}pt;min-height:${(cs.lh * m.nat).toFixed(3)}em;white-space:pre-wrap">${etqTI(etqEsc(ctxt))}</div>`
     + lines.map(s => `<div style="${etqFS(ns.pt, 700)}line-height:${(ns.lh * m.nat).toFixed(4)};${ns.ml ? `margin-left:${ns.ml}mm;margin-right:${ns.mr}mm;` : ''}min-height:${(ns.lh * m.nat).toFixed(3)}em">${etqTI(s.h != null ? s.h : etqEsc(s.t))}</div>`).join('') + `</div></div>`;
@@ -2405,7 +2426,7 @@ function etqRellenarFotos(){
 function etqSave(){ if (!S) return; S.etqCfg = { fuente: ETQ.fuente, m: ETQ.m, or: ETQ.or, pa: ETQ.pa, mg: ETQ.mg, sp: ETQ.sp, w: ETQ.w, libre: ETQ.libre }; guardar(); }
 function etqInit(){
   if (ETQ._i) return; ETQ._i = 1;
-  if (!document.getElementById('etqFF')){ const st = document.createElement('style'); st.id = 'etqFF'; st.textContent = ETQ_FF; document.head.appendChild(st); }
+  if (!document.getElementById('etqFF')){ const st = document.createElement('style'); st.id = 'etqFF'; st.textContent = ETQ_FF; document.head.appendChild(st); if (document.fonts) document.fonts.load("16px 'ShareTechMono'").then(() => { if (document.getElementById('etqPrev')) etqPrev(); }).catch(() => {}); }
   const c = S && S.etqCfg;
   if (c){ ['fuente', 'm', 'or', 'pa', 'mg', 'sp', 'w'].forEach(k => { if (c[k] != null) ETQ[k] = c[k]; }); if (c.libre) Object.assign(ETQ.libre, c.libre); }
   if (!ETQ_MOD[ETQ.m]) ETQ.m = 'nomastyl';
