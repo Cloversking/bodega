@@ -3478,7 +3478,7 @@ function docVer(id){
     </div>
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb"><div class="muted" style="font-size:12px">Copia firmada</div>
       ${docFirmado(d) ? `<div class="row" style="align-items:center;margin-top:4px;gap:8px"><span style="font-size:14px">📎 ${esc(d.adj.n)} <span class="muted" style="font-size:12px">${fDoc(d.adj.f)} · ${fmt(d.adj.b / 1024, 0)} KB${d.adj.p ? ` · ${d.adj.p} pág.` : ''}</span></span><span style="flex:1"></span><button class="b2" onclick="docAdjVer('${d.id}')">Ver</button>${nula ? '' : `<button class="b2" onclick="this.nextElementSibling.click()">Reemplazar</button><input type="file" accept="application/pdf,image/*" multiple hidden onchange="docAdjArchivo('${d.id}',this.files)"><button class="bx" style="color:var(--er)" title="Quitar copia" onclick="docAdjQuitar('${d.id}')">✕</button>`}</div>`
-        : nula ? '<div class="muted" style="font-size:14px">—</div>' : `<div class="row" style="margin-top:4px;gap:8px"><button class="b2" onclick="this.nextElementSibling.click()">📎 Adjuntar PDF o fotos</button><input type="file" accept="application/pdf,image/*" multiple hidden onchange="docAdjArchivo('${d.id}',this.files)"><button class="b2" onclick="escAbrir('${d.id}')">📷 Escanear</button></div>`}</div>
+        : nula ? '<div class="muted" style="font-size:14px">—</div>' : `<div class="row" style="margin-top:4px;gap:8px"><button class="b2" onclick="this.nextElementSibling.click()">📎 Adjuntar documento</button><input type="file" accept="application/pdf,image/*" multiple hidden onchange="docAdjArchivo('${d.id}',this.files)"></div>`}</div>
     <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er);margin-right:auto" onclick="docAnular('${d.id}')">Anular</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>${cf ? (d.mot === 'herr' ? (d.devuelta ? `<button class="b2" onclick="docDevuelta('${d.id}',false)">Deshacer devolución</button>` : `<button class="b2" onclick="docDevuelta('${d.id}',true)">Marcar devuelto</button>`) : '') : `${d.estado === 'rechazada' ? '' : `<button class="b2" style="color:var(--er)" onclick="docEstado('${d.id}','rechazada')">Rechazar</button>`}${d.estado === 'aprobada' ? '' : `<button class="b2" style="color:var(--ok)" onclick="docEstado('${d.id}','aprobada')">Aprobar</button>`}${d.estado ? `<button class="b2" title="Volver a pendiente" onclick="docEstado('${d.id}','')">Pendiente</button>` : ''}`}`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
 }
 /* ---- Constancia de firma (documento multifunción) ---- */
@@ -3637,25 +3637,7 @@ function docAdjQuitar(id){
   if (!confirm(`¿Quitar la copia firmada de ${d.cod}?\n\nSe borra de este computador. Si está en la carpeta de firmados, el archivo ${d.adj.n} queda ahí.`)) return;
   delete d.adj; docIdb('del', id); guardar(); docVer(id); vDocumentos();
 }
-/* ---- escanear con la cámara: fotos → PDF tamaño carta ---- */
-let ESC = null;
-async function escAbrir(id){
-  escCerrar(); ESC = { id, pags: [], bn: true, stream: null };
-  const m = document.createElement('div'); m.id = 'escModal'; document.body.appendChild(m);
-  m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.75);z-index:120;display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto';
-  m.innerHTML = `<div class="card" style="max-width:760px;width:100%;margin:0"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Escanear documento firmado</h2><button class="bx" title="Cerrar" onclick="escCerrar()">✕</button></div>
-    <div style="position:relative;margin-top:10px;background:#111;border-radius:8px;overflow:hidden;min-height:200px;display:flex;align-items:center;justify-content:center"><video id="escV" autoplay playsinline muted style="max-width:100%;max-height:60vh;display:block"></video><span id="escMsg" class="muted" style="position:absolute;color:#cbd5e1">Abriendo cámara…</span></div>
-    <div class="row" style="margin-top:10px;align-items:center"><button class="b" id="escCap" onclick="escCapturar()">📷 Capturar página</button>
-      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:13px"><input type="checkbox" checked onchange="ESC.bn=this.checked"> Blanco y negro (más nítido)</label>
-      <button class="b2" onclick="this.nextElementSibling.click()">Agregar fotos</button><input type="file" accept="image/*" multiple hidden onchange="escFotos(this.files)">
-      <span style="flex:1"></span><button class="b" id="escOk" onclick="escListo()" disabled>Guardar PDF</button></div>
-    <div id="escPags" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div></div>`;
-  try {
-    ESC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    const v = $('#escV'); v.srcObject = ESC.stream; $('#escMsg').style.display = 'none';
-  } catch (e){ $('#escMsg').textContent = 'No hay cámara disponible. Usa «Agregar fotos» o adjunta el PDF del escáner.'; $('#escCap').disabled = true; }
-}
-function escCerrar(){ if (ESC && ESC.stream) ESC.stream.getTracks().forEach(t => t.stop()); const m = $('#escModal'); if (m) m.remove(); ESC = null; }
+/* ---- fotos → PDF tamaño carta ---- */
 async function escImagen(src, bn, rot){ // devuelve { bytes, w, h } en JPEG, lado mayor máx. 1700 px
   const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, k = Math.min(1, 1700 / Math.max(sw, sh));
   const w0 = Math.round(sw * k), h0 = Math.round(sh * k), r = ((rot || 0) % 4 + 4) % 4, c = document.createElement('canvas');
@@ -3665,16 +3647,6 @@ async function escImagen(src, bn, rot){ // devuelve { bytes, w, h } en JPEG, lad
   const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.72));
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height, url: URL.createObjectURL(blob) };
 }
-async function escCapturar(){ const v = $('#escV'); if (!v || !v.videoWidth) return; ESC.pags.push(await escImagen(v, ESC.bn, 0)); escPags(); }
-async function escFotos(fs){ for (const f of [...fs]) { try { ESC.pags.push(await escImagen(await createImageBitmap(f), ESC.bn, 0)); } catch (e){} } escPags(); }
-async function escRotar(i){ const p = ESC.pags[i], im = new Image(); im.src = p.url; await im.decode(); ESC.pags[i] = await escImagen(im, false, 1); URL.revokeObjectURL(p.url); escPags(); }
-function escQuitar(i){ URL.revokeObjectURL(ESC.pags[i].url); ESC.pags.splice(i, 1); escPags(); }
-function escPags(){
-  $('#escPags').innerHTML = ESC.pags.map((p, i) => `<div style="position:relative;border:1px solid #cbd5e1;border-radius:6px;padding:4px;background:#fff;text-align:center"><img src="${p.url}" style="height:120px;display:block"><span class="muted" style="font-size:11px">Pág. ${i + 1}</span>
-    <button class="bx" style="position:absolute;top:2px;right:2px;background:#fff" title="Quitar" onclick="escQuitar(${i})">✕</button><button class="bx" style="position:absolute;top:2px;left:2px;background:#fff;color:var(--az)" title="Girar" onclick="escRotar(${i})">↻</button></div>`).join('');
-  $('#escOk').disabled = !ESC.pags.length; $('#escOk').textContent = ESC.pags.length ? `Guardar PDF (${ESC.pags.length} pág.)` : 'Guardar PDF';
-}
-function escListo(){ if (!ESC || !ESC.pags.length) return; const id = ESC.id, pags = ESC.pags; const b = pdfDeJpeg(pags); pags.forEach(p => URL.revokeObjectURL(p.url)); ESC.pags = []; escCerrar(); docAdjGuardar(id, b, pags.length); }
 function pdfDeJpeg(pags){ // PDF simple: una imagen JPEG por hoja carta (612 × 792 pt)
   const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
   const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
