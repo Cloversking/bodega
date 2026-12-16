@@ -2302,7 +2302,7 @@ function etqLineas(it){
 function etqRT(k, el){ const i = ETQ.it[k]; i.h = el.innerHTML; i.d = el.innerText.replace(/\n$/, ''); i.hd = i.d; etqPrev(); }
 function etqCmd(ev, c, v){ ev.preventDefault(); document.execCommand('styleWithCSS', false, false); document.execCommand(c, false, v); const ed = ev.target.closest('.rtw').querySelector('.rted'); ed.dispatchEvent(new Event('input')); }
 const etqTI = t => ETQ.fuente === 'term' ? `<span style="display:block;width:121.95%;margin-left:-10.976%;text-align:center;white-space:pre-wrap;overflow-wrap:break-word;transform:scaleX(.82);transform-origin:center">${t}</span>` : t;
-/* etiqueta variable con letra "auto": el código se achica hasta caber en una línea y el nombre hasta que todo el texto quepa en la caja */
+/* etiqueta variable: la letra elegida (o la automática) es el máximo; el código se achica hasta caber en una línea y el nombre hasta que todo el texto quepa en la caja */
 let ETQ_CV = null;
 function etqAjuste(m, lines, ctxt){
   const term = ETQ.fuente === 'term', ns = m.name, cs = m.code, bw = m.blue[2], bh = m.blue[3], k = term ? 1.04 : 1, mm = 72 / 25.4;
@@ -2343,7 +2343,7 @@ function etqLabel(mk, it, ancho){
   if (m.logoD) h += `<img src="${ETQ_IMG.dvp}" style="position:absolute;left:${m.logoD[0]}mm;top:${m.logoD[1]}mm;width:${m.logoD[2]}mm;height:${m.logoD[3]}mm">`;
   let lines = etqLineas(it), cs = m.code, ns = m.name, cb = cs.b ? 700 : 400;
   const cod = String(it.c || '').trim(), ctxt = !cod ? '' : cs.pre ? (cs.pre + cod).replace(/\s+$/, '') : cod;
-  if (mk === 'libre' && !(ETQ.libre.fz > 0)){ const a = etqAjuste(m, lines, ctxt); cs = { ...cs, pt: a.cpt }; ns = { ...ns, pt: a.pt }; }
+  if (mk === 'libre'){ const a = etqAjuste(m, lines, ctxt); cs = { ...cs, pt: a.cpt }; ns = { ...ns, pt: a.pt }; }
   h += `<div style="position:absolute;left:${bx + 2.54}mm;top:${by + 1.27}mm;width:${bw - 5.08}mm;height:${bh - 2.54}mm;display:flex;flex-direction:column;justify-content:center;text-align:center${ETQ.fuente === 'term' ? ';font-family:' + ETQ_TF : ''}">`
     + `<div style="${etqFS(cs.pt, cb)}line-height:${(cs.lh * m.nat).toFixed(4)};margin-bottom:${cs.after}pt;min-height:${(cs.lh * m.nat).toFixed(3)}em;white-space:pre-wrap">${etqTI(etqEsc(ctxt))}</div>`
     + lines.map(s => `<div style="${etqFS(ns.pt, 700)}line-height:${(ns.lh * m.nat).toFixed(4)};${ns.ml ? `margin-left:${ns.ml}mm;margin-right:${ns.mr}mm;` : ''}min-height:${(ns.lh * m.nat).toFixed(3)}em">${etqTI(s.h != null ? s.h : etqEsc(s.t))}</div>`).join('') + `</div></div>`;
@@ -2456,7 +2456,7 @@ function vEtiquetado(){
     ? `<div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:10px">${nu('W', 'Ancho (mm)', L.W, 20, 400, 0.5, "etqLib('W',this.value)")}${nu('H', 'Alto (mm)', L.H, 10, 400, 0.5, "etqLib('H',this.value)")}
         <label>Flecha<select onchange="etqLib('ar',this.value)">${[['no', 'Sin flecha'], ['abajo', 'Hacia abajo'], ['izq', 'A la izquierda'], ['der', 'A la derecha']].map(([v, t]) => `<option value="${v}" ${L.ar === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input type="checkbox" ${L.ft ? 'checked' : ''} onchange="etqLib('ft',this.checked)"> Con foto</label>
-        <label>Letra del nombre (pt)<input type="number" min="0" max="120" step="1" placeholder="auto" value="${L.fz || ''}" style="width:90px" onchange="etqLib('fz',this.value)"></label></div>${g.ok ? '' : '<p class="warn">El ancho no alcanza para el texto con esa flecha/foto.</p>'}`
+        <label title="Tamaño máximo; si el texto no cabe, se achica solo">Letra máx. del nombre (pt)<input type="number" min="0" max="120" step="1" placeholder="auto" value="${L.fz || ''}" style="width:90px" onchange="etqLib('fz',this.value)"></label></div>${g.ok ? '' : '<p class="warn">El ancho no alcanza para el texto con esa flecha/foto.</p>'}`
     : mk === 'metalcon' ? `<div class="row" style="margin-top:10px">${nu('w', 'Ancho de la caja azul (mm)', ETQ.w, 87, 101, 0.5, "etqSet('w',this.value)")}</div>` : '';
   const mod = `<div class="row" style="align-items:center;flex-wrap:wrap;gap:16px"><div class="etqcb" style="position:relative;flex:1;min-width:300px;max-width:460px"><button type="button" class="b2" style="width:100%;text-align:left" onclick="etqCb()">${etqEsc(ETQ_MOD[mk].n)} <span style="color:#94a3b8;font-size:12px">${etqTam(mk)}</span><span style="float:right">▾</span></button>
       <div id="etqCbL" style="display:none;position:absolute;z-index:40;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:320px;overflow:auto">${ETQ_ORDEN.map(item).join('')}</div></div>
