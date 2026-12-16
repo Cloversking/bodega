@@ -283,7 +283,7 @@ function normalizar(x){
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
   if (x.cat.base !== BASE_FECHA){ x.cat = { nuevos: [], mods: {}, log: x.cat.log, bajas: [], base: BASE_FECHA }; } // base nueva incluida en la app: los cambios de CSV anteriores ya vienen aplicados
-  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs);
+  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs); x.docPlant = Array.isArray(x.docPlant) ? x.docPlant : [];
   codMigrar(x, COD_ALIAS);
   aplicarCatalogo(x);
   return x;
@@ -3409,10 +3409,12 @@ function guardarTurnoDia(pid, d){
 /* ===================== DOCUMENTOS (formularios para llenar, imprimir o guardar en PDF) ===================== */
 const LOGO_FH = 'data:image/png;base64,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'; // logo de la ferretería (Imagen corporativa)
 const PERM_TIPOS = [['enf', 'Enfermedad sin licencia'], ['mat', 'Matrimonio'], ['def', 'Defunción otros parientes'], ['media', 'Media jornada'], ['cambia', 'Cambia día'], ['tram', 'Trámites'], ['otros', 'Otros'], ['completo', 'Día completo']];
-const DOC_TIPOS = [['permiso', 'Solicitud de permiso laboral']]; // tipos de documento disponibles
+const DOC_TIPOS = [['permiso', 'Solicitud de permiso laboral'], ['constancia', 'Constancia de firma']]; // tipos de documento disponibles
 const docTipoNom = k => (DOC_TIPOS.find(t => t[0] === k) || [, 'Documento'])[1];
 let DOC = null; // documento abierto en el formulario (null = falta elegir el tipo)
-const docNuevo = (tipo = 'permiso') => ({ id: uid(), tipo, creado: iso(new Date()), pid: '', nombre: '', rut: '', area: '', tipos: [], desde: '', hasta: '', motivo: '', estado: '', coment: '', fechaAdm: '' });
+const docNuevo = (tipo = 'permiso') => tipo === 'constancia'
+  ? { id: uid(), tipo, creado: iso(new Date()), pid: '', nombre: '', rut: '', area: '', mot: 'herr', fecha: iso(new Date()), items: [{ d: '', c: '1', s: '', e: 'Nuevo' }], cFecha: '', antes: '', ahora: '', motivo: '', titulo: '', texto: '', obs: '', entrega: USER ? USER.nombre : '', estado: '' }
+  : { id: uid(), tipo, creado: iso(new Date()), pid: '', nombre: '', rut: '', area: '', tipos: [], desde: '', hasta: '', motivo: '', estado: '', coment: '', fechaAdm: '' };
 const fDoc = s => s ? s.split('-').reverse().join('-') : '';
 function docTrab(pid){
   const p = S.personal.find(x => x.id === pid); DOC.pid = pid;
@@ -3422,64 +3424,298 @@ function docTrab(pid){
 /* código del documento: tipo + fecha de creación + iniciales del trabajador (ej. SP-20261211-MOF), con -2, -3… si se repite */
 function docCodigo(d, docs){
   const ini = String(d.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/\s+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 4) || 'X';
-  const base = `${d.tipo === 'permiso' ? 'SP' : 'DOC'}-${String(d.creado || iso(new Date())).replace(/-/g, '')}-${ini}`;
+  const base = `${d.tipo === 'permiso' ? 'SP' : d.tipo === 'constancia' ? 'CF' : 'DOC'}-${String(d.creado || iso(new Date())).replace(/-/g, '')}-${ini}`;
   let c = base, n = 2; while (docs.some(x => x !== d && x.id !== d.id && x.cod === c)) c = `${base}-${n++}`;
   return c;
 }
 function docCodigos(docs){ docs.slice().reverse().forEach(d => { if (!d.cod) d.cod = docCodigo(d, docs); }); }
 const DOC_EST = { aprobada: ['Aprobada', 'okc'], rechazada: ['Rechazada', 'err'], nula: ['Nula', 'muted'], '': ['Pendiente', 'muted'] };
+const docEstD = d => d.tipo === 'constancia' && d.estado !== 'nula' ? (docFirmado(d) ? '<span class="okc">Firmada</span>' : '<span class="muted">Pendiente de firma</span>') + (d.devuelta ? ' <span class="muted" style="font-size:12px">· devuelto</span>' : '') : docEst(d.estado);
 const docEst = e => { const [l, c] = DOC_EST[e || ''] || DOC_EST['']; return `<span class="${c}"${e === 'nula' ? ' style="text-decoration:line-through"' : ''}>${l}</span>`; };
 function docElegir(k){ DOC = k ? docNuevo(k) : null; vDocumentos(); }
 function docCampo(k, v){ DOC[k] = v; }
 function docTipo(k, on){ DOC.tipos = DOC.tipos.filter(x => x !== k); if (on) DOC.tipos.push(k); }
 function docGuardar(silencio){
   if (!String(DOC.nombre).trim()) { toast('Elige o escribe el trabajador'); return false; }
+  if (DOC.tipo === 'constancia'){
+    if (DOC.mot === 'herr'){ DOC.items = DOC.items.filter(x => String(x.d).trim()); if (!DOC.items.length){ DOC.items = [{ d: '', c: '1', s: '', e: 'Nuevo' }]; toast('Anota lo que se entrega'); return false; } }
+    if (DOC.mot === 'cambio' && !String(DOC.ahora).trim()){ toast('Anota el cambio (Ahora)'); return false; }
+    if ((DOC.mot === 'info' || DOC.mot === 'otro') && !String(DOC.texto).trim() && !String(DOC.titulo).trim()){ toast('Escribe el título o el texto'); return false; }
+  }
   if (DOC.rut) DOC.rut = rutFmt(DOC.rut);
   const p = S.personal.find(x => x.id === DOC.pid); if (p && DOC.rut && !p.rut) p.rut = DOC.rut; // el RUT queda en la ficha para la próxima vez
   const prev = S.docs.find(d => d.id === DOC.id); if (prev && prev.estado === 'nula') { toast('Este documento está nulo'); return false; }
-  if (prev){ DOC.estado = prev.estado || ''; DOC.fechaAdm = prev.fechaAdm || ''; } // el estado se cambia solo desde la ficha
+  if (prev){ DOC.estado = prev.estado || ''; DOC.fechaAdm = prev.fechaAdm || ''; if (prev.adj) DOC.adj = prev.adj; else delete DOC.adj; if (prev.devuelta) DOC.devuelta = prev.devuelta; } // el estado se cambia solo desde la ficha
   if (!DOC.cod) DOC.cod = docCodigo(DOC, S.docs);
   const i = S.docs.findIndex(d => d.id === DOC.id); if (i >= 0) S.docs[i] = { ...DOC }; else S.docs.unshift({ ...DOC });
   guardar(); if (!silencio){ toast('Documento guardado'); DOC = null; vDocumentos(); window.scrollTo(0, 0); } return true;
 }
-function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d && d.estado !== 'nula'){ docCerrar(); DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
+function docAbrir(id){ const d = S.docs.find(x => x.id === id); if (d && d.estado !== 'nula'){ if (docFirmado(d) && !confirm(`${d.cod} ya tiene la copia firmada adjunta.\n\n¿Editarlo igual? Si cambias algo, el papel firmado ya no coincidirá.`)) return; docCerrar(); DOC = JSON.parse(JSON.stringify(d)); vDocumentos(); window.scrollTo(0, 0); } }
 function docCerrar(){ const m = $('#docModal'); if (m) m.remove(); }
 function docAnular(id){
   const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return;
-  if (!confirm(`¿Dejar nula la ${docTipoNom(d.tipo).toLowerCase()} ${d.cod}?\n\nUn documento nulo se mantiene en la lista, pero ya no se puede editar.`)) return;
+  if (!confirm(`¿Dejar nulo el documento ${d.cod} (${docTitulo(d).toLowerCase()})?\n\nUn documento nulo se mantiene en la lista, pero ya no se puede editar.`)) return;
   d.estado = 'nula'; d.anulada = iso(new Date()); if (DOC && DOC.id === id) DOC = null; guardar(); docVer(id); vDocumentos();
 }
 function docEstado(id, e){
   const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return;
   d.estado = e; d.fechaAdm = e ? iso(new Date()) : ''; guardar(); docVer(id); vDocumentos(); toast(`${docTipoNom(d.tipo)} ${DOC_EST[e][0].toLowerCase()}`);
 }
+function docDevuelta(id, on){ const d = S.docs.find(x => x.id === id); if (!d || d.estado === 'nula') return; if (on) d.devuelta = iso(new Date()); else delete d.devuelta; guardar(); docVer(id); vDocumentos(); }
 function docVer(id){
   const d = S.docs.find(x => x.id === id); if (!d) return; docCerrar();
   const m = document.createElement('div'); m.id = 'docModal'; document.body.appendChild(m);
   m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
   m.onclick = e => { if (e.target === m) docCerrar(); };
   const f = (l, v) => `<div><div class="muted" style="font-size:12px">${l}</div><div style="font-size:14px;white-space:pre-wrap">${v || '<span class="muted">—</span>'}</div></div>`;
-  const nula = d.estado === 'nula';
-  m.innerHTML = `<div class="card" style="max-width:640px;width:100%;margin:0"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${esc(docTipoNom(d.tipo))} <span class="muted" style="font-size:14px;font-weight:normal">${esc(d.cod || '')}</span></h2><button class="bx" title="Cerrar" onclick="docCerrar()">✕</button></div>
+  const nula = d.estado === 'nula', cf = d.tipo === 'constancia';
+  m.innerHTML = `<div class="card" style="max-width:680px;width:100%;margin:0"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${esc(cf ? docTitulo(d) : docTipoNom(d.tipo))} <span class="muted" style="font-size:14px;font-weight:normal">${esc(d.cod || '')}</span></h2><button class="bx" title="Cerrar" onclick="docCerrar()">✕</button></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:12px">
       ${f('Trabajador', esc(d.nombre))}${f('RUT', esc(d.rut))}${f('Área', esc(d.area))}${f('Creada', fDoc(d.creado))}
-      ${f('Tipo de permiso', esc((d.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', ')))}${f('Días', d.desde ? fDoc(d.desde) + (d.hasta && d.hasta !== d.desde ? ' al ' + fDoc(d.hasta) : '') : '')}
-      <div style="grid-column:1/-1">${f('Motivo', esc(d.motivo))}</div>
-      ${f('Estado', docEst(d.estado) + (nula && d.anulada ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.anulada)}</span>` : d.estado && d.fechaAdm ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.fechaAdm)}</span>` : ''))}${d.coment ? f('Comentarios', esc(d.coment)) : ''}
+      ${cf ? docVerCf(d, f) : `${f('Tipo de permiso', esc((d.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', ')))}${f('Días', d.desde ? fDoc(d.desde) + (d.hasta && d.hasta !== d.desde ? ' al ' + fDoc(d.hasta) : '') : '')}
+      <div style="grid-column:1/-1">${f('Motivo', esc(d.motivo))}</div>`}
+      ${f('Estado', (cf ? docEstD(d) : docEst(d.estado)) + (nula && d.anulada ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.anulada)}</span>` : !cf && d.estado && d.fechaAdm ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.fechaAdm)}</span>` : cf && d.devuelta ? ` <span class="muted" style="font-size:12px">el ${fDoc(d.devuelta)}</span>` : ''))}${d.coment ? f('Comentarios', esc(d.coment)) : ''}
     </div>
-    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er);margin-right:auto" onclick="docAnular('${d.id}')">Anular</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>${d.estado === 'rechazada' ? '' : `<button class="b2" style="color:var(--er)" onclick="docEstado('${d.id}','rechazada')">Rechazar</button>`}${d.estado === 'aprobada' ? '' : `<button class="b2" style="color:var(--ok)" onclick="docEstado('${d.id}','aprobada')">Aprobar</button>`}${d.estado ? `<button class="b2" title="Volver a pendiente" onclick="docEstado('${d.id}','')">Pendiente</button>` : ''}`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb"><div class="muted" style="font-size:12px">Copia firmada</div>
+      ${docFirmado(d) ? `<div class="row" style="align-items:center;margin-top:4px;gap:8px"><span style="font-size:14px">📎 ${esc(d.adj.n)} <span class="muted" style="font-size:12px">${fDoc(d.adj.f)} · ${fmt(d.adj.b / 1024, 0)} KB${d.adj.p ? ` · ${d.adj.p} pág.` : ''}</span></span><span style="flex:1"></span><button class="b2" onclick="docAdjVer('${d.id}')">Ver</button>${nula ? '' : `<button class="b2" onclick="this.nextElementSibling.click()">Reemplazar</button><input type="file" accept="application/pdf,image/*" multiple hidden onchange="docAdjArchivo('${d.id}',this.files)"><button class="bx" style="color:var(--er)" title="Quitar copia" onclick="docAdjQuitar('${d.id}')">✕</button>`}</div>`
+        : nula ? '<div class="muted" style="font-size:14px">—</div>' : `<div class="row" style="margin-top:4px;gap:8px"><button class="b2" onclick="this.nextElementSibling.click()">📎 Adjuntar PDF o fotos</button><input type="file" accept="application/pdf,image/*" multiple hidden onchange="docAdjArchivo('${d.id}',this.files)"><button class="b2" onclick="escAbrir('${d.id}')">📷 Escanear</button></div>`}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px">${nula ? '' : `<button class="b2" style="color:var(--er);margin-right:auto" onclick="docAnular('${d.id}')">Anular</button><button class="b2" onclick="docAbrir('${d.id}')">Editar</button>${cf ? (d.mot === 'herr' ? (d.devuelta ? `<button class="b2" onclick="docDevuelta('${d.id}',false)">Deshacer devolución</button>` : `<button class="b2" onclick="docDevuelta('${d.id}',true)">Marcar devuelto</button>`) : '') : `${d.estado === 'rechazada' ? '' : `<button class="b2" style="color:var(--er)" onclick="docEstado('${d.id}','rechazada')">Rechazar</button>`}${d.estado === 'aprobada' ? '' : `<button class="b2" style="color:var(--ok)" onclick="docEstado('${d.id}','aprobada')">Aprobar</button>`}${d.estado ? `<button class="b2" title="Volver a pendiente" onclick="docEstado('${d.id}','')">Pendiente</button>` : ''}`}`}<button class="b" onclick="docPrint(S.docs.find(x=>x.id==='${d.id}'))">🖨 Imprimir / PDF</button></div></div>`;
+}
+/* ---- Constancia de firma (documento multifunción) ---- */
+const CF_MOT = [['herr', 'Entrega de herramienta / EPP'], ['cambio', 'Cambio de día u horario'], ['info', 'Toma de conocimiento'], ['otro', 'Otro']];
+const CF_TIT = { herr: 'Constancia de entrega de herramientas y EPP', cambio: 'Constancia de cambio de día u horario', info: 'Constancia de toma de conocimiento', otro: 'Constancia' };
+const CF_DECL = {
+  herr: 'Declaro recibir conforme lo detallado, en el estado indicado y para uso exclusivo en mis labores. Me comprometo a cuidarlo, a usarlo correctamente y a devolverlo cuando se me solicite o al término de mi contrato. Si se pierde o daña, avisaré de inmediato a mi supervisor.',
+  cambio: 'Tomo conocimiento y acepto el cambio de día u horario de trabajo indicado, acordado con mi supervisor.',
+  info: 'Declaro haber recibido, leído y comprendido la información de este documento, y me comprometo a cumplirla.',
+  otro: 'Firmo en señal de conformidad con lo indicado en este documento.' };
+const cfMotNom = k => (CF_MOT.find(m => m[0] === k) || [, 'Otro'])[1];
+const docTitulo = d => d.tipo === 'constancia' ? (d.mot === 'otro' && d.titulo ? d.titulo : CF_TIT[d.mot] || 'Constancia') : 'Solicitud de permiso laboral';
+const docFirmado = d => !!(d && d.adj);
+function docDetalle(d){
+  if (d.tipo !== 'constancia') return [(d.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', '), d.desde ? fDoc(d.desde) + (d.hasta && d.hasta !== d.desde ? ' al ' + fDoc(d.hasta) : '') : ''].filter(Boolean).join(' · ');
+  if (d.mot === 'herr') return (d.items || []).filter(x => x.d).map(x => (n(x.c, 1) !== 1 ? x.c + ' × ' : '') + x.d).join(', ') + (d.devuelta ? ' · devuelto' : '');
+  if (d.mot === 'cambio') return d.ahora || fDoc(d.cFecha);
+  return d.titulo || '';
+}
+function docItem(i, k, v){ DOC.items[i][k] = v; }
+function docItemAdd(){ DOC.items.push({ d: '', c: '1', s: '', e: 'Nuevo' }); vDocumentos(); }
+function docItemDel(i){ DOC.items.splice(i, 1); if (!DOC.items.length) DOC.items.push({ d: '', c: '1', s: '', e: 'Nuevo' }); vDocumentos(); }
+function docMot(k){ DOC.mot = k; vDocumentos(); }
+function docPlantUsar(i){ const t = S.docPlant[+i]; if (!t) return; DOC.titulo = t.titulo; DOC.texto = t.texto; vDocumentos(); }
+function docPlantGuardar(){
+  const t = String(DOC.titulo || '').trim(); if (!t || !String(DOC.texto || '').trim()) return toast('Escribe el título y el texto');
+  const i = S.docPlant.findIndex(x => x.titulo.toLowerCase() === t.toLowerCase());
+  if (i >= 0){ if (!confirm(`Ya hay una plantilla «${t}». ¿Reemplazarla?`)) return; S.docPlant[i].texto = DOC.texto; } else S.docPlant.push({ titulo: t, texto: DOC.texto });
+  guardar(); vDocumentos(); toast('Plantilla guardada');
+}
+function docPlantBorrar(){
+  const i = S.docPlant.findIndex(x => x.titulo.toLowerCase() === String(DOC.titulo || '').trim().toLowerCase()); if (i < 0) return;
+  if (!confirm(`¿Borrar la plantilla «${S.docPlant[i].titulo}»? Los documentos ya hechos no cambian.`)) return; S.docPlant.splice(i, 1); guardar(); vDocumentos();
+}
+/* cambios hechos en el calendario de Turnos para este trabajador (para llenar la constancia de cambio) */
+function docCambiosTurnos(p){
+  if (!p) return [];
+  const area0 = AREA, out = [];
+  try {
+    usarArea(areaDe(p)); if (!TT.def) return [];
+    const desde = fechaDia(iso(lunesDe(new Date())), -28);
+    Object.keys(TT.cambios || {}).filter(l => l >= desde).sort().forEach(l => {
+      const c = (TT.cambios[l] || {})[p.id] || {};
+      Object.keys(c).forEach(d => {
+        const di = fechaDia(l, +d), h0 = horarioBase(p, +d, grupoManana(l), di), h = c[d];
+        const tx = x => x.libre ? 'día libre' : `de ${x.e} a ${x.s}`;
+        out.push({ di, antes: `${DIAS[+d]} ${fDoc(di)}: ${tx(h0)}`, ahora: `${DIAS[+d]} ${fDoc(di)}: ${tx(h)}` });
+      });
+    });
+  } finally { usarArea(area0); }
+  return out.sort((a, b) => a.di < b.di ? -1 : 1);
+}
+function docCambioUsar(i){ const p = S.personal.find(x => x.id === DOC.pid), c = docCambiosTurnos(p)[+i]; if (!c) return; DOC.cFecha = c.di; DOC.antes = c.antes; DOC.ahora = c.ahora; vDocumentos(); }
+function cfFormHtml(d, inp, ta){
+  const motSel = `<div class="row" style="margin-top:12px"><label style="min-width:260px">Motivo<select onchange="docMot(this.value)">${CF_MOT.map(([k, l]) => `<option value="${k}" ${d.mot === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Fecha<input type="date" min="2026-01-01" max="2099-12-31" ${inp('fecha')}></label><label style="flex:1;min-width:200px">Entregado por<input ${inp('entrega', 'placeholder="Nombre del supervisor"')}></label></div>`;
+  let esp = '';
+  if (d.mot === 'herr'){
+    esp = `<div style="margin-top:12px;font-size:12px;color:var(--mu)">Lo que se entrega</div><table style="margin-top:4px"><thead><tr><th>Descripción</th><th style="width:80px">Cantidad</th><th style="width:170px">N° serie / código</th><th style="width:110px">Estado</th><th style="width:30px"></th></tr></thead><tbody>
+      ${d.items.map((x, i) => `<tr><td><input value="${esc(x.d)}" placeholder="Ej: Taladro percutor Bosch" onchange="docItem(${i},'d',this.value)"></td><td><input value="${esc(x.c)}" onchange="docItem(${i},'c',this.value)"></td><td><input value="${esc(x.s)}" onchange="docItem(${i},'s',this.value)"></td>
+        <td><select onchange="docItem(${i},'e',this.value)">${['Nuevo', 'Usado', 'Reparado'].map(o => `<option ${x.e === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td><button class="bx" title="Quitar" onclick="docItemDel(${i})">✕</button></td></tr>`).join('')}</tbody></table>
+      <button class="b2" style="margin-top:6px" onclick="docItemAdd()">+ Agregar otro</button>`;
+  } else if (d.mot === 'cambio'){
+    const cs = docCambiosTurnos(S.personal.find(x => x.id === d.pid));
+    esp = `${cs.length ? `<div class="row" style="margin-top:12px"><label style="min-width:320px">Tomar de Turnos<select onchange="docCambioUsar(this.value)"><option value="">— cambios hechos en el calendario —</option>${cs.map((c, i) => `<option value="${i}">${esc(c.ahora)}</option>`).join('')}</select></label></div>` : ''}
+      <div class="row" style="margin-top:12px"><label>Fecha del cambio<input type="date" min="2026-01-01" max="2099-12-31" ${inp('cFecha')}></label><label style="flex:1;min-width:220px">Antes<input ${inp('antes', 'placeholder="Ej: jueves 24-12 libre"')}></label><label style="flex:1;min-width:220px">Ahora<input ${inp('ahora', 'placeholder="Ej: sábado 26-12 libre"')}></label></div>
+      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del cambio<textarea rows="3" ${ta('motivo')}>${esc(d.motivo)}</textarea></label>`;
+  } else {
+    const pi = S.docPlant.findIndex(x => x.titulo.toLowerCase() === String(d.titulo || '').trim().toLowerCase());
+    esp = `<div class="row" style="margin-top:12px;align-items:flex-end">${S.docPlant.length ? `<label style="min-width:240px">Plantilla<select onchange="docPlantUsar(this.value)"><option value="">— usar una plantilla —</option>${S.docPlant.map((t, i) => `<option value="${i}" ${i === pi ? 'selected' : ''}>${esc(t.titulo)}</option>`).join('')}</select></label>` : ''}
+        <label style="flex:1;min-width:240px">Título<input ${inp('titulo', d.mot === 'info' ? 'placeholder="Ej: Uso obligatorio de casco en patio"' : '')}></label>
+        <button class="b2" onclick="docPlantGuardar()">Guardar como plantilla</button>${pi >= 0 ? '<button class="b2" style="color:var(--er)" onclick="docPlantBorrar()">Borrar plantilla</button>' : ''}</div>
+      <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Texto<textarea rows="8" ${ta('texto')}>${esc(d.texto)}</textarea></label>`;
+  }
+  return motSel + esp + `<label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Observaciones<textarea rows="2" ${ta('obs')}>${esc(d.obs)}</textarea></label>`;
+}
+function cfPrintHtml(d){
+  const L = (v, w) => `<span class="ln" style="${w ? 'width:' + w : 'flex:1'}">${esc(v || '')}</span>`;
+  let esp = '';
+  if (d.mot === 'herr'){
+    const it = (d.items || []).filter(x => x.d), filas = it.concat([...Array(Math.max(0, 8 - it.length))].map(() => null));
+    esp = `<div class="bar" style="margin-top:22px">Detalle de lo entregado</div><table class="it"><thead><tr><th style="width:6%">N°</th><th>Descripción</th><th style="width:11%">Cantidad</th><th style="width:22%">N° serie / código</th><th style="width:13%">Estado</th></tr></thead><tbody>
+      ${filas.map((x, i) => `<tr><td>${i + 1}</td><td class="ty">${x ? esc(x.d) : ''}</td><td class="ty">${x ? esc(x.c) : ''}</td><td class="ty">${x ? esc(x.s) : ''}</td><td class="ty">${x ? esc(x.e) : ''}</td></tr>`).join('')}</tbody></table>`;
+  } else if (d.mot === 'cambio'){
+    esp = `<div class="bar" style="margin-top:22px">Detalle del cambio</div><div class="f"><b>Fecha del cambio:</b>${L(fDoc(d.cFecha), '160px')}<span style="flex:1"></span></div>
+      <div class="f"><b>Antes:</b>${L(d.antes)}</div><div class="f"><b>Ahora:</b>${L(d.ahora)}</div>
+      <div style="margin-top:14px">Motivo del cambio:</div><div class="mot" style="min-height:90px;flex:none">${esc(d.motivo)}</div>`;
+  } else {
+    esp = `<div class="bar" style="margin-top:22px">${esc(d.mot === 'info' ? 'Información entregada' : 'Detalle')}</div>${d.mot === 'info' && d.titulo ? `<div class="f"><b>Asunto:</b>${L(d.titulo)}</div>` : ''}<div class="mot" style="margin-top:12px">${esc(d.texto)}</div>`;
+  }
+  return `<h1>${esc(docTitulo(d))}</h1>
+    <div class="bar">Datos del trabajador</div>
+    <div class="f"><b>Nombre del<br>trabajador :</b>${L(d.nombre)}</div>
+    <div class="f"><b>RUT:</b>${L(d.rut, '170px')}<b>Área :</b>${L(d.area)}<b>Fecha :</b>${L(fDoc(d.fecha), '120px')}</div>
+    ${esp}
+    ${d.mot === 'herr' || d.mot === 'cambio' ? '<div style="flex:1"></div>' : ''}
+    <div style="margin-top:12px">Observaciones:</div><div class="com" style="min-height:48px">${esc(d.obs)}</div>
+    <div class="decl">${esc(CF_DECL[d.mot] || CF_DECL.otro)}</div>
+    <div class="fir"><div><span class="lf"></span>Firma del trabajador<br><span class="sub">${esc(d.nombre)}${d.rut ? ' · RUT ' + esc(d.rut) : ''}</span></div><div><span class="lf"></span>${d.mot === 'herr' ? 'Entregado por' : 'Supervisor'}<br><span class="sub">${esc(d.entrega || '')}</span></div></div>
+    ${d.mot === 'herr' ? `<div class="bar" style="margin-top:20px">Devolución</div><div class="f"><b>Fecha de devolución:</b>${L('', '130px')}<b>Recibido por:</b>${L('')}<b>Firma:</b>${L('', '150px')}</div>` : ''}`;
+}
+/* ---- copia firmada: se guarda en este computador (IndexedDB) y, si está elegida, en la carpeta de firmados (pendrive) ---- */
+function docDB(){ return new Promise((ok, ko) => { const r = indexedDB.open('bodega_docs', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+async function docIdb(modo, k, v){ const db = await docDB(); return new Promise(ok => { const tx = db.transaction('f', modo === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('f'); const r = modo === 'get' ? st.get(k) : modo === 'del' ? st.delete(k) : st.put(v, k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }
+let DOC_DIR = null; // carpeta de documentos firmados
+async function docCarpeta(pedir){
+  if (!fsOK) return null;
+  if (!DOC_DIR) DOC_DIR = await idbGet('docsDir');
+  if (!DOC_DIR) return null;
+  try { let p = await DOC_DIR.queryPermission({ mode: 'readwrite' }); if (p !== 'granted' && pedir) p = await DOC_DIR.requestPermission({ mode: 'readwrite' }); return p === 'granted' ? DOC_DIR : null; } catch (e){ return null; }
+}
+async function docCarpetaElegir(){
+  try {
+    const h = await showDirectoryPicker({ id: 'docsFirmados', mode: 'readwrite', startIn: fileHandle || 'documents' });
+    DOC_DIR = h; await idbSet('docsDir', h); toast(`Carpeta de firmados: ${h.name}`); await docSincronizar(true);
+  } catch (e){ if (e.name !== 'AbortError') toast('No se pudo usar esa carpeta'); }
+  if (TAB === 'documentos') vDocumentos();
+}
+async function docSincronizar(silencio){
+  const dir = await docCarpeta(true); if (!dir) return toast('Elige primero la carpeta de firmados');
+  let sub = 0, baj = 0;
+  for (const d of S.docs.filter(docFirmado)){
+    const b = await docIdb('get', d.id);
+    if (b){ try { await dir.getFileHandle(d.adj.n); } catch (e){ try { const fh = await dir.getFileHandle(d.adj.n, { create: true }), w = await fh.createWritable(); await w.write(b); await w.close(); sub++; } catch (e2){} } }
+    else { try { const f = await (await dir.getFileHandle(d.adj.n)).getFile(); await docIdb('put', d.id, f.slice(0, f.size, 'application/pdf')); baj++; } catch (e){} }
+  }
+  if (!silencio || sub || baj) toast(`Carpeta al día${sub ? ` · ${sub} copiado(s) a la carpeta` : ''}${baj ? ` · ${baj} traído(s) a este computador` : ''}`);
+  if (TAB === 'documentos') vDocumentos();
+}
+async function docAdjGuardar(id, blob, pags){
+  const d = S.docs.find(x => x.id === id); if (!d) return;
+  const nom = `${d.cod || d.id}.pdf`; await docIdb('put', id, blob);
+  let enCarpeta = false; const dir = await docCarpeta(false);
+  if (dir){ try { const fh = await dir.getFileHandle(nom, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close(); enCarpeta = true; } catch (e){} }
+  d.adj = { n: nom, f: iso(new Date()), b: blob.size, p: pags || null }; guardar(); docVer(id); vDocumentos();
+  toast(enCarpeta ? 'Copia firmada guardada' : fsOK ? 'Copia firmada guardada en este computador (elige la carpeta de firmados para tenerla también en el pendrive)' : 'Copia firmada guardada', 4200);
+}
+async function docAdjVer(id){
+  const d = S.docs.find(x => x.id === id); if (!docFirmado(d)) return;
+  const w = window.open('', '_blank'); let b = await docIdb('get', id);
+  if (!b){ const dir = await docCarpeta(true); if (dir){ try { const f = await (await dir.getFileHandle(d.adj.n)).getFile(); b = f.slice(0, f.size, 'application/pdf'); await docIdb('put', id, b); } catch (e){} } }
+  if (!b){ if (w) w.close(); return toast(DOC_DIR || fsOK ? 'No encuentro la copia en este computador ni en la carpeta de firmados' : 'La copia firmada está en otro computador', 4500); }
+  const u = URL.createObjectURL(b); if (w) w.location.href = u; else window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 120000);
+}
+async function docAdjArchivo(id, files){
+  files = [...(files || [])]; if (!files.length) return;
+  try {
+    if (files.length === 1 && (files[0].type === 'application/pdf' || /\.pdf$/i.test(files[0].name))) return docAdjGuardar(id, files[0].slice(0, files[0].size, 'application/pdf'));
+    const imgs = files.filter(f => f.type.startsWith('image/')); if (!imgs.length) return toast('Elige un PDF o fotos (JPG/PNG)');
+    const pags = []; for (const f of imgs) pags.push(await escImagen(await createImageBitmap(f), false, 0));
+    docAdjGuardar(id, pdfDeJpeg(pags), pags.length);
+  } catch (e){ toast('No se pudo leer el archivo'); }
+}
+function docAdjQuitar(id){
+  const d = S.docs.find(x => x.id === id); if (!docFirmado(d)) return;
+  if (!confirm(`¿Quitar la copia firmada de ${d.cod}?\n\nSe borra de este computador. Si está en la carpeta de firmados, el archivo ${d.adj.n} queda ahí.`)) return;
+  delete d.adj; docIdb('del', id); guardar(); docVer(id); vDocumentos();
+}
+/* ---- escanear con la cámara: fotos → PDF tamaño carta ---- */
+let ESC = null;
+async function escAbrir(id){
+  escCerrar(); ESC = { id, pags: [], bn: true, stream: null };
+  const m = document.createElement('div'); m.id = 'escModal'; document.body.appendChild(m);
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.75);z-index:120;display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto';
+  m.innerHTML = `<div class="card" style="max-width:760px;width:100%;margin:0"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Escanear documento firmado</h2><button class="bx" title="Cerrar" onclick="escCerrar()">✕</button></div>
+    <div style="position:relative;margin-top:10px;background:#111;border-radius:8px;overflow:hidden;min-height:200px;display:flex;align-items:center;justify-content:center"><video id="escV" autoplay playsinline muted style="max-width:100%;max-height:60vh;display:block"></video><span id="escMsg" class="muted" style="position:absolute;color:#cbd5e1">Abriendo cámara…</span></div>
+    <div class="row" style="margin-top:10px;align-items:center"><button class="b" id="escCap" onclick="escCapturar()">📷 Capturar página</button>
+      <label style="flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:13px"><input type="checkbox" checked onchange="ESC.bn=this.checked"> Blanco y negro (más nítido)</label>
+      <button class="b2" onclick="this.nextElementSibling.click()">Agregar fotos</button><input type="file" accept="image/*" multiple hidden onchange="escFotos(this.files)">
+      <span style="flex:1"></span><button class="b" id="escOk" onclick="escListo()" disabled>Guardar PDF</button></div>
+    <div id="escPags" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div></div>`;
+  try {
+    ESC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const v = $('#escV'); v.srcObject = ESC.stream; $('#escMsg').style.display = 'none';
+  } catch (e){ $('#escMsg').textContent = 'No hay cámara disponible. Usa «Agregar fotos» o adjunta el PDF del escáner.'; $('#escCap').disabled = true; }
+}
+function escCerrar(){ if (ESC && ESC.stream) ESC.stream.getTracks().forEach(t => t.stop()); const m = $('#escModal'); if (m) m.remove(); ESC = null; }
+async function escImagen(src, bn, rot){ // devuelve { bytes, w, h } en JPEG, lado mayor máx. 1700 px
+  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, k = Math.min(1, 1700 / Math.max(sw, sh));
+  const w0 = Math.round(sw * k), h0 = Math.round(sh * k), r = ((rot || 0) % 4 + 4) % 4, c = document.createElement('canvas');
+  c.width = r % 2 ? h0 : w0; c.height = r % 2 ? w0 : h0; const x = c.getContext('2d');
+  if (bn) x.filter = 'grayscale(1) contrast(1.55) brightness(1.08)';
+  x.translate(c.width / 2, c.height / 2); x.rotate(r * Math.PI / 2); x.drawImage(src, -w0 / 2, -h0 / 2, w0, h0);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.72));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height, url: URL.createObjectURL(blob) };
+}
+async function escCapturar(){ const v = $('#escV'); if (!v || !v.videoWidth) return; ESC.pags.push(await escImagen(v, ESC.bn, 0)); escPags(); }
+async function escFotos(fs){ for (const f of [...fs]) { try { ESC.pags.push(await escImagen(await createImageBitmap(f), ESC.bn, 0)); } catch (e){} } escPags(); }
+async function escRotar(i){ const p = ESC.pags[i], im = new Image(); im.src = p.url; await im.decode(); ESC.pags[i] = await escImagen(im, false, 1); URL.revokeObjectURL(p.url); escPags(); }
+function escQuitar(i){ URL.revokeObjectURL(ESC.pags[i].url); ESC.pags.splice(i, 1); escPags(); }
+function escPags(){
+  $('#escPags').innerHTML = ESC.pags.map((p, i) => `<div style="position:relative;border:1px solid #cbd5e1;border-radius:6px;padding:4px;background:#fff;text-align:center"><img src="${p.url}" style="height:120px;display:block"><span class="muted" style="font-size:11px">Pág. ${i + 1}</span>
+    <button class="bx" style="position:absolute;top:2px;right:2px;background:#fff" title="Quitar" onclick="escQuitar(${i})">✕</button><button class="bx" style="position:absolute;top:2px;left:2px;background:#fff;color:var(--az)" title="Girar" onclick="escRotar(${i})">↻</button></div>`).join('');
+  $('#escOk').disabled = !ESC.pags.length; $('#escOk').textContent = ESC.pags.length ? `Guardar PDF (${ESC.pags.length} pág.)` : 'Guardar PDF';
+}
+function escListo(){ if (!ESC || !ESC.pags.length) return; const id = ESC.id, pags = ESC.pags; const b = pdfDeJpeg(pags); pags.forEach(p => URL.revokeObjectURL(p.url)); ESC.pags = []; escCerrar(); docAdjGuardar(id, b, pags.length); }
+function pdfDeJpeg(pags){ // PDF simple: una imagen JPEG por hoja carta (612 × 792 pt)
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body.forEach(add); add('\nendobj\n'); };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'); const N = pags.length, kids = pags.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']); obj(2, [`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`]);
+  pags.forEach((p, i) => {
+    const pg = 3 + i * 3, im = pg + 1, ct = pg + 2, W = 612, H = 792, k = Math.min(W / p.w, H / p.h), w = p.w * k, h = p.h * k, x = (W - w) / 2, y = (H - h) / 2;
+    const s = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+    obj(pg, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`]);
+    obj(im, [`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, '\nendstream']);
+    obj(ct, [`<< /Length ${s.length} >>\nstream\n${s}\nendstream`]);
+  });
+  const n = 3 + N * 3, xref = len; let t = `xref\n0 ${n}\n0000000000 65535 f \n`; for (let i = 1; i < n; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(t + `trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function docFiltrar(){ const q = norm($('#docBus').value); document.querySelectorAll('#docTabla tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); }
+
+function docVerCf(d, f){
+  const w = v => `<div style="grid-column:1/-1">${v}</div>`;
+  let r = f('Motivo', esc(cfMotNom(d.mot))) + f('Fecha', fDoc(d.fecha));
+  if (d.mot === 'herr') r += w(f('Entregado', (d.items || []).filter(x => x.d).map(x => `${esc(x.c)} × ${esc(x.d)}${x.s ? ` <span class="muted">(${esc(x.s)})</span>` : ''} · ${esc(x.e)}`).join('<br>')));
+  else if (d.mot === 'cambio') r += f('Fecha del cambio', fDoc(d.cFecha)) + '<div></div>' + f('Antes', esc(d.antes)) + f('Ahora', esc(d.ahora)) + (d.motivo ? w(f('Motivo del cambio', esc(d.motivo))) : '');
+  else r += w(f('Título', esc(d.titulo))) + w(f('Texto', esc(d.texto)));
+  if (d.obs) r += w(f('Observaciones', esc(d.obs)));
+  return r + f(d.mot === 'herr' ? 'Entregado por' : 'Supervisor', esc(d.entrega));
 }
 function vDocumentos(){
   S.docs = S.docs || [];
   const elegir = `<div class="card"><div class="row" style="align-items:flex-end"><label style="min-width:280px">Documento<select onchange="docElegir(this.value)"><option value="">— elegir documento —</option>${DOC_TIPOS.map(([k, l]) => `<option value="${k}" ${DOC && DOC.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>`;
-  const lista = `<div class="card"><h2>Documentos guardados (${S.docs.length})</h2>${S.docs.length ? `<table><thead><tr><th>Código</th><th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${S.docs.map(x => `<tr style="cursor:pointer${DOC && x.id === DOC.id ? ';background:#eef3fb' : ''}" onclick="docVer('${x.id}')"><td style="white-space:nowrap">${esc(x.cod || '')}</td><td>${fDoc(x.creado)}</td><td>${esc(docTipoNom(x.tipo))}</td><td>${esc(x.nombre)}</td><td>${esc((x.tipos || []).map(k => (PERM_TIPOS.find(t => t[0] === k) || [, k])[1]).join(', '))}</td><td>${fDoc(x.desde)}</td><td>${fDoc(x.hasta)}</td>
-      <td>${docEst(x.estado)}</td>
-      <td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="bx" style="color:var(--az)" title="Imprimir" onclick="docPrint(S.docs.find(d=>d.id==='${x.id}'))">🖨</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Todavía no hay documentos guardados.</div>'}</div>`;
+  const carp = fsOK ? `<span class="row" style="align-items:center;gap:6px;flex-wrap:nowrap">${DOC_DIR ? `<span class="muted" style="font-size:12px" title="Carpeta de documentos firmados">📁 ${esc(DOC_DIR.name)}</span><button class="b2" style="padding:5px 10px;font-size:13px" onclick="docSincronizar()">Sincronizar</button><button class="b2" style="padding:5px 10px;font-size:13px" onclick="docCarpetaElegir()">Cambiar</button>` : `<button class="b2" style="padding:5px 10px;font-size:13px" title="Carpeta (por ejemplo en el pendrive) donde se guardan los PDF firmados" onclick="docCarpetaElegir()">Carpeta de firmados</button>`}</span>` : '';
+  const lista = `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Documentos guardados (${S.docs.length})</h2>${carp}${S.docs.length ? `<input id="docBus" type="search" placeholder="Buscar" style="width:200px" oninput="docFiltrar()">` : ''}</div>${S.docs.length ? `<table id="docTabla" style="margin-top:8px"><thead><tr><th>Código</th><th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Detalle</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${S.docs.map(x => { const tit = x.tipo === 'constancia' ? docTitulo(x) : docTipoNom(x.tipo), det = docDetalle(x); return `<tr data-q="${esc(norm([x.cod, x.nombre, tit, det, fDoc(x.fecha || x.creado)].join(' ')))}" style="cursor:pointer${DOC && x.id === DOC.id ? ';background:#eef3fb' : ''}" onclick="docVer('${x.id}')"><td style="white-space:nowrap">${esc(x.cod || '')}</td><td>${fDoc(x.fecha || x.creado)}</td><td>${esc(tit)}</td><td>${esc(x.nombre)}</td><td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(det)}">${esc(det)}</td>
+      <td style="white-space:nowrap">${docEstD(x)}</td>
+      <td style="white-space:nowrap" onclick="event.stopPropagation()">${docFirmado(x) ? `<button class="bx" style="color:var(--az)" title="Ver copia firmada" onclick="docAdjVer('${x.id}')">📎</button>` : ''}<button class="bx" style="color:var(--az)" title="Imprimir" onclick="docPrint(S.docs.find(d=>d.id==='${x.id}'))">🖨</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="muted">Todavía no hay documentos guardados.</div>'}</div>`;
+  if (fsOK && !DOC_DIR && !vDocumentos.ini){ vDocumentos.ini = 1; idbGet('docsDir').then(h => { if (h){ DOC_DIR = h; if (TAB === 'documentos') vDocumentos(); } }); }
   if (!DOC){ $('#main').innerHTML = elegir + lista; return; }
   const d = DOC, guardada = S.docs.some(x => x.id === d.id), ck = k => d.tipos.includes(k) ? 'checked' : '';
   const trabs = S.personal.filter(p => p.nombre && !p.pendiente).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  const inp = (k, extra) => `value="${esc(d[k] || '')}" onchange="docCampo('${k}',this.value)" ${extra || ''}`;
+  const inp = (k, extra) => `value="${esc(d[k] || '')}" onchange="docCampo('${k}',this.value)" ${extra || ''}`, ta = k => `spellcheck="true" lang="es" onchange="docCampo('${k}',this.value)"`, cf = d.tipo === 'constancia';
   $('#main').innerHTML = elegir + `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">${docTipoNom(d.tipo)} ${guardada ? `<span class="muted" style="font-size:14px;font-weight:normal">${esc(d.cod || '')}</span>` : ''}</h2>
       <button class="b2" onclick="DOC=docNuevo(DOC.tipo);vDocumentos()">Nueva</button><button class="b2" onclick="docGuardar()">Guardar</button><button class="b" onclick="docImprimir()">🖨 Imprimir / PDF</button></div>
     <div class="row" style="margin-top:12px">
@@ -3487,10 +3723,10 @@ function vDocumentos(){
       <label style="flex:2;min-width:220px">Nombre en el documento<input ${inp('nombre')}></label>
       <label style="width:150px">RUT<input ${inp('rut', 'placeholder="12.345.678-9" onblur="this.value=rutFmt(this.value);docCampo(\'rut\',this.value)"')}></label>
       <label style="flex:1;min-width:180px">Área<input ${inp('area')}></label></div>
-    <div style="margin-top:12px;font-size:12px;color:var(--mu)">Tipo de permiso</div>
+    ${cf ? cfFormHtml(d, inp, ta) : `<div style="margin-top:12px;font-size:12px;color:var(--mu)">Tipo de permiso</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin-top:4px">${PERM_TIPOS.map(([k, l]) => `<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" ${ck(k)} onchange="docTipo('${k}',this.checked)"> ${l}</label>`).join('')}</div>
     <div class="row" style="margin-top:12px"><label>Desde<input type="date" min="2026-01-01" max="2099-12-31" ${inp('desde')}></label><label>Hasta<input type="date" min="2026-01-01" max="2099-12-31" ${inp('hasta')}></label></div>
-    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" spellcheck="true" lang="es" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>
+    <label style="display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px;margin-top:12px">Motivo del permiso<textarea rows="4" spellcheck="true" lang="es" onchange="docCampo('motivo',this.value)">${esc(d.motivo)}</textarea></label>`}
   </div>` + lista;
 }
 function docImprimir(){ if (!DOC || !docGuardar(true)) return; const d = S.docs.find(x => x.id === DOC.id); vDocumentos(); docPrint(d); }
@@ -3498,7 +3734,7 @@ function docPrint(d){
   if (!d) return;
   const bx = on => `<span class="bx">${on ? '✕' : ''}</span>`, t = k => bx(d.tipos.includes(k));
   const linea = (v, w) => `<span class="ln" style="${w ? 'width:' + w : 'flex:1'}">${esc(v || '')}</span>`;
-  const tit = `Solicitud de permiso - ${d.nombre}${d.desde ? ' - ' + fDoc(d.desde) : ''}${d.cod ? ' - ' + d.cod : ''}`;
+  const cf = d.tipo === 'constancia', tit = cf ? `${docTitulo(d)} - ${d.nombre}${d.fecha ? ' - ' + fDoc(d.fecha) : ''}${d.cod ? ' - ' + d.cod : ''}` : `Solicitud de permiso - ${d.nombre}${d.desde ? ' - ' + fDoc(d.desde) : ''}${d.cod ? ' - ' + d.cod : ''}`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>
     @page{size:letter;margin:14mm 16mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#111;margin:0}
@@ -3516,9 +3752,12 @@ function docPrint(d){
     .mot{flex:1;min-height:150px;white-space:pre-wrap;margin-top:6px;line-height:1.45}
     .firmas{display:flex;justify-content:space-between;border-top:1px solid #222;margin-top:10px;padding-top:2px;font-style:italic;font-size:10.5px}
     .com{min-height:80px;white-space:pre-wrap;margin-top:4px;line-height:1.45}
+    table.it{width:100%;border-collapse:collapse;margin-top:8px}table.it th,table.it td{border:1px solid #444;padding:3px 6px;height:25px;text-align:left;font-size:12px}table.it th{background:#eee;font-weight:normal}table.it td.ty{font-size:14px}
+    .decl{margin-top:16px;text-align:justify;line-height:1.45;font-size:12px}
+    .fir{display:flex;gap:60px;margin-top:62px}.fir>div{flex:1;text-align:center;font-size:11.5px}.lf{display:block;border-top:1px solid #222;margin-bottom:3px}.sub{font-size:10.5px;color:#333}
     </style></head><body><div class="pg">
     <img class="logo" src="${LOGO_FH}" alt="Ferretería Higuerillas">${d.cod ? `<div class="cod">N° ${esc(d.cod)}</div>` : ''}${d.estado === 'nula' ? '<div class="nula">NULA</div>' : ''}
-    <h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
+    ${cf ? cfPrintHtml(d) : `<h1>Solicitud de permiso laboral (SUC.OLMUÉ)</h1>
     <div class="bar">Información sobre el permiso</div>
     <div class="f"><b>Nombre del<br>trabajador :</b>${linea(d.nombre)}</div>
     <div class="f"><b>RUT:</b>${linea(d.rut, '170px')}<b>Área :</b>${linea(d.area)}</div>
@@ -3532,7 +3771,7 @@ function docPrint(d){
     <div style="margin:14px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(false)} Aprobada</div>
     <div style="margin:10px 0 0 16px;display:flex;align-items:center;gap:8px">${bx(false)} Rechazada</div>
     <div style="margin-top:12px">Comentarios:</div><div class="com"></div>
-    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha</span></div></div>
+    <div class="firmas" style="margin-top:20px"><span>Firma del administrador</span><span style="min-width:140px">Fecha</span></div>`}</div>
     <script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`;
   const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
   w.document.write(html); w.document.close();
