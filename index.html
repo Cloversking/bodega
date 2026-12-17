@@ -2251,9 +2251,9 @@ function etqLibre(){
   if (c.ar === 'izq'){ const h = H * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', x: L, y: (H - h) / 2, w, h }; L += w + 4; }
   else if (c.ar === 'der'){ const h = H * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', flip: 1, x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
   else if (c.ar === 'abajo'){ const w = H * .8, h = H * .7; arrow = { k: 'bent', x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
-  if (c.ft){ const fh = H - 4.6, fw = fh * 1.7, mw = fw + 8.8; mid = [R - mw, 0, mw, H]; frame = [R - mw + 4.4, 2.3, fw, fh, Math.min(5, fh / 6)]; R -= mw + 3.5; }
+  if (c.ft){ const fh = H - 4.6, tmin = Math.max(25, H * .5), fw = Math.max(fh * .75, Math.min(fh * 1.7, R - L - tmin - 12.3)), mw = fw + 8.8; mid = [R - mw, 0, mw, H]; frame = [R - mw + 4.4, 2.3, fw, fh, Math.min(5, fh / 6)]; R -= mw + 3.5; }
   const bw = R - L;
-  return { n: ETQ_MOD.libre.n, W, H, blue: [L, mg, Math.max(5, bw), H - 2 * mg], logo: null, arrow, frame, mid, font: ETQ_TAH, nat: 1.207,
+  return { n: ETQ_MOD.libre.n, W, H, blue: [L, mg, Math.max(5, bw), H - 2 * mg], logo: null, arrow, frame, mid, font: ETQ_TAH, nat: 1.207, cover: 1,
     code: { pt: Math.round(Math.min(18, H * .34)), lh: 1, after: H > 50 ? 8 : 0, pre: 'Código: ' }, name: { pt: c.fz > 0 ? c.fz : Math.round(H * .43), lh: 1 }, or: 'P', foto: c.ft ? 1 : 0, ok: bw >= 20, ej: ETQ_MOD.libre.ej };
 }
 function etqGeo(mk, w){
@@ -2337,7 +2337,7 @@ function etqLabel(mk, it, ancho){
   if (m.arrow && m.arrow.k === 'png') h += `<img src="${ETQ_IMG[m.arrow.img]}" style="${m.arrow.flip ? 'transform:scaleX(-1);' : ''}position:absolute;left:${m.arrow.x}mm;top:${m.arrow.y}mm;width:${m.arrow.w}mm;height:${m.arrow.h}mm">`;
   if (m.frame && it.foto && it.foto.src){
     const [fx, fy, fw, fh] = m.frame, up = it.foto.tipo === 'sub', p = up ? 1.2 : 0;
-    h += `<img src="${it.foto.src}" style="position:absolute;left:${fx + p}mm;top:${fy + p}mm;width:${fw - 2 * p}mm;height:${fh - 2 * p}mm;object-fit:${up ? 'contain' : 'fill'};${up ? '' : 'border-radius:${fr}mm;'}background:#fff">`;
+    h += `<img src="${it.foto.src}" style="position:absolute;left:${fx + p}mm;top:${fy + p}mm;width:${fw - 2 * p}mm;height:${fh - 2 * p}mm;object-fit:${up ? 'contain' : m.cover ? 'contain' : 'fill'};${up ? '' : 'border-radius:${fr}mm;'}background:#fff">`;
   }
   if (m.logo) h += m.logoD || mk === 'dvp' ? etqCrop(ETQ_IMG.logoD, m.logo[0], m.logo[1], m.logo[2], m.logo[3], { l: .09538, t: .11145, r: .09435, b: .03012 }) : etqCrop(ETQ_IMG.logo, m.logo[0], m.logo[1], m.logo[2], m.logo[3], ETQ_CROP);
   if (m.logoD) h += `<img src="${ETQ_IMG.dvp}" style="position:absolute;left:${m.logoD[0]}mm;top:${m.logoD[1]}mm;width:${m.logoD[2]}mm;height:${m.logoD[3]}mm">`;
@@ -2456,9 +2456,9 @@ const etqPlAct = () => ETQ.m === 'libre' && ETQ.pl ? (S.etqPlant || []).find(p =
 const etqPlSucia = p => !!p && JSON.stringify(p.cfg) !== JSON.stringify(etqPlCfg());
 /* ancho mínimo de la etiqueta variable con foto: margen + texto + foto + flecha */
 function etqLibreMin(c){
-  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(25, H * .9);
+  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(25, H * .5);
   if (c.ar === 'izq' || c.ar === 'der') w += H * .56 * 1.343 + 4; else if (c.ar === 'abajo') w += H * .8 + 4;
-  if (c.ft) w += (H - 4.6) * 1.7 + 8.8 + 3.5;
+  if (c.ft) w += (H - 4.6) * .75 + 8.8 + 3.5;
   return Math.ceil(w * 2) / 2;
 }
 function etqLibreAjW(aviso){ const L = ETQ.libre; if (!L.ft) return; const mn = etqLibreMin(L); if (L.W < mn){ L.W = mn; if (aviso) toast(`Ancho ajustado a ${etqN(mn)} mm para que quepa la foto`, 3200); } }
