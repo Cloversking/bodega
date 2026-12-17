@@ -2456,7 +2456,7 @@ const etqPlAct = () => ETQ.m === 'libre' && ETQ.pl ? (S.etqPlant || []).find(p =
 const etqPlSucia = p => !!p && JSON.stringify(p.cfg) !== JSON.stringify(etqPlCfg());
 /* ancho mínimo de la etiqueta variable con foto: margen + texto + foto + flecha */
 function etqLibreMin(c){
-  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(45, H * 2.2);
+  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(25, H * .9);
   if (c.ar === 'izq' || c.ar === 'der') w += H * .56 * 1.343 + 4; else if (c.ar === 'abajo') w += H * .8 + 4;
   if (c.ft) w += (H - 4.6) * 1.7 + 8.8 + 3.5;
   return Math.ceil(w * 2) / 2;
