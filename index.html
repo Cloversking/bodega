@@ -283,7 +283,7 @@ function normalizar(x){
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
   if (x.cat.base !== BASE_FECHA){ x.cat = { nuevos: [], mods: {}, log: x.cat.log, bajas: [], base: BASE_FECHA }; } // base nueva incluida en la app: los cambios de CSV anteriores ya vienen aplicados
-  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs); x.docPlant = Array.isArray(x.docPlant) ? x.docPlant : [];
+  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs); x.docPlant = Array.isArray(x.docPlant) ? x.docPlant : []; x.etqPlant = Array.isArray(x.etqPlant) ? x.etqPlant : [];
   codMigrar(x, COD_ALIAS);
   aplicarCatalogo(x);
   return x;
@@ -2239,7 +2239,7 @@ const ETQ_MOD = {
 };
 const ETQ_ORDEN = ['carton', 'nomastyl', 'policarbonato', 'dvp', 'metalcon', 'tubulares', 'libre'];
 
-let ETQ = { fuente: 'orig', m: 'nomastyl', it: [], multi: false, or: 'auto', pa: 'carta', mg: 5, sp: 0, w: 96.1, q: '', libre: { W: 134.7, H: 35, ar: 'abajo', ft: false, fz: 0 } };
+let ETQ = { pl: '', fuente: 'orig', m: 'nomastyl', it: [], multi: false, or: 'auto', pa: 'carta', mg: 5, sp: 0, w: 96.1, q: '', libre: { W: 134.7, H: 35, ar: 'abajo', ft: false, fz: 0 } };
 let ETQ_OPEN = { mod: true, hoja: true, prod: true, imp: true, prev: true };
 const ETQ_F = {}; let ETQ_FL = false;
 const etqN = n => +(+n).toFixed(1);
@@ -2423,13 +2423,14 @@ function etqRellenarFotos(){
   if (!etqGeo(ETQ.m, ETQ.w).foto) return;
   ETQ.it.forEach(i => { if (!i.foto){ const f = etqFotoDe(i.c); if (f) i.foto = f; } });
 }
-function etqSave(){ if (!S) return; S.etqCfg = { fuente: ETQ.fuente, m: ETQ.m, or: ETQ.or, pa: ETQ.pa, mg: ETQ.mg, sp: ETQ.sp, w: ETQ.w, libre: ETQ.libre }; guardar(); }
+function etqSave(){ if (!S) return; S.etqCfg = { pl: ETQ.pl, fuente: ETQ.fuente, m: ETQ.m, or: ETQ.or, pa: ETQ.pa, mg: ETQ.mg, sp: ETQ.sp, w: ETQ.w, libre: ETQ.libre }; guardar(); }
 function etqInit(){
   if (ETQ._i) return; ETQ._i = 1;
   if (!document.getElementById('etqFF')){ const st = document.createElement('style'); st.id = 'etqFF'; st.textContent = ETQ_FF; document.head.appendChild(st); if (document.fonts) document.fonts.load("16px 'ShareTechMono'").then(() => { if (document.getElementById('etqPrev')) etqPrev(); }).catch(() => {}); }
   const c = S && S.etqCfg;
-  if (c){ ['fuente', 'm', 'or', 'pa', 'mg', 'sp', 'w'].forEach(k => { if (c[k] != null) ETQ[k] = c[k]; }); if (c.libre) Object.assign(ETQ.libre, c.libre); }
+  if (c){ ['pl', 'fuente', 'm', 'or', 'pa', 'mg', 'sp', 'w'].forEach(k => { if (c[k] != null) ETQ[k] = c[k]; }); if (c.libre) Object.assign(ETQ.libre, c.libre); }
   if (!ETQ_MOD[ETQ.m]) ETQ.m = 'nomastyl';
+  S.etqPlant = S.etqPlant || []; if (ETQ.m !== 'libre' || !S.etqPlant.some(p => p.id === ETQ.pl)) ETQ.pl = '';
   if (!ETQ_PAPEL[ETQ.pa]) ETQ.pa = 'carta';
   etqCargarFotos();
 }
@@ -2448,18 +2449,56 @@ function etqCapHTML(){
     <table style="margin-top:6px;width:auto"><thead><tr><th>Hoja</th><th>Horizontal</th><th>Vertical</th></tr></thead><tbody>${Object.entries(ETQ_PAPEL).map(([k, p]) => `<tr><td>${p.n}</td>${cel(k, 'L')}${cel(k, 'P')}</tr>`).join('')}</tbody></table>`;
 }
 
+/* plantillas propias: se crean desde la etiqueta variable (medidas, flecha, foto, letra y tipo de letra) y se guardan con un nombre */
+const ETQ_PRED = ['libre', 'carton'];
+const etqPlCfg = () => ({ W: ETQ.libre.W, H: ETQ.libre.H, ar: ETQ.libre.ar, ft: !!ETQ.libre.ft, fz: ETQ.libre.fz || 0, fuente: ETQ.fuente });
+const etqPlAct = () => ETQ.m === 'libre' && ETQ.pl ? (S.etqPlant || []).find(p => p.id === ETQ.pl) : null;
+const etqPlSucia = p => !!p && JSON.stringify(p.cfg) !== JSON.stringify(etqPlCfg());
+/* ancho mínimo de la etiqueta variable con foto: margen + texto + foto + flecha */
+function etqLibreMin(c){
+  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(45, H * 2.2);
+  if (c.ar === 'izq' || c.ar === 'der') w += H * .56 * 1.343 + 4; else if (c.ar === 'abajo') w += H * .8 + 4;
+  if (c.ft) w += (H - 4.6) * 1.7 + 8.8 + 3.5;
+  return Math.ceil(w * 2) / 2;
+}
+function etqLibreAjW(aviso){ const L = ETQ.libre; if (!L.ft) return; const mn = etqLibreMin(L); if (L.W < mn){ L.W = mn; if (aviso) toast(`Ancho ajustado a ${etqN(mn)} mm para que quepa la foto`, 3200); } }
+function etqPlUsar(id){
+  const p = (S.etqPlant || []).find(x => x.id === id); if (!p) return;
+  ETQ.m = 'libre'; ETQ.pl = id; const { fuente, ...c } = p.cfg; Object.assign(ETQ.libre, c); if (fuente) ETQ.fuente = fuente;
+  etqRellenarFotos(); etqSave(); etqRe();
+}
+function etqPlNueva(){
+  const nom = (prompt('Nombre de la plantilla (por ejemplo: Pasillo tornillos con foto)', '') || '').trim(); if (!nom) return;
+  if (S.etqPlant.some(p => norm(p.n) === norm(nom))) return toast('Ya hay una plantilla con ese nombre');
+  const p = { id: uid(), n: nom, cfg: etqPlCfg() }; S.etqPlant.push(p); ETQ.pl = p.id; etqSave(); etqRe(); toast(`Plantilla «${nom}» guardada`);
+}
+function etqPlGuardar(){ const p = etqPlAct(); if (!p) return; p.cfg = etqPlCfg(); etqSave(); etqRe(); toast('Plantilla actualizada'); }
+function etqPlRenombrar(){
+  const p = etqPlAct(); if (!p) return; const nom = (prompt('Nuevo nombre de la plantilla', p.n) || '').trim(); if (!nom || nom === p.n) return;
+  if (S.etqPlant.some(x => x !== p && norm(x.n) === norm(nom))) return toast('Ya hay una plantilla con ese nombre');
+  p.n = nom; etqSave(); etqRe();
+}
+function etqPlBorrar(){
+  const p = etqPlAct(); if (!p || !confirm(`¿Eliminar la plantilla «${p.n}»?\n\nLas etiquetas ya impresas no cambian.`)) return;
+  S.etqPlant = S.etqPlant.filter(x => x !== p); ETQ.pl = ''; etqSave(); etqRe();
+}
 function vEtiquetado(){
   etqInit();
   const mk = ETQ.m, g = etqGeo(mk, ETQ.w), L = ETQ.libre, nu = (id, lab, v, mn, mx, st, fn) => `<label>${lab}<input type="number" min="${mn}" max="${mx}" step="${st}" value="${v}" style="width:90px" onchange="${fn}"></label>`;
-  const item = k => `<div onclick="etqModelo('${k}')" onmouseover="this.style.background='#eef3ff'" onmouseout="this.style.background=''" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eef2f7;${k === mk ? 'font-weight:bold' : ''}">${etqEsc(ETQ_MOD[k].n)} <span style="color:#94a3b8;font-size:12px;font-weight:normal">${etqTam(k)}</span></div>`;
+  const pa = etqPlAct(), ov = `onmouseover="this.style.background='#eef3ff'" onmouseout="this.style.background=''"`;
+  const item = k => `<div onclick="etqModelo('${k}')" ${ov} style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eef2f7;${k === mk && !pa ? 'font-weight:bold' : ''}">${etqEsc(ETQ_MOD[k].n)} <span style="color:#94a3b8;font-size:12px;font-weight:normal">${k === 'libre' && pa ? '' : etqTam(k)}</span></div>`;
+  const itemP = p => `<div onclick="etqPlUsar('${p.id}')" ${ov} style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eef2f7;${pa && pa.id === p.id ? 'font-weight:bold' : ''}">${etqEsc(p.n)} <span style="color:#94a3b8;font-size:12px;font-weight:normal">${etqN(p.cfg.W)} × ${etqN(p.cfg.H)} mm${p.cfg.ft ? ' · con foto' : ''}</span></div>`;
+  const grp = t => `<div style="padding:6px 10px 3px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#64748b;background:#f8fafc;border-bottom:1px solid #eef2f7">${t}</div>`;
+  const lista = grp('Predeterminadas') + ETQ_PRED.map(item).join('') + (S.etqPlant.length ? grp('Mis plantillas') + S.etqPlant.slice().sort((a, b) => a.n.localeCompare(b.n, 'es')).map(itemP).join('') : '') + grp('Otros modelos') + ETQ_ORDEN.filter(k => !ETQ_PRED.includes(k)).map(item).join('');
+  const plBar = mk !== 'libre' ? '' : `<div class="row" style="align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap">${pa ? `<span style="font-size:14px">Plantilla <b>${etqEsc(pa.n)}</b>${etqPlSucia(pa) ? ' <span class="muted" style="font-size:12px">· con cambios sin guardar</span>' : ''}</span>${etqPlSucia(pa) ? '<button class="b" onclick="etqPlGuardar()">Guardar cambios</button>' : ''}<button class="b2" onclick="etqPlRenombrar()">Renombrar</button><button class="b2" style="color:var(--er)" onclick="etqPlBorrar()">Eliminar</button><span style="flex:1"></span>` : ''}<button class="b2" onclick="etqPlNueva()">${pa ? 'Guardar como otra plantilla' : 'Guardar como plantilla'}</button></div>`;
   const ctl = mk === 'libre'
     ? `<div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:10px">${nu('W', 'Ancho (mm)', L.W, 20, 400, 0.5, "etqLib('W',this.value)")}${nu('H', 'Alto (mm)', L.H, 10, 400, 0.5, "etqLib('H',this.value)")}
         <label>Flecha<select onchange="etqLib('ar',this.value)">${[['no', 'Sin flecha'], ['abajo', 'Hacia abajo'], ['izq', 'A la izquierda'], ['der', 'A la derecha']].map(([v, t]) => `<option value="${v}" ${L.ar === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input type="checkbox" ${L.ft ? 'checked' : ''} onchange="etqLib('ft',this.checked)"> Con foto</label>
-        <label title="Tamaño máximo; si el texto no cabe, se achica solo">Letra máx. del nombre (pt)<input type="number" min="0" max="120" step="1" placeholder="auto" value="${L.fz || ''}" style="width:90px" onchange="etqLib('fz',this.value)"></label></div>${g.ok ? '' : '<p class="warn">El ancho no alcanza para el texto con esa flecha/foto.</p>'}`
+        <label title="Tamaño máximo; si el texto no cabe, se achica solo">Letra máx. del nombre (pt)<input type="number" min="0" max="120" step="1" placeholder="auto" value="${L.fz || ''}" style="width:90px" onchange="etqLib('fz',this.value)"></label></div>${g.ok ? '' : '<p class="warn">El ancho no alcanza para el texto con esa flecha/foto.</p>'}${plBar}`
     : mk === 'metalcon' ? `<div class="row" style="margin-top:10px">${nu('w', 'Ancho de la caja azul (mm)', ETQ.w, 87, 101, 0.5, "etqSet('w',this.value)")}</div>` : '';
-  const mod = `<div class="row" style="align-items:center;flex-wrap:wrap;gap:16px"><div class="etqcb" style="position:relative;flex:1;min-width:300px;max-width:460px"><button type="button" class="b2" style="width:100%;text-align:left" onclick="etqCb()">${etqEsc(ETQ_MOD[mk].n)} <span style="color:#94a3b8;font-size:12px">${etqTam(mk)}</span><span style="float:right">▾</span></button>
-      <div id="etqCbL" style="display:none;position:absolute;z-index:40;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:320px;overflow:auto">${ETQ_ORDEN.map(item).join('')}</div></div>
+  const mod = `<div class="row" style="align-items:center;flex-wrap:wrap;gap:16px"><div class="etqcb" style="position:relative;flex:1;min-width:300px;max-width:460px"><button type="button" class="b2" style="width:100%;text-align:left" onclick="etqCb()">${etqEsc(pa ? pa.n : ETQ_MOD[mk].n)} <span style="color:#94a3b8;font-size:12px">${etqTam(mk)}</span><span style="float:right">▾</span></button>
+      <div id="etqCbL" style="display:none;position:absolute;z-index:40;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:320px;overflow:auto">${lista}</div></div>
     <div style="padding:6px;border:1px dashed #cbd5e1;border-radius:6px;background:#fff">${etqMini(mk, 320, 120)}</div></div>${g.term ? '' : `<div class="row" style="margin-top:10px"><label>Tipo de letra<select onchange="etqFuente(this.value)"><option value="orig" ${ETQ.fuente === 'term' ? '' : 'selected'}>Actual (Tahoma / Arial)</option><option value="term" ${ETQ.fuente === 'term' ? 'selected' : ''}>Nueva (térmica)</option></select></label></div>`}${ctl}`;
   const opt = (v, t, c) => `<option value="${v}" ${c === v ? 'selected' : ''}>${t}</option>`;
   const hoja = g.pag ? `<div>Cartón de ${g.pag.w} × ${g.pag.h} mm, una etiqueta por hoja. Área imprimible ${g.W} × ${g.H} mm (${g.pag.ox} mm desde la izquierda y ${g.pag.oy} mm desde arriba).</div><div class="muted" style="margin-top:6px">La app envía la página de 125 × 135 mm sin márgenes. Imprime con la impresora configurada para cartón (bandeja multipropósito, papel grueso).</div>` : `<div class="row" style="align-items:flex-end;flex-wrap:wrap"><label>Tamaño de hoja<select onchange="etqSet('pa',this.value)">${Object.entries(ETQ_PAPEL).map(([k, p]) => opt(k, `${p.n} (${p.w} × ${p.h} mm)`, ETQ.pa)).join('')}</select></label>
@@ -2474,7 +2513,7 @@ function vEtiquetado(){
 document.addEventListener('click', e => { const l = document.getElementById('etqCbL'); if (l && l.style.display === 'block' && !e.target.closest('.etqcb')) l.style.display = 'none'; });
 function etqCb(){ const l = $('#etqCbL'); l.style.display = l.style.display === 'block' ? 'none' : 'block'; }
 function etqFuente(v){ ETQ.fuente = v; etqSave(); etqRe(); }
-function etqModelo(k){ ETQ.m = k; etqRellenarFotos(); etqSave(); etqRe(); }
+function etqModelo(k){ ETQ.m = k; ETQ.pl = ''; etqRellenarFotos(); etqSave(); etqRe(); }
 function etqSet(k, v){
   if (k === 'mg' || k === 'sp') v = Math.max(0, +v || 0);
   else if (k === 'w'){ const a = ETQ_MOD.metalcon.ancho; v = Math.min(a[1], Math.max(a[0], +v || a[2])); }
@@ -2484,7 +2523,7 @@ function etqLib(k, v){
   const L = ETQ.libre;
   if (k === 'ft') L.ft = !!v; else if (k === 'ar') L.ar = v; else if (k === 'fz') L.fz = Math.max(0, +v || 0);
   else L[k] = Math.min(400, Math.max(k === 'W' ? 20 : 10, +v || L[k]));
-  etqSave(); etqRe();
+  etqLibreAjW(true); etqSave(); etqRe();
 }
 function etqMulti(on){
   if (!on && ETQ.it.length > 1){
