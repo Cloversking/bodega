@@ -2247,11 +2247,11 @@ const etqPanel = (k, t, b) => `<details class="card" ${ETQ_OPEN[k] ? 'open' : ''
 
 function etqLibre(){
   const c = ETQ.libre, W = Math.max(20, +c.W || 0), H = Math.max(10, +c.H || 0), mg = Math.min(2.4, H * .062);
-  let L = 1.5, R = W - 1.5, arrow = null, mid = null, frame = null;
-  if (c.ar === 'izq'){ const h = H * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', x: L, y: (H - h) / 2, w, h }; L += w + 4; }
-  else if (c.ar === 'der'){ const h = H * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', flip: 1, x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
-  else if (c.ar === 'abajo'){ const w = H * .8, h = H * .7; arrow = { k: 'bent', x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
-  if (c.ft){ const fh = H - 4.6, tmin = Math.max(25, H * .5), fw = Math.max(fh * .75, Math.min(fh * 1.7, R - L - tmin - 12.3)), mw = fw + 8.8; mid = [R - mw, 0, mw, H]; frame = [R - mw + 4.4, 2.3, fw, fh, Math.min(5, fh / 6)]; R -= mw + 3.5; }
+  let L = 1.5, R = W - 1.5, arrow = null, mid = null, frame = null; const Ha = Math.min(H, 50); // la flecha deja de crecer sobre 50 mm de alto
+  if (c.ar === 'izq'){ const h = Ha * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', x: L, y: (H - h) / 2, w, h }; L += w + 4; }
+  else if (c.ar === 'der'){ const h = Ha * .56, w = h * 1.343; arrow = { k: 'png', img: 'arrL', flip: 1, x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
+  else if (c.ar === 'abajo'){ const w = Ha * .8, h = Ha * .7; arrow = { k: 'bent', x: R - w, y: (H - h) / 2, w, h }; R -= w + 4; }
+  if (c.ft){ const fh = H - 4.6, tmin = 25, fw = Math.max(fh * .75, Math.min(fh * 1.7, (R - L - 12.3) / 2, R - L - tmin - 12.3)), mw = fw + 8.8; mid = [R - mw, 0, mw, H]; frame = [R - mw + 4.4, 2.3, fw, fh, Math.min(5, fh / 6)]; R -= mw + 3.5; }
   const bw = R - L;
   return { n: ETQ_MOD.libre.n, W, H, blue: [L, mg, Math.max(5, bw), H - 2 * mg], logo: null, arrow, frame, mid, font: ETQ_TAH, nat: 1.207, cover: 1,
     code: { pt: Math.round(Math.min(18, H * .34)), lh: 1, after: H > 50 ? 8 : 0, pre: 'Código: ' }, name: { pt: c.fz > 0 ? c.fz : Math.round(H * .43), lh: 1 }, or: 'P', foto: c.ft ? 1 : 0, ok: bw >= 20, ej: ETQ_MOD.libre.ej };
@@ -2456,8 +2456,8 @@ const etqPlAct = () => ETQ.m === 'libre' && ETQ.pl ? (S.etqPlant || []).find(p =
 const etqPlSucia = p => !!p && JSON.stringify(p.cfg) !== JSON.stringify(etqPlCfg());
 /* ancho mínimo de la etiqueta variable con foto: margen + texto + foto + flecha */
 function etqLibreMin(c){
-  const H = Math.max(10, +c.H || 0); let w = 3 + Math.max(25, H * .5);
-  if (c.ar === 'izq' || c.ar === 'der') w += H * .56 * 1.343 + 4; else if (c.ar === 'abajo') w += H * .8 + 4;
+  const H = Math.max(10, +c.H || 0); let w = 3 + 25; const Ha = Math.min(H, 50);
+  if (c.ar === 'izq' || c.ar === 'der') w += Ha * .56 * 1.343 + 4; else if (c.ar === 'abajo') w += Ha * .8 + 4;
   if (c.ft) w += (H - 4.6) * .75 + 8.8 + 3.5;
   return Math.ceil(w * 2) / 2;
 }
