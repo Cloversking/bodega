@@ -4637,7 +4637,7 @@ const nvGeo = n => ({ xs: nvEje(n.W, n.cols, n.pc, n.pa), ys: nvEje(n.D, n.filas
 function nvBordes(ent, col){ const s = `2px solid ${col}`; return ['arriba', 'der', 'abajo', 'izq'].map((l, i) => `border-${['top', 'right', 'bottom', 'left'][i]}:${l === ent ? '2px dashed transparent' : s}`).join(';'); }
 function nvCelIn(n, k, imp){
   const c = n.cel[k] || {}, nm = c.d || '';
-  return `<span class="nvk">${k}</span><span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>`;
+  return `<span class="nvk">${k}</span>${c.cod ? `<span class="nvcd">${esc(c.cod)}</span>` : ''}<span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>`;
 }
 function nvPlano(n, imp){
   const { xs, ys } = nvGeo(n), q = norm(NV.q).trim().split(/\s+/).filter(Boolean); let h = '';
@@ -4779,6 +4779,7 @@ const NV_CSS = `.nvhd{display:flex;justify-content:space-around;font-weight:800;
   .nvc{position:absolute;border:2px solid #1565c0;border-radius:2px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 3px 3px}
   .nvc.nvz{border-style:dashed} .nvc.nvv{border:1px dashed #cbd5e1;background:repeating-linear-gradient(45deg,#f8fafc 0 6px,#eef2f7 6px 12px)} .nvc.nvv .nvk{color:#94a3b8}
   .nvk{position:absolute;left:4px;top:2px;font-size:10px;color:#64748b;font-weight:600}
+  .nvcd{position:absolute;right:4px;top:2px;font-size:10px;color:#64748b;font-weight:600;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nvt{display:block;max-width:100%;font-weight:700;line-height:1.15;color:#0f172a;text-transform:uppercase;overflow-wrap:anywhere}
   .nvt small{display:block;font-weight:500;font-size:.8em;text-transform:none;color:#334155;margin-top:2px}.nvt em{display:block;font-weight:400;font-size:.75em;text-transform:none;color:#475569;font-style:italic}
   .nvent{position:absolute;font-size:11px;color:#b91c1c;letter-spacing:.05em}.nvent-abajo{bottom:-16px;left:50%;transform:translateX(-50%)}.nvent-arriba{top:-16px;left:50%;transform:translateX(-50%)}.nvent-izq{left:-14px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}.nvent-der{right:-14px;top:50%;transform:translate(50%,-50%) rotate(90deg)}`;
