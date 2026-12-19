@@ -4713,7 +4713,8 @@ function nvPanelCel(n){
   return `<div class="card"><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">${tn} ${k}</h2><span style="flex:1"></span>
       <div class="mgrp">${[['p', 'Pallet'], ['z', 'Zona'], ['v', 'Sin uso']].map(([v, l]) => `<button class="b2${t === v ? ' on' : ''}" onclick="nvTipoCel('${v}')">${l}</button>`).join('')}</div></div>
     ${t === 'v' ? '<p class="muted" style="margin:0">Este espacio no se dibuja ni se imprime.</p>' : `
-    <label class="nvl">Producto<input id="nvPQ" value="${esc(c.d || '')}" placeholder="Buscar en la base o escribir el nombre" autocomplete="off" oninput="nvProd(this.value)" onkeydown="nvProdTecla(event)"></label>
+    <div class="nvl">Producto</div><div id="nvAc">${nvActualHTML(c)}</div>
+    <label class="nvl">${c.d ? 'Cambiar por' : 'Asignar producto'}<input id="nvPQ" value="${esc(NV.pq || '')}" placeholder="Buscar en la base por código o nombre" autocomplete="off" oninput="nvProd(this.value)" onkeydown="nvProdTecla(event)"></label>
     <div id="nvPL">${nvProdLista(c)}</div>
     <div class="row" style="gap:10px;margin-top:8px"><label class="nvl" style="flex:1">Cantidad<input id="nvCQ" value="${esc(c.q || '')}" placeholder="ej: 48 cajas" oninput="nvCampo('q',this.value)"></label>
       <label class="nvl" style="flex:2">Nota<input id="nvCN" value="${esc(c.nota || '')}" placeholder="opcional" oninput="nvCampo('nota',this.value)"></label></div>
@@ -4721,15 +4722,19 @@ function nvPanelCel(n){
       <button class="b2" title="Anterior" onclick="nvMover(-1)">‹</button><button class="b2" title="Siguiente" onclick="nvMover(1)">›</button></div>
     ${nvLlena(c) ? `<div class="row nvmv"><span class="muted">Mover a</span>${S.naves.length > 1 ? `<select id="nvMvN">${nvOrden().map(x => `<option value="${x.id}"${x.id === n.id ? ' selected' : ''}>Nave #${esc(x.num)}</option>`).join('')}</select>` : ''}<input id="nvMvK" placeholder="ej: B3" maxlength="5" onkeydown="if(event.key==='Enter')nvMoverA()"><button class="b2" onclick="nvMoverA()">Mover</button></div>` : ''}`}</div>`;
 }
-function nvProdLista(c){
-  const p = c.cod && PROD_MAP[c.cod], v = String(NV.pq || '').trim();
-  let h = '';
+function nvActualHTML(c){
+  const p = c.cod && PROD_MAP[c.cod]; let h;
+  if (!c.d) return '<div class="nvac vacio">Sin producto</div>';
   if (p) h = `<div class="nvst si"><i class="nvbd si"></i> En la base · código <b>${esc(c.cod)}</b> <button class="bx" title="Quitar el vínculo con la base" onclick="nvCampo('cod','');nvPintaPanel()">✕</button></div>`;
   else if (c.d){ const x = nvExacto(c.d); h = `<div class="nvst no"><i class="nvbd no"></i> No está en la base${c.cod ? ' (código ' + esc(c.cod) + ' no existe)' : ''}${x ? ` · <button class="b2" style="padding:1px 8px;font-size:12px" onclick="nvProdElegir('${esc(String(x[0]))}')">Vincular con ${esc(String(x[0]))}</button>` : ''}</div>`; }
-  if (v.length >= 2 && !(p && p[1] === v)){
+  return `<div class="nvac"><b>${esc(c.d)}</b>${h}</div>`;
+}
+function nvProdLista(c){
+  const v = String(NV.pq || '').trim(); let h = '';
+  if (v.length >= 2){
     const ws = norm(v).split(/\s+/).filter(Boolean), r = [];
     for (const x of PRODUCTOS){ if (ws.every(w => hayP(x).includes(w))){ r.push(x); if (r.length >= 8) break; } }
-    if (r.length) h += `<div class="nvpl2">${r.map((x, i) => `<button data-i="${i}" onclick="nvProdElegir('${esc(String(x[0]))}')"><b>${esc(String(x[0]))}</b> ${esc(x[1])}</button>`).join('')}</div>`;
+    h += `<div class="nvpl2">${r.map((x, i) => `<button data-i="${i}" onclick="nvProdElegir('${esc(String(x[0]))}')"><b>${esc(String(x[0]))}</b> ${esc(x[1])}</button>`).join('')}<button class="nvlib" onclick="nvTextoLibre()">Usar «${esc(v)}» como texto (sin código)</button></div>`;
   }
   return h;
 }
@@ -4737,11 +4742,13 @@ function nvCel(){ const n = nvAct(); if (!n || !NV.sel) return null; return n.ce
 let NV_T = null;
 function nvGuardarLuego(){ clearTimeout(NV_T); NV_T = setTimeout(guardar, 400); }
 function nvRepinta(){ const n = nvAct(), k = NV.sel, el = k && $('#nvc_' + k); if (!el) return; const c = n.cel[k]; el.innerHTML = nvCelIn(n, k); el.classList.toggle('on', nvLlena(c)); nvAjustar(el.parentNode.parentNode, 13); }
-function nvPintaPanel(){ const n = nvAct(), c = n.cel[NV.sel] || {}, l = $('#nvPL'); if (l) l.innerHTML = nvProdLista(c); }
+function nvPintaPanel(){ const n = nvAct(), c = n.cel[NV.sel] || {}, l = $('#nvPL'), a = $('#nvAc'); if (l) l.innerHTML = nvProdLista(c); if (a) a.innerHTML = nvActualHTML(c); }
 function nvLimpia(){ const n = nvAct(), k = NV.sel; if (n && k && n.cel[k] && !nvLlena(n.cel[k]) && !n.cel[k].t && !n.cel[k].cod) delete n.cel[k]; }
-function nvProd(v){ const c = nvCel(); if (!c) return; NV.pq = v; c.d = v.trim(); if (c.cod && (!PROD_MAP[c.cod] || PROD_MAP[c.cod][1] !== c.d)) c.cod = ''; nvLimpia(); nvRepinta(); nvPintaPanel(); nvGuardarLuego(); }
+function nvProd(v){ NV.pq = v; const l = $('#nvPL'); if (l) l.innerHTML = nvProdLista(nvAct().cel[NV.sel] || {}); } // solo busca: no cambia la casilla
+function nvTextoLibre(){ const c = nvCel(), v = String(NV.pq || '').trim(); if (!c || !v) return; c.d = v; c.cod = ''; NV.pq = ''; guardar(); vNaves(); const q = $('#nvCQ'); if (q) q.focus(); }
 function nvProdElegir(cod){ const c = nvCel(), p = PROD_MAP[cod]; if (!c || !p) return; c.cod = cod; c.d = p[1]; NV.pq = ''; guardar(); vNaves(); const q = $('#nvCQ'); if (q) q.focus(); }
 function nvProdTecla(e){
+  if (e.key === 'Escape' && NV.pq){ e.preventDefault(); e.target.value = ''; nvProd(''); return; }
   const b = [...document.querySelectorAll('#nvPL .nvpl2 button')]; if (!b.length) return;
   if (e.key === 'Enter' || e.key === 'ArrowDown'){ e.preventDefault(); b[0].focus(); }
 }
@@ -4816,6 +4823,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>${NV_CSS}
   .nvg{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:16px;align-items:start}@media(max-width:900px){.nvg{grid-template-columns:1fr}}
   .nvbd{position:absolute;right:4px;bottom:3px;width:7px;height:7px;border-radius:50%;display:inline-block}.nvbd.si{background:#16a34a}.nvbd.no{background:#f59e0b}
   .nvley{display:flex;gap:16px;justify-content:flex-end;font-size:12px;color:var(--mu);margin-top:2px}.nvley .nvbd,.nvst .nvbd{position:static;vertical-align:0;margin-right:3px}
+  .nvac{border:1px solid var(--bd);border-radius:8px;padding:7px 10px;background:#f8fafc;font-size:13px;margin-top:3px}.nvac.vacio{color:var(--mu)}.nvac .nvst{margin-top:3px}
+  .nvpl2 button.nvlib{color:var(--mu);font-style:italic}
   .nvst{font-size:12px;margin-top:5px;color:var(--mu)}.nvst.si{color:#166534}.nvst.no{color:#92400e}
   .nvmv{gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:13px}.nvmv input{width:80px!important}.nvmv select{width:auto}
   #main .nvc.drop{box-shadow:0 0 0 3px #60a5fa;background:#eff6ff}#main .nvc[draggable=true]{cursor:grab}
