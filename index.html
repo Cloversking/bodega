@@ -363,7 +363,9 @@ window.addEventListener('online', chequearRed);
 /* ===================== PRODUCTOS ===================== */
 /* Catálogo ampliado: PRODUCTOS (bodega, con peso) + CATALOGO_EXTRA (sala y otros, peso estimado). p[9]: 'B' bodega / 'S' sala; p[10]: texto de búsqueda en caché */
 PRODUCTOS.forEach(p => { if (!p[9]) p[9] = 'B'; });
-if (typeof CATALOGO_EXTRA !== 'undefined'){
+const BASE_K = new Set(); // códigos que vienen en la base publicada (index + catalogo.js): ya tienen peso revisado
+PRODUCTOS.forEach(p => BASE_K.add(norm(p[0]).trim()));
+if (typeof CATALOGO_EXTRA !== 'undefined'){ CATALOGO_EXTRA.forEach(p => BASE_K.add(norm(p[0]).trim()));
   const _have = new Set(PRODUCTOS.map(p => norm(p[0]).trim()));
   for (const p of CATALOGO_EXTRA){ const k = norm(p[0]).trim(); if (!_have.has(k)){ _have.add(k); PRODUCTOS.push(p); } }
 }
@@ -4178,7 +4180,7 @@ async function catAplicar(){
   S.cat.log.push({ f: new Date().toLocaleString('es-CL'), archivo: c.archivo, nuevos: c.nuevos.length, codigo: c.codigo.length, desc: c.desc.length, bajas: nb.length });
   guardar(); catBusy('Listo, recargando…'); setTimeout(() => location.reload(), 700);
 }
-function catPend(){ return S.cat.nuevos.filter(q => !S.overrides[norm(q.c)]); }
+function catPend(){ return S.cat.nuevos.filter(q => !S.overrides[norm(q.c)] && !BASE_K.has(norm(q.c).trim())); }
 function catCopiar(){
   const l = catPend(); if (!l.length) return toast('No hay productos por verificar');
   const t = 'codigo;descripcion;peso_kg;largo_m;ancho_m;alto_m\n' + l.map(q => [q.c, q.d, q.peso, q.largo, q.ancho, q.alto].join(';')).join('\n');
