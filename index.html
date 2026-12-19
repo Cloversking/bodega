@@ -4637,15 +4637,38 @@ const nvGeo = n => ({ xs: nvEje(n.W, n.cols, n.pc, n.pa), ys: nvEje(n.D, n.filas
 function nvBordes(ent, col){ const s = `2px solid ${col}`; return ['arriba', 'der', 'abajo', 'izq'].map((l, i) => `border-${['top', 'right', 'bottom', 'left'][i]}:${l === ent ? '2px dashed transparent' : s}`).join(';'); }
 function nvCelIn(n, k, imp){
   const c = n.cel[k] || {}, nm = c.d || '';
-  return `<span class="nvk">${k}</span>${c.cod ? `<span class="nvcd">${esc(c.cod)}</span>` : ''}<span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>`;
+  const bd = !imp && nm ? (nvEnBD(c) ? '<i class="nvbd si" title="Está en la base"></i>' : '<i class="nvbd no" title="No está en la base"></i>') : '';
+  return `<span class="nvk">${k}</span>${c.cod ? `<span class="nvcd">${esc(c.cod)}</span>` : ''}<span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>${bd}`;
 }
+const nvEnBD = c => !!(c && c.cod && PROD_MAP[c.cod]);
+const nvExacto = d => { const k = norm(d || '').replace(/\s+/g, ' ').trim(); if (!k) return null; for (const x of PRODUCTOS) if (norm(x[1]).replace(/\s+/g, ' ').trim() === k) return x; return null; };
+/* ---- mover / intercambiar el contenido de dos espacios (misma nave u otra) ---- */
+const NV_CAMPOS = ['cod', 'd', 'q', 'nota'];
+function nvCambiar(id1, k1, id2, k2){
+  const n1 = S.naves.find(x => x.id === id1), n2 = S.naves.find(x => x.id === id2); if (!n1 || !n2) return;
+  k2 = String(k2 || '').toUpperCase().replace(/\s+/g, '');
+  if (!nvExiste(n2, k2)) return toast('No existe el espacio ' + k2 + ' en ' + nvNom(n2));
+  if (nvTipo(n2, k2) === 'v') return toast(k2 + ' está marcado como sin uso');
+  if (n1 === n2 && k1 === k2) return;
+  const a = n1.cel[k1] || {}, b = n2.cel[k2] || {}, A = {}, B = {};
+  NV_CAMPOS.forEach(f => { if (a[f]) A[f] = a[f]; if (b[f]) B[f] = b[f]; });
+  const arma = (n, k, t, d) => { const c = Object.assign(t ? { t } : {}, d); if (Object.keys(c).length) n.cel[k] = c; else delete n.cel[k]; };
+  arma(n1, k1, a.t, B); arma(n2, k2, b.t, A);
+  NV.id = n2.id; NV.sel = k2; NV.pq = ''; guardar(); vNaves();
+  toast(nvLlena(B) ? `Intercambiados ${k1} ↔ ${n1 === n2 ? '' : 'Nave #' + n2.num + ' · '}${k2}` : `Movido a ${n1 === n2 ? '' : 'Nave #' + n2.num + ' · '}${k2}`);
+}
+let NV_ARR = null;
+function nvArrIni(ev, k){ NV_ARR = k; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', k); } catch(e){} }
+function nvArrSobre(ev, el){ if (!NV_ARR) return; ev.preventDefault(); el.classList.add('drop'); }
+function nvArrSoltar(ev, k){ ev.preventDefault(); const o = NV_ARR; NV_ARR = null; document.querySelectorAll('.nvc.drop').forEach(x => x.classList.remove('drop')); if (o && o !== k) nvCambiar(NV.id, o, NV.id, k); }
+function nvMoverA(){ const n = nvAct(), k = NV.sel; if (!n || !k) return; nvCambiar(n.id, k, ($('#nvMvN') || {}).value || n.id, ($('#nvMvK') || {}).value); }
 function nvPlano(n, imp){
   const { xs, ys } = nvGeo(n), q = norm(NV.q).trim().split(/\s+/).filter(Boolean); let h = '';
   ys.forEach(([y, hh], f) => xs.forEach(([x, w], c) => {
     const k = nvCod(c, f), t = nvTipo(n, k), cel = n.cel[k];
     if (t === 'v' && (imp || !NV.dist)) return;
     const hit = !imp && q.length && cel && cel.d && q.every(w => norm(cel.d + ' ' + (cel.cod || '')).includes(w));
-    h += `<div class="nvc nv${t}${!imp && NV.sel === k ? ' sel' : ''}${hit ? ' hit' : ''}${nvLlena(cel) ? ' on' : ''}" id="nvc_${k}" ${imp ? '' : `onclick="nvSel('${k}')"`} style="left:${x / n.W * 100}%;top:${y / n.D * 100}%;width:${w / n.W * 100}%;height:${hh / n.D * 100}%">${t === 'v' ? `<span class="nvk">${k}</span>` : nvCelIn(n, k, imp)}</div>`;
+    h += `<div class="nvc nv${t}${!imp && NV.sel === k ? ' sel' : ''}${hit ? ' hit' : ''}${nvLlena(cel) ? ' on' : ''}" id="nvc_${k}" ${imp ? '' : `onclick="nvSel('${k}')"${t !== 'v' ? ` ondragover="nvArrSobre(event,this)" ondragleave="this.classList.remove('drop')" ondrop="nvArrSoltar(event,'${k}')"` : ''}${t !== 'v' && nvLlena(cel) ? ` draggable="true" ondragstart="nvArrIni(event,'${k}')" ondragend="NV_ARR=null;document.querySelectorAll('.nvc.drop').forEach(x=>x.classList.remove('drop'))" title="Arrastra a otro espacio para moverlo o intercambiarlo"` : ''}`} style="left:${x / n.W * 100}%;top:${y / n.D * 100}%;width:${w / n.W * 100}%;height:${hh / n.D * 100}%">${t === 'v' ? `<span class="nvk">${k}</span>` : nvCelIn(n, k, imp)}</div>`;
   }));
   const ent = n.ent === 'nada' ? '' : `<span class="nvent nvent-${n.ent}">entrada</span>`;
   return `<div class="nvpl" style="aspect-ratio:${n.W}/${n.D};${nvBordes(n.ent, '#d32f2f')}">${h}${ent}</div>`;
@@ -4678,7 +4701,7 @@ function vNaves(){
         <h2 style="margin:0">${esc(nvNom(n))}</h2><span class="muted">${n.W} × ${n.D} m · ${ocup} de ${pall} ${n.tipo === 'z' ? 'zonas' : 'pallets'} con producto</span><span style="flex:1"></span>
         <button class="b2${NV.dist ? ' on' : ''}" onclick="NV.dist=!NV.dist;vNaves()">✎ Distribución</button><button class="b" onclick="nvImprimir()">🖨 Imprimir carta</button></div>
         <div class="nvhd"><span>NAVE #${esc(n.num)}</span><span>${esc((n.tit || '').toUpperCase())}</span></div>
-        <div class="nvwrap">${nvPlano(n)}</div></div>
+        <div class="nvwrap">${nvPlano(n)}</div>${(() => { const ll = Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && n.cel[k].d), no = ll.filter(k => !nvEnBD(n.cel[k])).length; return ll.length ? `<div class="nvley"><span><i class="nvbd si"></i> En la base (${ll.length - no})</span><span><i class="nvbd no"></i> No está en la base (${no})</span></div>` : ''; })()}</div>
       <div>${nvPanelCel(n)}${NV.dist ? nvPanelDist(n) : ''}</div></div>` : `<div class="card"><p class="muted" style="margin:0">Aún no hay naves.</p></div>`}`;
   nvAjustar($('#main'), 13);
   if (fq && $('#' + fq)){ const i = $('#' + fq); i.focus(); try { i.setSelectionRange(fs, fs); } catch(e){} }
@@ -4695,11 +4718,14 @@ function nvPanelCel(n){
     <div class="row" style="gap:10px;margin-top:8px"><label class="nvl" style="flex:1">Cantidad<input id="nvCQ" value="${esc(c.q || '')}" placeholder="ej: 48 cajas" oninput="nvCampo('q',this.value)"></label>
       <label class="nvl" style="flex:2">Nota<input id="nvCN" value="${esc(c.nota || '')}" placeholder="opcional" oninput="nvCampo('nota',this.value)"></label></div>
     <div class="row" style="gap:8px;margin-top:10px;align-items:center"><button class="b2" onclick="nvVaciar()">Vaciar</button><span style="flex:1"></span>
-      <button class="b2" title="Anterior" onclick="nvMover(-1)">‹</button><button class="b2" title="Siguiente" onclick="nvMover(1)">›</button></div>`}</div>`;
+      <button class="b2" title="Anterior" onclick="nvMover(-1)">‹</button><button class="b2" title="Siguiente" onclick="nvMover(1)">›</button></div>
+    ${nvLlena(c) ? `<div class="row nvmv"><span class="muted">Mover a</span>${S.naves.length > 1 ? `<select id="nvMvN">${nvOrden().map(x => `<option value="${x.id}"${x.id === n.id ? ' selected' : ''}>Nave #${esc(x.num)}</option>`).join('')}</select>` : ''}<input id="nvMvK" placeholder="ej: B3" maxlength="5" onkeydown="if(event.key==='Enter')nvMoverA()"><button class="b2" onclick="nvMoverA()">Mover</button></div>` : ''}`}</div>`;
 }
 function nvProdLista(c){
   const p = c.cod && PROD_MAP[c.cod], v = String(NV.pq || '').trim();
-  let h = c.cod ? `<div class="muted" style="margin-top:4px;font-size:12px">Código ${esc(c.cod)}${p ? '' : ' (no está en la base)'} <button class="bx" title="Quitar el vínculo con la base" onclick="nvCampo('cod','');nvPintaPanel()">✕</button></div>` : '';
+  let h = '';
+  if (p) h = `<div class="nvst si"><i class="nvbd si"></i> En la base · código <b>${esc(c.cod)}</b> <button class="bx" title="Quitar el vínculo con la base" onclick="nvCampo('cod','');nvPintaPanel()">✕</button></div>`;
+  else if (c.d){ const x = nvExacto(c.d); h = `<div class="nvst no"><i class="nvbd no"></i> No está en la base${c.cod ? ' (código ' + esc(c.cod) + ' no existe)' : ''}${x ? ` · <button class="b2" style="padding:1px 8px;font-size:12px" onclick="nvProdElegir('${esc(String(x[0]))}')">Vincular con ${esc(String(x[0]))}</button>` : ''}</div>`; }
   if (v.length >= 2 && !(p && p[1] === v)){
     const ws = norm(v).split(/\s+/).filter(Boolean), r = [];
     for (const x of PRODUCTOS){ if (ws.every(w => hayP(x).includes(w))){ r.push(x); if (r.length >= 8) break; } }
@@ -4788,6 +4814,11 @@ const NV_CSS = `.nvhd{display:flex;justify-content:space-around;font-weight:800;
   .nvent{position:absolute;font-size:11px;color:#b91c1c;letter-spacing:.05em}.nvent-abajo{bottom:-16px;left:50%;transform:translateX(-50%)}.nvent-arriba{top:-16px;left:50%;transform:translateX(-50%)}.nvent-izq{left:-14px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}.nvent-der{right:-14px;top:50%;transform:translate(50%,-50%) rotate(90deg)}`;
 document.head.insertAdjacentHTML('beforeend', `<style>${NV_CSS}
   .nvg{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:16px;align-items:start}@media(max-width:900px){.nvg{grid-template-columns:1fr}}
+  .nvbd{position:absolute;right:4px;bottom:3px;width:7px;height:7px;border-radius:50%;display:inline-block}.nvbd.si{background:#16a34a}.nvbd.no{background:#f59e0b}
+  .nvley{display:flex;gap:16px;justify-content:flex-end;font-size:12px;color:var(--mu);margin-top:2px}.nvley .nvbd,.nvst .nvbd{position:static;vertical-align:0;margin-right:3px}
+  .nvst{font-size:12px;margin-top:5px;color:var(--mu)}.nvst.si{color:#166534}.nvst.no{color:#92400e}
+  .nvmv{gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:13px}.nvmv input{width:80px!important}.nvmv select{width:auto}
+  #main .nvc.drop{box-shadow:0 0 0 3px #60a5fa;background:#eff6ff}#main .nvc[draggable=true]{cursor:grab}
   .nvpills{display:flex;gap:6px;flex-wrap:wrap}.nvres{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.nvres .b2{font-size:13px;text-align:left}
   .nvwrap{padding:4px 4px 22px}.nvhd{font-size:20px;margin:0 0 8px}
   #main .nvc{cursor:pointer;transition:box-shadow .12s}#main .nvc:hover{box-shadow:0 0 0 2px #93c5fd}#main .nvc.sel{box-shadow:0 0 0 3px #f59e0b;z-index:2}#main .nvc.hit{background:#fef9c3}
