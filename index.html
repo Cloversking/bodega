@@ -55,6 +55,7 @@ td input,td select{width:100%;padding:4px}
 .leaflet-tooltip.lbl{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;font-weight:bold;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .leaflet-tooltip.lbl:before{display:none!important}.lblR{font-size:13px;text-transform:uppercase}
 .famb{display:inline-flex;align-items:center;gap:4px;border:1px solid;border-radius:10px;padding:0 7px;font-size:11px;line-height:17px;white-space:nowrap}.famb i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.famb.nvbg{border-color:#b45309;background:#fff7ed;color:#9a3412;cursor:pointer}.famb.nvbg:hover{background:#ffedd5}
 .leyenda{background:#fff;padding:6px 8px;border:1px solid #999;border-radius:5px;font-size:11px;line-height:1.5;max-width:270px}
 .sw{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #0003;vertical-align:middle}
 .pf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:10px 12px;margin-top:8px;border:1px solid var(--bd);border-radius:8px;background:#f8fafc}.pf label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}.pf input[type=number]{width:84px}.pfn{display:inline-block;min-width:16px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--az);color:#fff;font-size:11px;line-height:16px;text-align:center}.pfn:empty{display:none}.pfbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 4px}.titulo-print{display:none}@media print{.titulo-print{display:block;font-size:15px;font-weight:bold;margin:0 0 4px}}
@@ -800,9 +801,9 @@ function cmdBuscar(q){
     if (/^\d+[A-F]/.test(Q.replace(/\s/g, ''))){ const id = Q.replace(/\s/g, ''), e = estInit(), ids = Object.keys(e.celdas).filter(k => k.startsWith(id) && (e.celdas[k] || []).length).slice(0, 6);
       ids.forEach(k => R.push({ sec: 'Casilleros', ic: '🗄', t: 'Casillero ' + k, s: e.celdas[k].map(c => (PROD_MAP[c] || [c, c])[1]).join(' · '), go: [() => { EST_BUS = e.celdas[k][0]; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }] })); }
     { let nn = 0; (S.naves || []).forEach(n => Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k]; if (nn < 5 && c.d && has(c.d + ' ' + (c.cod || ''))){ nn++; R.push({ sec: 'Naves del patio', ic: IC('naves', 18), t: 'Nave #' + n.num + ' · ' + k, s: c.d + (c.q ? ' · ' + c.q : ''), go: [() => { NV.id = n.id; NV.sel = k; TAB === 'naves' ? vNaves() : irA('naves'); }] }); } })); }
-    const ub = cmdUbic(), qc = Q.replace(/\s/g, ''), cand = [];
-    for (const p of PRODUCTOS){ const c = String(p[0]), nc = norm(c); if (nc.startsWith(qc) || has(p[1] + prodAlias(p[1]))) cand.push([(nc === qc ? 0 : nc.startsWith(qc) ? 1 : 3) + (ub[c] ? 0 : 1) + (p[9] === 'S' ? 1 : 0) + (/NO VENDER/i.test(p[1]) ? 4 : 0) + (p[8] === false || p[8] === 0 ? 2 : 0), p]); if (cand.length > 400) break; }
-    cand.sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, p]) => R.push(cmdProd(p, ub[String(p[0])] || [])));
+    const ub = cmdUbic(), nd = nvDonde(), qc = Q.replace(/\s/g, ''), cand = [];
+    for (const p of PRODUCTOS){ const c = String(p[0]), nc = norm(c); if (nc.startsWith(qc) || has(p[1] + prodAlias(p[1]))) cand.push([(nc === qc ? 0 : nc.startsWith(qc) ? 1 : 3) + (ub[c] || nd[c] ? 0 : 1) + (p[9] === 'S' ? 1 : 0) + (/NO VENDER/i.test(p[1]) ? 4 : 0) + (p[8] === false || p[8] === 0 ? 2 : 0), p]); if (cand.length > 400) break; }
+    cand.sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, p]) => R.push(cmdProd(p, ub[String(p[0])] || [], null, nd)));
     (S.personal || []).filter(x => x.nombre && has([x.nombre, x.cargo, x.turno].join(' '))).slice(0, 5).forEach(x => R.push({ sec: 'Trabajadores', ic: '👤', t: x.nombre, s: [x.cargo, x.turno ? 'turno ' + x.turno : ''].filter(Boolean).join(' · '), go: [() => { PBUS = x.nombre; TAB === 'personal' ? render() : irA('personal'); }] }));
     (S.sectors || []).filter(x => has(x.nombre + ' ' + (x.ruta || ''))).slice(0, 5).forEach(x => R.push({ sec: 'Sectores', ic: '📍', t: x.nombre, s: 'Ruta ' + (x.ruta || 'sin ruta'), go: [() => { irA('mapa'); setTimeout(() => { if (MAPA) enfocarRuta(x.ruta || 'Sin ruta'); }, 900); }] }));
     (S.bitacora || []).filter(x => has(x.txt + ' ' + x.cat)).sort((a, b) => b.f < a.f ? -1 : 1).slice(0, 5).forEach(x => R.push({ sec: 'Bitácora', ic: IC('bitacora', 18), t: x.txt.slice(0, 90), s: bitFechaTxt(x.f) + ' · ' + x.cat, go: [() => { BIT.q = x.txt.slice(0, 30); irA('bitacora'); }] }));
@@ -810,11 +811,12 @@ function cmdBuscar(q){
   }
   CMD.r = R; CMD.i = 0; cmdPintar();
 }
-function cmdProd(p, ub, sec){
-  const c = String(p[0]); if (!ub) ub = cmdUbic()[c] || [];
-  return { sec: sec || 'Productos', ic: '📦', t: p[1], cod: c, s: c + (+p[2] ? ' · ' + fmt(+p[2], 2) + ' kg' : '') + (ub.length ? ' · <b class="cmub">📍 ' + ub.join(', ') + '</b>' : ' · <span class="muted">sin casillero</span>'),
-    btn: ['🗄 Estantería', '🏷 Etiqueta', '⚖ Ficha'],
-    go: [() => { EST_BUS = c; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }, () => { irA('etiquetado'); setTimeout(() => etqAdd(c), 80); }, () => { irA('productos'); setTimeout(() => { const q = $('#q'); if (q){ q.value = c; q.dispatchEvent(new Event('input', { bubbles: true })); } }, 80); }] };
+function cmdProd(p, ub, sec, nd){
+  const c = String(p[0]); if (!ub) ub = cmdUbic()[c] || []; const nv = (nd || nvDonde())[c] || [];
+  const est = () => { EST_BUS = c; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }, nave = () => nvVer(nv[0].n.id, nv[0].k);
+  const btn = ['🗄 Estantería', '🏷 Etiqueta', '⚖ Ficha'], go = [est, () => { irA('etiquetado'); setTimeout(() => etqAdd(c), 80); }, () => { irA('productos'); setTimeout(() => { const q = $('#q'); if (q){ q.value = c; q.dispatchEvent(new Event('input', { bubbles: true })); } }, 80); }];
+  if (nv.length){ if (ub.length){ btn.splice(1, 0, 'Nave'); go.splice(1, 0, nave); } else { btn[0] = 'Nave'; go[0] = nave; } }
+  return { sec: sec || 'Productos', ic: '📦', t: p[1], cod: c, s: c + (+p[2] ? ' · ' + fmt(+p[2], 2) + ' kg' : '') + (ub.length ? ' · <b class="cmub">📍 ' + ub.join(', ') + '</b>' : '') + (nv.length ? ' · <b class="cmub cmnv">' + esc(nvDondeTxt(nv)) + '</b>' : '') + (!ub.length && !nv.length ? ' · <span class="muted">sin ubicación</span>' : ''), btn, go };
 }
 function cmdPintar(){
   const box = $('#cmdR'); if (!box) return; let sec = '';
@@ -2257,9 +2259,9 @@ function famBadge(c){
   const col = (e.famCol && e.famCol[p.f]) || '#6b7280';
   return `<span class="famb" style="border-color:${col};color:#1f2937;background:${col}22" title="${esc(p.f)} › ${esc(p.s)}"><i style="background:${col}"></i>${esc(p.f)} <span style="opacity:.55">›</span> ${esc(p.s)}</span>`;
 }
-function ubicBadges(c, donde){
-  const e = S.estanteria, l = (donde || estDonde())[c] || [];
-  return l.map(id => { const q = e.cant && e.cant[id] && e.cant[id][c]; return `<span class="famb" style="border-color:#1F3864;background:#e8eefb;color:#1F3864" title="Está en el casillero ${id}">📍 ${id}${q != null ? ' · <b>' + q + '</b>' : ''}</span>`; }).join(' ');
+function ubicBadges(c, donde, nd){
+  const e = S.estanteria, l = (donde || estDonde())[c] || [], nv = (nd || nvDonde())[c] || [];
+  return nv.map(x => `<span class="famb nvbg" title="Abrir en la nave" onclick="event.stopPropagation();nvVer('${x.n.id}','${x.k}')">Nave #${esc(x.n.num)} · ${x.k}${x.c.q ? ' · <b>' + esc(x.c.q) + '</b>' : ''}</span>`).join(' ') + (nv.length && l.length ? ' ' : '') + l.map(id => { const q = e.cant && e.cant[id] && e.cant[id][c]; return `<span class="famb" style="border-color:#1F3864;background:#e8eefb;color:#1F3864" title="Está en el casillero ${id}">📍 ${id}${q != null ? ' · <b>' + q + '</b>' : ''}</span>`; }).join(' ');
 }
 function famBtn(c){ return `<button class="b2" style="padding:1px 6px" title="Asignar o cambiar familia y subfamilia" onclick="event.stopPropagation();estFamAbrir('${esc(c)}')">🏷</button>`; }
 function estFamAbrir(c){
@@ -4231,7 +4233,8 @@ function vProductos(){
   $('#main').innerHTML = `<div class="card"><h2>🔎 Consulta de productos</h2>
     <div class="row"><label style="flex:1">Código o palabras de la descripción<input id="q" placeholder="ej: terciado 15mm, 250125, cemento" oninput="buscar()" autofocus></label>
     <label><span><input type="checkbox" id="qAct" checked onchange="buscar()"> Solo activos</span></label>
-    <label><span><input type="checkbox" id="qEst" onchange="buscar()"> Solo estantería</span></label></div>
+    <label><span><input type="checkbox" id="qEst" onchange="buscar()"> Solo estantería</span></label>
+    <label><span><input type="checkbox" id="qNav" onchange="buscar()"> Solo naves</span></label></div>
     <div class="row" style="margin-top:8px;align-items:center"><button class="b2" onclick="pfAbrir()">⚙ Filtros<span class="pfn" id="pfN"></span></button><button class="b2" id="pfLimp" onclick="pfLimpiar()" style="border-color:var(--bd);color:var(--mu)">Limpiar</button><button class="b2" onclick="ptAbrir()" style="margin-left:auto">📐 Perfiles</button></div>
     <div id="pfPanel"></div><div class="pfbar" id="resBar"></div>
     <div id="res" style="max-height:420px;overflow:auto"></div>
@@ -4270,25 +4273,27 @@ function pfResumen(){
   if (e.conf) t.push('Confianza: ' + e.conf);
   const q = $('#q') && $('#q').value.trim(); if (q) t.push('Búsqueda: «' + q + '»');
   if ($('#qEst') && $('#qEst').checked) t.push('Solo estantería');
+  if ($('#qNav') && $('#qNav').checked) t.push('Solo naves');
   return t;
 }
 function pfImprimir(){
   if (!PF_RES.length) return toast('No hay productos para imprimir');
   if (PF_RES.length > 1500 && !confirm('Se imprimirán ' + PF_RES.length.toLocaleString('es-CL') + ' productos. ¿Continuar?')) return;
-  const E = estInit(), D = estDonde(), fl = pfResumen();
-  const fila = p => { const c = String(p[0]), f = E.prods[c], x = producto(c); return `<tr><td>${esc(c)}</td><td>${esc(x.desc)}</td><td>${f ? esc(f.f) + ' › ' + esc(f.s) : '<span class="muted">—</span>'}</td><td>${p[9] === 'S' ? 'Sala' : 'Bodega'}</td><td class="num">${fmt(x.peso, 2)}</td><td>${esc((D[c] || []).join(', '))}</td></tr>`; };
+  const E = estInit(), D = estDonde(), ND = nvDonde(), fl = pfResumen();
+  const fila = p => { const c = String(p[0]), f = E.prods[c], x = producto(c); return `<tr><td>${esc(c)}</td><td>${esc(x.desc)}</td><td>${f ? esc(f.f) + ' › ' + esc(f.s) : '<span class="muted">—</span>'}</td><td>${p[9] === 'S' ? 'Sala' : 'Bodega'}</td><td class="num">${fmt(x.peso, 2)}</td><td>${esc([...(D[c] || []), ...(ND[c] ? [nvDondeTxt(ND[c])] : [])].join(', '))}</td></tr>`; };
   imprimir('Productos', `<h1>Productos</h1><div class="muted">${fl.length ? esc(fl.join(' · ')) + ' · ' : ''}${PF_RES.length.toLocaleString('es-CL')} producto${PF_RES.length === 1 ? '' : 's'} · ${new Date().toLocaleDateString('es-CL')}</div>
     <table><thead><tr><th>Código</th><th>Descripción</th><th>Familia</th><th>Tipo</th><th class="num">Peso kg</th><th>Ubicación</th></tr></thead><tbody>${PF_RES.map(fila).join('')}</tbody></table>`);
 }
 function buscar(){
-  const q = norm($('#q').value).trim(), act = $('#qAct').checked, est = $('#qEst') && $('#qEst').checked;
-  const words = q.split(/\s+/).filter(Boolean), E = estInit(), D = estDonde(), nf = pfN(), CAP = 300;
+  const q = norm($('#q').value).trim(), act = $('#qAct').checked, est = $('#qEst') && $('#qEst').checked, nav = $('#qNav') && $('#qNav').checked;
+  const words = q.split(/\s+/).filter(Boolean), E = estInit(), D = estDonde(), ND = nvDonde(), nf = pfN() + (nav ? 1 : 0), CAP = 300;
   const pmin = PF.pmin === '' ? null : n(PF.pmin), pmax = PF.pmax === '' ? null : n(PF.pmax), ov = Object.keys(S.overrides).length > 0;
   let res = [];
   if (words.length || est || nf){
     for (const p of PRODUCTOS){
       const fa = E.prods[String(p[0])];
       if (est && !fa) continue;
+      if (nav && !ND[String(p[0])]) continue;
       if (act && !p[8] && !est) continue;
       if (PF.tipo && (p[9] === 'S' ? 'S' : 'B') !== PF.tipo) continue;
       if (PF.fam === '__SIN__'){ if (fa) continue; } else if (PF.fam){ if (!fa || fa.f !== PF.fam) continue; if (PF.sub && fa.s !== PF.sub) continue; }
@@ -4306,7 +4311,7 @@ function buscar(){
   const bar = $('#resBar'); if (bar) bar.innerHTML = total ? `<span class="muted">${total.toLocaleString('es-CL')} producto${total === 1 ? '' : 's'}${total > CAP ? ` · se muestran los primeros ${CAP}` : ''}</span><button class="b2" onclick="pfImprimir()">🖨 Imprimir${total > CAP ? ' todos' : ''}</button>` : '';
   $('#res').innerHTML = !words.length && !est && !nf ? '<p class="muted">Escribe para buscar o elige un filtro.</p>' : !res.length ? '<p class="muted">Sin resultados.</p>' :
   `<table><thead><tr><th>Código</th><th>Descripción</th><th class="num">Peso kg</th><th>Confianza</th><th></th></tr></thead><tbody>
-  ${res.map(p => { const x = producto(p[0]); return `<tr><td style="white-space:nowrap">${esc(p[0])}</td><td>${badgeOrigen(p)} ${esc(x.desc)}<div style="margin-top:2px">${famBadge(String(p[0]))} ${famBtn(String(p[0]))} ${ubicBadges(String(p[0]), D)}</div></td><td class="num"><b>${fmt(x.peso, 2)}</b></td><td><span class="tag ${x.conf}">${x.conf}</span>${est ? `<div class="muted" style="font-size:11px">${esc(E.prods[p[0]].f)} › ${esc(E.prods[p[0]].s)}${D[p[0]] ? ' · 📍 ' + D[p[0]].join(', ') : ''}</div>` : ''}</td>
+  ${res.map(p => { const x = producto(p[0]); return `<tr><td style="white-space:nowrap">${esc(p[0])}</td><td>${badgeOrigen(p)} ${esc(x.desc)}<div style="margin-top:2px">${famBadge(String(p[0]))} ${famBtn(String(p[0]))} ${ubicBadges(String(p[0]), D, ND)}</div></td><td class="num"><b>${fmt(x.peso, 2)}</b></td><td><span class="tag ${x.conf}">${x.conf}</span>${est ? `<div class="muted" style="font-size:11px">${esc(E.prods[p[0]].f)} › ${esc(E.prods[p[0]].s)}${D[p[0]] ? ' · 📍 ' + D[p[0]].join(', ') : ''}</div>` : ''}</td>
   <td style="white-space:nowrap"><button class="b2" onclick="CALC.push({c:'${esc(p[0])}',q:1});pintarCalc()">+ Agregar al cálculo</button> ${USER.rol === 'admin' ? `<button class="b2" onclick="editarProd('${esc(p[0])}')">Corregir</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
 }
 function pintarCalc(){
@@ -4911,9 +4916,16 @@ function nvBordes(ent, col){ const s = `2px solid ${col}`; return ['arriba', 'de
 function nvCelIn(n, k, imp){
   const c = n.cel[k] || {}, nm = c.d || '';
   const bd = !imp && nm ? (nvEnBD(c) ? '<i class="nvbd si" title="Está en la base"></i>' : '<i class="nvbd no" title="No está en la base"></i>') : '';
-  return `<span class="nvk">${k}</span>${c.cod ? `<span class="nvcd">${esc(c.cod)}</span>` : ''}<span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>${bd}`;
+  const rl = !imp && nm ? NV_RD[nvClave(c)] || [] : [], rp = rl.length > 1 ? `<i class="nvrep" title="Repetido: ${esc(nvDondeTxt(rl))}">×${rl.length}</i>` : '';
+  return `${rp}<span class="nvk">${k}</span>${c.cod ? `<span class="nvcd">${esc(c.cod)}</span>` : ''}<span class="nvt">${esc(nm)}${c.q ? `<small>${esc(c.q)}</small>` : ''}${c.nota ? `<em>${esc(c.nota)}</em>` : ''}</span>${bd}`;
 }
 const nvEnBD = c => !!(c && c.cod && PROD_MAP[c.cod]);
+/* dónde está cada producto en las naves: clave = código, o 'd:'+descripción si no tiene código */
+const nvClave = c => c && c.d ? (c.cod ? String(c.cod) : 'd:' + norm(c.d).replace(/\s+/g, ' ').trim()) : null;
+function nvDonde(){ const m = {}; (S.naves || []).forEach(n => Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k], key = nvClave(c); if (!key || !nvExiste(n, k) || nvTipo(n, k) === 'v') return; (m[key] = m[key] || []).push({ n, k, c }); })); Object.values(m).forEach(l => l.sort((a, b) => (parseFloat(a.n.num) || 0) - (parseFloat(b.n.num) || 0) || a.k.localeCompare(b.k, 'es', { numeric: true }))); return m; }
+const nvDondeTxt = l => { const g = []; l.forEach(x => { const u = g.find(z => z.n === x.n); u ? u.k.push(x.k) : g.push({ n: x.n, k: [x.k] }); }); return g.map(z => 'Nave #' + z.n.num + ' · ' + z.k.join(', ')).join(' · '); };
+function nvVer(id, k){ NV.id = id; NV.sel = k || null; NV.pq = ''; TAB === 'naves' ? vNaves() : irA('naves'); setTimeout(() => { const el = k && $('#nvc_' + k); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+let NV_RD = {};
 const nvExacto = d => { const k = norm(d || '').replace(/\s+/g, ' ').trim(); if (!k) return null; for (const x of PRODUCTOS) if (norm(x[1]).replace(/\s+/g, ' ').trim() === k) return x; return null; };
 /* ---- mover / intercambiar el contenido de dos espacios (misma nave u otra) ---- */
 const NV_CAMPOS = ['cod', 'd', 'q', 'nota'];
@@ -4941,7 +4953,8 @@ function nvPlano(n, imp){
     const k = nvCod(c, f), t = nvTipo(n, k), cel = n.cel[k];
     if (t === 'v' && (imp || !NV.dist)) return;
     const hit = !imp && q.length && cel && cel.d && q.every(w => norm(cel.d + ' ' + (cel.cod || '')).includes(w));
-    h += `<div class="nvc nv${t}${!imp && NV.sel === k ? ' sel' : ''}${hit ? ' hit' : ''}${nvLlena(cel) ? ' on' : ''}" id="nvc_${k}" ${imp ? '' : `onclick="nvSel('${k}')"${t !== 'v' ? ` ondragover="nvArrSobre(event,this)" ondragleave="this.classList.remove('drop')" ondrop="nvArrSoltar(event,'${k}')"` : ''}${t !== 'v' && nvLlena(cel) ? ` draggable="true" ondragstart="nvArrIni(event,'${k}')" ondragend="NV_ARR=null;document.querySelectorAll('.nvc.drop').forEach(x=>x.classList.remove('drop'))" title="Arrastra a otro espacio para moverlo o intercambiarlo"` : ''}`} style="left:${x / n.W * 100}%;top:${y / n.D * 100}%;width:${w / n.W * 100}%;height:${hh / n.D * 100}%">${t === 'v' ? `<span class="nvk">${k}</span>` : nvCelIn(n, k, imp)}</div>`;
+    const rep = !imp && cel && cel.d && (NV_RD[nvClave(cel)] || []).length > 1;
+    h += `<div class="nvc nv${t}${!imp && NV.sel === k ? ' sel' : ''}${hit ? ' hit' : ''}${rep ? ' rep' : ''}${nvLlena(cel) ? ' on' : ''}" id="nvc_${k}" ${imp ? '' : `onclick="nvSel('${k}')"${t !== 'v' ? ` ondragover="nvArrSobre(event,this)" ondragleave="this.classList.remove('drop')" ondrop="nvArrSoltar(event,'${k}')"` : ''}${t !== 'v' && nvLlena(cel) ? ` draggable="true" ondragstart="nvArrIni(event,'${k}')" ondragend="NV_ARR=null;document.querySelectorAll('.nvc.drop').forEach(x=>x.classList.remove('drop'))" title="Arrastra a otro espacio para moverlo o intercambiarlo"` : ''}`} style="left:${x / n.W * 100}%;top:${y / n.D * 100}%;width:${w / n.W * 100}%;height:${hh / n.D * 100}%">${t === 'v' ? `<span class="nvk">${k}</span>` : nvCelIn(n, k, imp)}</div>`;
   }));
   const ent = n.ent === 'nada' ? '' : `<span class="nvent nvent-${n.ent}">entrada</span>`;
   return `<div class="nvpl" style="aspect-ratio:${n.W}/${n.D};${nvBordes(n.ent, '#d32f2f')}">${h}${ent}</div>`;
@@ -4962,19 +4975,22 @@ function vNaves(){
   const n = nvAct(); if (n) NV.id = n.id; if (n && NV.sel && !n.cel[NV.sel] && !nvExiste(n, NV.sel)) NV.sel = null;
   const fq = document.activeElement && document.activeElement.id, fs = fq && document.activeElement.selectionStart;
   const L = nvOrden(), q = norm(NV.q).trim().split(/\s+/).filter(Boolean), res = [];
+  NV_RD = nvDonde(); const reps = Object.values(NV_RD).filter(l => l.length > 1).sort((a, b) => b.length - a.length || String(a[0].c.d).localeCompare(String(b[0].c.d), 'es'));
+  if (!reps.length) NV.rep = false;
   if (q.length) L.forEach(x => Object.keys(x.cel).forEach(k => { const c = x.cel[k]; if (c.d && nvExiste(x, k) && q.every(w => norm(c.d + ' ' + (c.cod || '') + ' ' + (c.nota || '')).includes(w))) res.push([x, k, c]); }));
   const pall = n ? n.filas * n.cols - Object.keys(n.cel).filter(k => nvExiste(n, k) && n.cel[k].t === 'v').length : 0, ocup = n ? Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && nvLlena(n.cel[k])).length : 0;
   $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
       <div class="nvpills">${L.map(x => `<button class="b2${n && x.id === n.id ? ' on' : ''}" onclick="nvIr('${x.id}')">${esc(nvNom(x))}</button>`).join('')}<button class="b2" onclick="nvNueva()">+ Nueva nave</button></div>
       <span style="flex:1"></span>
       <input id="nvQ" placeholder="Buscar producto en las naves" value="${esc(NV.q)}" oninput="NV.q=this.value;vNaves()" style="width:260px">
+      ${reps.length ? `<button class="b2 nvrepb${NV.rep ? ' on' : ''}" onclick="NV.rep=!NV.rep;vNaves()">${reps.length} repetido${reps.length === 1 ? '' : 's'}</button>` : ''}
       ${L.length ? `<button class="b2" onclick="nvImprimir(true)" title="Una hoja carta por nave">🖨 Imprimir todas</button>` : ''}
-    </div>${q.length ? `<div class="nvres">${res.length ? res.slice(0, 30).map(([x, k, c]) => `<button class="b2" onclick="nvIr('${x.id}','${k}')"><b>Nave #${esc(x.num)} · ${k}</b> <span class="muted">${esc(c.d)}${c.q ? ' · ' + esc(c.q) : ''}</span></button>`).join('') : '<span class="muted">Sin resultados</span>'}</div>` : ''}</div>
+    </div>${NV.rep ? `<div class="nvreps"><div class="muted" style="font-size:12px;margin-bottom:4px">Productos que están en más de un espacio</div>${reps.map(l => `<div class="nvrepi"><div><b>${esc(l[0].c.d)}</b>${l[0].c.cod ? ` <span class="muted">${esc(l[0].c.cod)}</span>` : ' <span class="muted">sin código</span>'}</div><div class="row" style="gap:6px;flex-wrap:wrap">${l.map(x => `<button class="b2" onclick="nvIr('${x.n.id}','${x.k}')">Nave #${esc(x.n.num)} · ${x.k}${x.c.q ? ` <span class="muted">${esc(x.c.q)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}</div>` : ''}${q.length ? `<div class="nvres">${res.length ? res.slice(0, 30).map(([x, k, c]) => `<button class="b2" onclick="nvIr('${x.id}','${k}')"><b>Nave #${esc(x.num)} · ${k}</b> <span class="muted">${esc(c.d)}${c.q ? ' · ' + esc(c.q) : ''}</span></button>`).join('') : '<span class="muted">Sin resultados</span>'}</div>` : ''}</div>
     ${n ? `<div class="nvg"><div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <h2 style="margin:0">${esc(nvNom(n))}</h2><span class="muted">${n.W} × ${n.D} m · ${ocup} de ${pall} ${n.tipo === 'z' ? 'zonas' : 'pallets'} con producto</span><span style="flex:1"></span>
         <button class="b2${NV.dist ? ' on' : ''}" onclick="NV.dist=!NV.dist;vNaves()">✎ Distribución</button><button class="b" onclick="nvImprimir()">🖨 Imprimir carta</button></div>
         <div class="nvhd"><span>NAVE #${esc(n.num)}</span><span>${esc((n.tit || '').toUpperCase())}</span></div>
-        <div class="nvwrap">${nvPlano(n)}</div>${(() => { const ll = Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && n.cel[k].d), no = ll.filter(k => !nvEnBD(n.cel[k])).length; return ll.length ? `<div class="nvley"><span><i class="nvbd si"></i> En la base (${ll.length - no})</span><span><i class="nvbd no"></i> No está en la base (${no})</span></div>` : ''; })()}</div>
+        <div class="nvwrap">${nvPlano(n)}</div>${(() => { const ll = Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && n.cel[k].d), no = ll.filter(k => !nvEnBD(n.cel[k])).length; const nr = ll.filter(k => (NV_RD[nvClave(n.cel[k])] || []).length > 1).length; return ll.length ? `<div class="nvley">${nr ? `<span><i class="nvrep">×2</i> Repetido (${nr})</span>` : ''}<span><i class="nvbd si"></i> En la base (${ll.length - no})</span><span><i class="nvbd no"></i> No está en la base (${no})</span></div>` : ''; })()}</div>
       <div>${nvPanelCel(n)}${NV.dist ? nvPanelDist(n) : ''}</div></div>` : `<div class="card"><p class="muted" style="margin:0">Aún no hay naves.</p></div>`}`;
   nvAjustar($('#main'), 13);
   if (fq && $('#' + fq)){ const i = $('#' + fq); i.focus(); try { i.setSelectionRange(fs, fs); } catch(e){} }
@@ -5109,7 +5125,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>${NV_CSS}
   #main .nvc.drop{box-shadow:0 0 0 3px #60a5fa;background:#eff6ff}#main .nvc[draggable=true]{cursor:grab}
   .nvpills{display:flex;gap:6px;flex-wrap:wrap}.nvres{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.nvres .b2{font-size:13px;text-align:left}
   .nvwrap{padding:4px 4px 22px}.nvhd{font-size:20px;margin:0 0 8px}
-  #main .nvc{cursor:pointer;transition:box-shadow .12s}#main .nvc:hover{box-shadow:0 0 0 2px #93c5fd}#main .nvc.sel{box-shadow:0 0 0 3px #f59e0b;z-index:2}#main .nvc.hit{background:#fef9c3}
+  #main .nvc{cursor:pointer;transition:box-shadow .12s}#main .nvc:hover{box-shadow:0 0 0 2px #93c5fd}#main .nvc.sel{box-shadow:0 0 0 3px #f59e0b;z-index:2}#main .nvc.hit{background:#fef9c3}#main .nvc.rep{box-shadow:inset 0 0 0 2px #dc2626}#main .nvc.rep.sel{box-shadow:inset 0 0 0 2px #dc2626,0 0 0 3px #f59e0b}
+  .nvrep{position:absolute;left:3px;bottom:2px;font:700 9px/1 system-ui,sans-serif;font-style:normal;color:#fff;background:#dc2626;border-radius:6px;padding:2px 4px;z-index:1}.nvley .nvrep{position:static;margin-right:3px}
+  .nvrepb{border-color:#fca5a5!important;color:#b91c1c!important}.nvrepb.on{background:#fef2f2!important}
+  .nvreps{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;max-height:320px;overflow:auto}.nvrepi{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #f1f5f9}.nvrepi:last-child{border-bottom:0}
   .nvl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu);margin-top:8px}.nvl input,.nvl select{width:100%!important;box-sizing:border-box}.nvf{gap:10px;flex-wrap:nowrap}.nvf .nvl{flex:1;min-width:0}
   .nvchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
   .nvpl2{border:1px solid var(--bd);border-radius:8px;margin-top:4px;max-height:260px;overflow:auto}.nvpl2 button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:6px 9px;font-size:13px;cursor:pointer}.nvpl2 button:hover,.nvpl2 button:focus{background:#e8eefb;outline:0}
