@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
 :root{--az:#1F3864;--az2:#2E5597;--gr:#f3f4f6;--bd:#d1d5db;--ok:#15803d;--wa:#b45309;--er:#b91c1c;--tx:#111827;--mu:#6b7280}
@@ -159,9 +159,69 @@ td{border-bottom:1px solid #eef1f5}
 .dockin .dkhide{width:40px}.dockin .dkhide .dki{width:30px;color:#94a3b8}
 .dkmin{display:flex;align-items:center;justify-content:center;width:52px;height:28px;border-radius:14px;border:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(15,23,42,.14);color:#475569;cursor:pointer}
 @media(hover:none){.dockin .dkl{max-height:14px;opacity:1;margin:4px 0 2px;font-size:10px}}
+
+/* ===== Escáner y lista ===== */
+.cmcam{border:0;background:none;color:#475569;cursor:pointer;padding:4px 6px;border-radius:8px;display:inline-flex}.cmcam:hover{background:#f1f5f9}
+#scan{position:fixed;inset:0;z-index:300;background:#000;display:none}#scan.ver{display:block}
+#scV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scmark{position:absolute;left:8%;right:8%;top:32%;height:24%;border:2px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}
+.sctop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff}
+.scx{width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px;cursor:pointer}
+.scseg{display:inline-flex;background:rgba(0,0,0,.45);border-radius:999px;padding:3px}.scseg button{border:0;background:none;color:#e2e8f0;padding:7px 14px;border-radius:999px;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}.scseg button.on{background:#fff;color:var(--az)}
+.sclst{margin-left:auto;display:flex;flex-direction:row;align-items:center;gap:6px;color:#fff;font-size:13px;background:rgba(0,0,0,.45);padding:7px 12px;border-radius:999px}
+.scbot{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#scMsg{color:#fff;font-size:14px;text-align:center;text-shadow:0 1px 3px #000;min-height:18px}
+.scfoto{width:66px;height:66px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.3);cursor:pointer}.scfoto:disabled{opacity:.4}
+.scman{display:flex;gap:6px;width:100%;max-width:520px}.scman input{flex:1;min-width:0;border-radius:10px;border:0;padding:10px 12px;font-size:16px}
+.sclbtn{background:rgba(255,255,255,.92)!important}
+#scR{position:absolute;left:0;right:0;bottom:0;max-height:74vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));display:none;box-shadow:0 -10px 30px #0006}#scR.ver{display:block}
+.scrh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:13px;color:var(--mu)}.scrh b{color:var(--tx)}
+.scit{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;flex-wrap:wrap}
+.scd{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.scd b{font-size:14px}.scd span{font-size:12px;color:var(--mu)}.scub{color:#166534!important}.scub.no{color:#94a3b8!important}
+.scac{display:flex;gap:6px;flex-wrap:wrap}.scac button{padding:7px 12px}
+.scno{padding:14px;text-align:center;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:10px}
+.nvponer{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffbeb;border-color:#fcd34d}
+@media(min-width:701px){#hcam{display:none!important}}
+/* ===== Celular (2026-12-20) ===== */
+.hbus{display:none}
+#msheet{position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.38);display:none;align-items:flex-end}#msheet.ver{display:flex}
+.msb{width:100%;max-height:82vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0003;animation:msUp .18s ease-out}
+@keyframes msUp{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.msh{width:38px;height:4px;border-radius:2px;background:#d5dbe5;margin:2px auto 10px}
+.msbus{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;border:1px solid #d5dbe5;border-radius:12px;background:var(--suave);padding:11px 14px;font:15px "Segoe UI",system-ui,sans-serif;color:var(--mu);cursor:pointer}
+.msg{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#94a3b8;margin:14px 2px 6px}
+.msgr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.msit{display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid var(--bd);background:#fff;border-radius:12px;padding:10px 4px;font:500 12px "Segoe UI",system-ui,sans-serif;color:#334155;cursor:pointer;min-width:0}
+.msit .ic{color:var(--az2)}.msit.on{background:#eaf0fa;border-color:#a9bde0;color:var(--az)}
+.msit span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mspie{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--bd);font-size:13px;color:var(--mu)}.mspie div{flex:1;min-width:0;line-height:1.35}.mspie b{color:var(--tx)}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+@media(max-width:700px){
+ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ header{height:52px;padding:0 6px 0 12px;gap:8px}
+ header h1{font-size:0;gap:0}header .logo{width:30px;height:30px}
+ #hpag{gap:7px}#hpag .hsep,#hpag small{display:none}#hpag b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#hpag .ic{flex:none}
+ header .who,header #btnOut{display:none!important}
+ .hbus{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border:0;background:none;color:#334155;border-radius:10px;cursor:pointer}
+ main{padding:12px 10px 0;overflow-x:clip}
+ .card{padding:14px 12px;border-radius:12px;margin-bottom:12px}
+ .row>label[style*="flex:1"]{flex:1 1 100%!important}
+ .tscroll th{position:static}
+ .row>label>.sx{display:flex}.row>label>.sx>input{flex:1;width:auto;min-width:0}
+ input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{font-size:16px}
+ table input:not([type=checkbox]):not([type=radio]),table select{font-size:14px}
+ #dock,#dock.dockmin{left:0;right:0;bottom:0;transform:none;max-width:none}
+ #dock .dockin{border-radius:16px 16px 0 0;border-bottom:0;padding:5px 2px calc(5px + env(safe-area-inset-bottom));overflow:hidden;box-shadow:0 -4px 20px rgba(15,23,42,.1);background:rgba(255,255,255,.97)}
+ #dock .dockin .dk{flex:1 1 0;width:auto;min-width:0;padding:0 1px}
+ #dock .dockin .dki{width:44px;height:30px;border-radius:15px}
+ #dock .dockin .dkl{max-height:14px;opacity:1;margin:3px 0 1px;font-size:10.5px;max-width:100%}
+ #dock .dockin .dsep{display:none}
+ #cmdk{padding-top:10px}#cmdR{max-height:70vh}
+}
 </style>
 <link rel="manifest" href="manifest.json">
 <script src="catalogo.js"></script>
+<script src="codigos.js"></script>
 <meta name="theme-color" content="#1F3864">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -169,7 +229,7 @@ td{border-bottom:1px solid #eef1f5}
 <body>
 <div id="block"><div><b>Sin conexión a internet</b><br><br>Esta herramienta solo funciona con internet. Revisa la conexión; se reintenta automáticamente.</div></div>
 <div class="toast" id="toast"></div>
-<div id="top"><header><h1><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span>Bodega</h1><span id="hpag"></span><span class="who" id="who"></span><span id="filestate" class="who"></span><button class="b2 noprint hide" id="btnOut" onclick="logout()">Salir</button></header>
+<div id="top"><header><h1><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span>Bodega</h1><span id="hpag"></span><span class="who" id="who"></span><span id="filestate" class="who"></span><button class="b2 noprint hide" id="btnOut" onclick="logout()">Salir</button><button class="hbus noprint" id="hcam" onclick="scAbrir()" aria-label="Escanear"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="hbus noprint" id="hbus" onclick="cmdAbrir()" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></header>
 <nav id="nav" class="hide"></nav></div>
 <main id="main"></main>
 <div id="dock" class="noprint hide"></div>
@@ -243,7 +303,166 @@ function guardar(){
   S.modificado = new Date().toISOString();
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(e){}
   if (fileHandle){ clearTimeout(saveTimer); saveTimer = setTimeout(escribirArchivo, 400); }
+  nubeProgramar();
 }
+/* ===================== NUBE (Firebase: Auth + Firestore por REST) =====================
+   Los datos viven en Firestore (proyecto bodega-higuerillas). Cada clave de S va en su documento d/k_<clave>_<n> (partes de 300.000 caracteres);
+   d/meta guarda la huella de cada clave. Al guardar se suben solo las claves que cambiaron; cada 30 s y al volver a la app se bajan las que cambió el otro equipo.
+   El localStorage queda solo como caché para abrir rápido. La remuneración ya va cifrada con su PIN dentro de S.remu. */
+const FB = { k: 'AIzaSyCDr4MqjSERcl5k-GhQohlikxNmfSxu4gM', p: 'bodega-higuerillas' };
+const NB_DOC = `projects/${FB.p}/databases/(default)/documents`, NB_URL = 'https://firestore.googleapis.com/v1/' + NB_DOC, NB_PARTE = 300000;
+const NUBE = { tok: null, exp: 0, ref: null, email: '', base: null, timer: 0, subiendo: null, otra: false, estado: '', ultimo: 0 };
+try { const c = JSON.parse(localStorage.getItem('bodega_nube') || 'null'); if (c && c.ref){ NUBE.ref = c.ref; NUBE.email = c.email || ''; } } catch(e){}
+try { NUBE.base = JSON.parse(localStorage.getItem('bodega_nube_h') || 'null'); } catch(e){}
+const nubeActiva = () => !!NUBE.ref;
+NUBE.snap = {}; // último contenido sincronizado de cada clave (para mezclar si los dos equipos cambian lo mismo)
+/* mezcla de 3 vías: lo que cambió solo un lado se respeta; listas de objetos con id se mezclan elemento por elemento; si los dos cambian lo mismo, gana este equipo */
+function nbMerge(b, m, t){
+  const J = x => JSON.stringify(x), jb = J(b), jm = J(m), jt = J(t);
+  if (jm === jb) return t; if (jt === jb || jm === jt) return m;
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x), conId = x => Array.isArray(x) && x.every(e => e && typeof e === 'object' && e.id != null);
+  if (obj(m) && obj(t)){ const B = obj(b) ? b : {}, r = {}; new Set([...Object.keys(B), ...Object.keys(m), ...Object.keys(t)]).forEach(k => { const v = nbMerge(B[k], m[k], t[k]); if (v !== undefined) r[k] = v; }); return r; }
+  if (conId(m) && conId(t)){ const mp = a => new Map((a || []).map(e => [String(e.id), e])), B = mp(conId(b) ? b : []), M = mp(m), T = mp(t), ids = [...T.keys(), ...[...M.keys()].filter(k => !T.has(k))];
+    return ids.map(k => nbMerge(B.get(k), M.get(k), T.get(k))).filter(v => v !== undefined); }
+  return m;
+}
+function nbHash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); }
+function nbEstado(t){ NUBE.estado = t; const f = $('#filestate'); if (f && USER) f.textContent = t; }
+async function nubeToken(){
+  if (NUBE.tok && Date.now() < NUBE.exp - 60000) return NUBE.tok;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB.k, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(NUBE.ref) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){ const m = (j.error && j.error.message) || ''; if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(m)){ nubeSalir(true); throw new Error('SESION'); } throw new Error('RED'); }
+  NUBE.tok = j.id_token; NUBE.ref = j.refresh_token; NUBE.exp = Date.now() + (+j.expires_in || 3600) * 1000;
+  try { localStorage.setItem('bodega_nube', JSON.stringify({ ref: NUBE.ref, email: NUBE.email })); } catch(e){}
+  return NUBE.tok;
+}
+async function nubeLogin(email, pass){
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FB.k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass, returnSecureToken: true }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){ const m = (j.error && j.error.message) || ''; throw new Error(/INVALID|EMAIL_NOT_FOUND|PASSWORD/.test(m) ? 'Correo o contraseña incorrectos' : /TOO_MANY/.test(m) ? 'Demasiados intentos, espera unos minutos' : 'No se pudo conectar (' + (m || r.status) + ')'); }
+  NUBE.tok = j.idToken; NUBE.ref = j.refreshToken; NUBE.exp = Date.now() + (+j.expiresIn || 3600) * 1000; NUBE.email = j.email || email;
+  try { localStorage.setItem('bodega_nube', JSON.stringify({ ref: NUBE.ref, email: NUBE.email })); } catch(e){}
+}
+function nubeSalir(vencida){ NUBE.ref = NUBE.tok = null; NUBE.base = null; try { localStorage.removeItem('bodega_nube'); localStorage.removeItem('bodega_nube_h'); } catch(e){} if (vencida){ USER = null; sessionStorage.removeItem('desp_user'); } }
+async function nbFetch(url, op){
+  const t = await nubeToken(); op = op || {}; op.headers = Object.assign({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, op.headers || {});
+  const r = await fetch(url, op); const j = await r.json().catch(() => ({})); return { ok: r.ok, st: r.status, j };
+}
+async function nbMeta(){
+  const r = await nbFetch(NB_URL + '/d/meta');
+  if (r.st === 404) return null; if (!r.ok) throw new Error('RED');
+  return { t: r.j.updateTime, m: JSON.parse(r.j.fields.j.stringValue) };
+}
+async function nbLeer(ids){
+  const out = {}; for (let i = 0; i < ids.length; i += 100){
+    const r = await nbFetch(NB_URL + ':batchGet', { method: 'POST', body: JSON.stringify({ documents: ids.slice(i, i + 100).map(id => NB_DOC + '/d/' + id) }) });
+    if (!r.ok) throw new Error('RED');
+    (r.j || []).forEach(x => { if (x.found) out[x.found.name.split('/').pop()] = x.found.fields.j.stringValue; });
+  } return out;
+}
+/* baja de la nube las claves que no coinciden con lo que este equipo tiene */
+async function nubeBajar(meta){
+  meta = meta || await nbMeta(); if (!meta) return null;
+  const base = (NUBE.base && NUBE.base.h) || {}, cambia = Object.entries(meta.m.k).filter(([k, [h]]) => base[k] !== h || !(k in S));
+  if (cambia.length){
+    const ids = []; cambia.forEach(([k, [, n]]) => { for (let i = 0; i < n; i++) ids.push('k_' + k + '_' + i); });
+    const t = await nbLeer(ids);
+    cambia.forEach(([k, [h, n]]) => { let s = ''; for (let i = 0; i < n; i++){ const p = t['k_' + k + '_' + i]; if (p == null) throw new Error('INCOMPLETO'); s += p; } S[k] = JSON.parse(s); base[k] = h; NUBE.snap[k] = s; });
+    Object.keys(S).forEach(k => { if (!(k in meta.m.k)) delete S[k]; });
+    normalizar(S);
+  }
+  NUBE.base = { t: meta.t, h: base, n: Object.fromEntries(Object.entries(meta.m.k).map(([a, [, n]]) => [a, n])) }; nbBaseGuardar();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(e){}
+  return cambia.length;
+}
+function nbBaseGuardar(){ try { localStorage.setItem('bodega_nube_h', JSON.stringify(NUBE.base)); } catch(e){} }
+/* sube lo que cambió; si otro equipo guardó entremedio, primero baja lo suyo y reintenta */
+async function nubeSubir(){
+  if (!nubeActiva() || !S) return;
+  if (NUBE.subiendo){ NUBE.otra = true; return NUBE.subiendo; }
+  NUBE.subiendo = (async () => {
+    for (let intento = 0; intento < 4; intento++){
+      const base = Object.assign({}, (NUBE.base && NUBE.base.h) || {}), k = {}, writes = [], prev = (NUBE.base && NUBE.base.n) || {}, strs = {};
+      for (const key of Object.keys(S)){
+        const s = JSON.stringify(S[key]); if (s === undefined) continue; const h = nbHash(s), n = Math.max(1, Math.ceil(s.length / NB_PARTE)); k[key] = [h, n]; strs[key] = s;
+        if (base[key] === h) continue;
+        for (let i = 0; i < n; i++) writes.push({ update: { name: NB_DOC + '/d/k_' + key + '_' + i, fields: { j: { stringValue: s.slice(i * NB_PARTE, (i + 1) * NB_PARTE) } } } });
+        for (let i = n; i < (prev[key] || 0); i++) writes.push({ delete: NB_DOC + '/d/k_' + key + '_' + i });
+      }
+      Object.keys(base).forEach(key => { if (!(key in k)) for (let i = 0; i < (prev[key] || 1); i++) writes.push({ delete: NB_DOC + '/d/k_' + key + '_' + i }); });
+      if (!writes.length && NUBE.base && NUBE.base.t){ nbEstado('☁ Guardado en la nube'); return; }
+      const meta = { update: { name: NB_DOC + '/d/meta', fields: { j: { stringValue: JSON.stringify({ k, t: new Date().toISOString(), por: (USER && USER.nombre) || '' }) } } }, currentDocument: NUBE.base && NUBE.base.t ? { updateTime: NUBE.base.t } : { exists: false } };
+      nbEstado('☁ Guardando…');
+      const r = await nbFetch(NB_URL + ':commit', { method: 'POST', body: JSON.stringify({ writes: [...writes, meta] }) });
+      if (r.ok){ const wr = r.j.writeResults || []; NUBE.base = { t: wr[wr.length - 1].updateTime, h: Object.fromEntries(Object.entries(k).map(([a, [h]]) => [a, h])), n: Object.fromEntries(Object.entries(k).map(([a, [, n]]) => [a, n])) }; nbBaseGuardar(); Object.assign(NUBE.snap, strs); nbEstado('☁ Guardado en la nube'); NUBE.ultimo = Date.now(); return; }
+      if (r.st === 400 || r.st === 409 || r.st === 412){ // otro equipo guardó: trae sus cambios (sin pisar los de aquí) y reintenta
+        const m = await nbMeta(); if (!m){ NUBE.base = null; continue; }
+        const mios = Object.keys(k).filter(key => base[key] !== k[key][0]), guard = {}; mios.forEach(key => guard[key] = S[key]);
+        const ant = {}; mios.forEach(key => { if (NUBE.snap[key] != null) ant[key] = JSON.parse(NUBE.snap[key]); });
+        await nubeBajar(m); mios.forEach(key => { const rem = m.m.k[key]; S[key] = rem && rem[0] !== base[key] && key in ant ? nbMerge(ant[key], guard[key], S[key]) : guard[key]; }); continue;
+      }
+      throw new Error('RED ' + r.st);
+    }
+  })().catch(e => { console.error('nube', e); nbEstado(String(e.message) === 'SESION' ? '⚠ Sesión de la nube vencida' : '⚠ Sin conexión a la nube, reintentando'); clearTimeout(NUBE.timer); NUBE.timer = setTimeout(nubeSubir, 15000); })
+    .finally(() => { NUBE.subiendo = null; if (NUBE.otra){ NUBE.otra = false; nubeProgramar(); } });
+  return NUBE.subiendo;
+}
+function nubeProgramar(){ if (!nubeActiva()) return; nbEstado('☁ Cambios por guardar…'); clearTimeout(NUBE.timer); NUBE.timer = setTimeout(nubeSubir, 1500); }
+async function nubeFlush(){ clearTimeout(NUBE.timer); if (nubeActiva()) await nubeSubir(); }
+/* revisa si el otro equipo cambió algo (1 lectura); no interrumpe si se está escribiendo */
+async function nubeRevisar(){
+  if (!nubeActiva() || !S || NUBE.subiendo || document.hidden) return;
+  if (Date.now() - NUBE.ultimo < 4000) return;
+  const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('#main')) return;
+  if ($('#cmdk.ver') || $('#msheet.ver') || document.querySelector('.modal,.mod,[role=dialog]')) return;
+  try { const m = await nbMeta(); if (!m || (NUBE.base && m.t === NUBE.base.t)) return; const n = await nubeBajar(m); if (n && USER){ const y = scrollY; render(); scrollTo(0, y); toast('Actualizado con los cambios del otro equipo'); } nbEstado('☁ Guardado en la nube'); }
+  catch(e){ nbEstado('⚠ Sin conexión a la nube'); }
+}
+setInterval(nubeRevisar, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nubeRevisar(); else if (nubeActiva()) nubeFlush(); });
+/* primer arranque con la nube: si está vacía, ofrece subir los datos de este equipo; si tiene datos, se usan esos */
+async function nubeArrancar(){
+  if (S && NUBE.base && NUBE.base.h) Object.keys(S).forEach(k => { const s = JSON.stringify(S[k]); if (s !== undefined && nbHash(s) === NUBE.base.h[k]) NUBE.snap[k] = s; });
+  const m = await nbMeta();
+  if (!m) return 'vacia';
+  if (!NUBE.base){ try { const t = localStorage.getItem(STORE_KEY); if (t && !localStorage.getItem(STORE_KEY + '_antes_nube')) localStorage.setItem(STORE_KEY + '_antes_nube', t); } catch(e){} }
+  if (!S) S = normalizar(nuevoEstado());
+  await nubeBajar(m); return 'ok';
+}
+function pantallaNube(msg, mail){
+  $('#nav').classList.add('hide'); $('#btnOut').classList.add('hide'); $('#who').textContent = ''; $('#filestate').textContent = '';
+  $('#main').innerHTML = `<div class="card center" style="max-width:420px;margin:30px auto"><h2>Conectar con la nube</h2>
+    <p class="muted">Los datos de la bodega se guardan en la nube y se ven iguales en el computador y en el celular.</p>
+    <div class="row"><label style="flex:1">Correo<input id="nbE" type="email" autocomplete="username" value="${esc(mail || NUBE.email || '')}"></label></div>
+    <div class="row" style="margin-top:8px"><label style="flex:1">Contraseña<input id="nbP" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')nubeEntrar()"></label></div>
+    <p id="nbMsg" style="color:var(--er);min-height:18px">${esc(msg || '')}</p>
+    <p><button class="b" id="nbBtn" onclick="nubeEntrar()">Conectar</button></p></div>`;
+  setTimeout(() => { const e = $(mail || NUBE.email ? '#nbP' : '#nbE'); if (e) e.focus(); }, 30);
+}
+async function nubeEntrar(){
+  const e = $('#nbE').value.trim(), p = $('#nbP').value, b = $('#nbBtn'); if (!e || !p) return;
+  b.disabled = true; b.textContent = 'Conectando…';
+  try { await nubeLogin(e, p); await nubeIniciarUI(); }
+  catch(err){ pantallaNube(err.message, e); }
+}
+async function nubeIniciarUI(){
+  let r; try { r = await nubeArrancar(); } catch(e){ if (String(e.message) === 'SESION') return pantallaNube('La sesión venció, vuelve a conectar.'); $('#main').innerHTML = `<div class="card center"><h2>Sin conexión a la nube</h2><p>No se pudo leer la nube. Revisa internet.</p><p><button class="b" onclick="location.reload()">Reintentar</button></p></div>`; return; }
+  if (r === 'vacia'){
+    const ok = S && S.users && S.users.length;
+    if (!ok){ $('#main').innerHTML = `<div class="card center"><h2>La nube está vacía</h2><p>Conecta primero desde el computador que tiene los datos de la bodega para subirlos.</p><p><button class="b2" onclick="nubeSalir();location.reload()">Usar otra cuenta</button></p></div>`; return; }
+    const est = S.estanteria && S.estanteria.celdas ? Object.values(S.estanteria.celdas).filter(x => x && x.length).length : 0;
+    $('#main').innerHTML = `<div class="card center" style="max-width:520px;margin:30px auto"><h2>Subir los datos de este equipo</h2>
+      <p>La nube todavía no tiene datos. Este equipo tiene: <b>${S.users.length}</b> usuarios · <b>${(S.personal || []).length}</b> trabajadores · <b>${est}</b> casilleros con productos · <b>${(S.naves || []).length}</b> naves · <b>${(S.despachos || []).length}</b> despachos. Última modificación: <b>${fechaTxt(S.modificado)}</b>.</p>
+      <p class="muted">Hazlo desde el computador que tiene los datos al día. Desde ahí en adelante todos los equipos usan los de la nube.</p>
+      <p><button class="b" id="nbSub" onclick="nubeSubirPrimera()">Subir estos datos a la nube</button></p></div>`;
+    return;
+  }
+  const id = sessionStorage.getItem('desp_user'); USER = id ? (S.users.find(u => u.id === id && u.activo) || null) : null;
+  nbEstado('☁ Guardado en la nube'); render();
+}
+async function nubeSubirPrimera(){ const b = $('#nbSub'); b.disabled = true; b.textContent = 'Subiendo…'; NUBE.base = null; await nubeSubir(); if (NUBE.base && NUBE.base.t){ toast('Datos subidos a la nube'); USER = null; render(); } else { b.disabled = false; b.textContent = 'Reintentar'; toast('No se pudo subir, revisa internet'); } }
+
 async function escribirArchivo(){
   try { const w = await fileHandle.createWritable(); await w.write(JSON.stringify(S, null, 1)); await w.close(); $('#filestate').textContent = '💾 Guardado en ' + fileHandle.name; }
   catch(e){ $('#filestate').textContent = '⚠ No se pudo guardar en el archivo'; }
@@ -297,6 +516,7 @@ function codMigrar(x, A){
   const keys = (o, f) => { if (!o) return o; const r = {}; Object.entries(o).forEach(([k, v]) => { const nk = f ? f(k) : mc(k); r[nk] = r[nk] && typeof v === 'object' ? Object.assign({}, v, r[nk]) : v; }); return r; };
   const e = x.estanteria; if (e){ lst(e.celdas); e.prods = keys(e.prods); if (e.cant) Object.keys(e.cant).forEach(id => { e.cant[id] = keys(e.cant[id]); }); }
   (x.estProps || []).forEach(q => { lst(q.celdas); q.prods = keys(q.prods); if (q.cant) Object.keys(q.cant).forEach(id => { q.cant[id] = keys(q.cant[id]); }); });
+  (x.naves || []).forEach(n => Object.values(n.cel || {}).forEach(c => { if (c && c.cod && m[c.cod]) c.cod = m[c.cod]; }));
   if (x.overrides){ const mn = {}; Object.entries(m).forEach(([o, nw]) => mn[norm(o)] = norm(nw)); x.overrides = keys(x.overrides, k => mn[k] || k); }
   pend.forEach(([o, nw]) => x.codHechos[o] = nw); return pend.length;
 }
@@ -381,7 +601,13 @@ function prodAlias(d){
     a += ` ${pul}" ${pegado} ${pul.replace(' ', '-')} ${pul}X${v.e} ${pegado}X${v.e} ${(+v.D).toFixed(1)}MM`; }
   return ' ' + a;
 }
-const hayP = p => p[10] || (p[10] = norm(p[0] + ' ' + p[1] + prodAlias(p[1])));
+/* código de proveedor/fabricante (CodigoMTS del CSV): lo del último CSV aplicado (S.cat.alt) manda sobre codigos.js */
+const altDe = c => { c = String(c); const a = typeof S !== 'undefined' && S && S.cat && S.cat.alt; if (a && c in a) return a[c] || ''; return (typeof CODIGOS_ALT !== 'undefined' && CODIGOS_ALT[c]) || ''; };
+let ALT_MAP = null;
+function altMapa(){ if (ALT_MAP) return ALT_MAP; const m = ALT_MAP = new Map(), put = (k, c) => { if (!k) return; if (!m.has(k)) m.set(k, []); if (!m.get(k).includes(c)) m.get(k).push(c); };
+  const src = Object.assign({}, typeof CODIGOS_ALT !== 'undefined' ? CODIGOS_ALT : {}, (typeof S !== 'undefined' && S && S.cat && S.cat.alt) || {});
+  Object.entries(src).forEach(([c, a]) => { if (!a) return; const n = norm(a).trim(); put(n, c); put(n.replace(/[\s\-./]/g, ''), c); }); return m; }
+const hayP = p => p[10] || (p[10] = norm(p[0] + ' ' + p[1] + prodAlias(p[1]) + ' ' + altDe(p[0])));
 const NB_BOD = PRODUCTOS.filter(p => p[9] !== 'S').length, NB_SALA = PRODUCTOS.length - NB_BOD;
 const badgeOrigen = p => p[9] === 'S' ? '<span class="tag OSALA">SALA</span>' : '<span class="tag OBOD">BODEGA</span>';
 const PMAP = new Map(PRODUCTOS.map(p => [norm(p[0]), p]));
@@ -436,9 +662,9 @@ function hashPass(salt, pass){ return sha256(salt + '|' + pass); }
 function pantallaInicio(){
   $('#nav').classList.add('hide'); $('#btnOut').classList.add('hide'); $('#who').textContent = '';
   $('#filestate').textContent = fileHandle ? '💾 ' + fileHandle.name : '';
-  const conectado = !fsOK || fileHandle;            // en Chrome se exige el archivo del pendrive
+  const conectado = !fsOK || fileHandle || nubeActiva();            // en Chrome se exige el archivo del pendrive
   const hayDatos = conectado && S && S.users && S.users.length;
-  if (fsOK && !fileHandle && pendingHandle){
+  if (fsOK && !fileHandle && pendingHandle && !nubeActiva()){
     $('#main').innerHTML = `<div class="card center"><h2>Conectar datos del pendrive</h2>
       <p>Este computador recuerda el archivo <b>${esc(pendingHandle.name)}</b>. Presiona el botón y acepta el permiso de Chrome.</p>
       <p><button class="b" style="font-size:16px;padding:10px 18px" onclick="reconectar()">🔌 Conectar ${esc(pendingHandle.name)}</button></p>
@@ -458,8 +684,8 @@ function pantallaInicio(){
   $('#main').innerHTML = `<div class="card center"><h2>Ingresar</h2>
     <div class="row"><label style="flex:1">Usuario<input id="lU" autofocus></label></div>
     <div class="row" style="margin-top:8px"><label style="flex:1">Contraseña<input id="lP" type="password" onkeydown="if(event.key==='Enter')login()"></label></div>
-    <p><button class="b" onclick="login()">Ingresar</button> <button class="b2" onclick="abrirArchivo()">📂 Usar otro archivo de datos</button></p>
-    <p class="muted">${fileHandle ? `Datos: <b>${esc(fileHandle.name)}</b> · ` : ''}${S.despachos.length} despachos · última modificación ${fechaTxt(S.modificado)}</p></div>`;
+    <p><button class="b" onclick="login()">Ingresar</button>${nubeActiva() ? '' : ' <button class="b2" onclick="abrirArchivo()">📂 Usar otro archivo de datos</button>'}</p>
+    <p class="muted">${nubeActiva() ? `☁ Nube: <b>${esc(NUBE.email)}</b> · <a href="#" onclick="event.preventDefault();if(confirm('¿Desconectar este equipo de la nube? Para volver a entrar se pide el correo y la contraseña de la nube.')){nubeSalir();location.reload()}">desconectar este equipo</a> · ` : fileHandle ? `Datos: <b>${esc(fileHandle.name)}</b> · ` : ''}${S.despachos.length} despachos · última modificación ${fechaTxt(S.modificado)}</p></div>`;
 }
 function crearAdmin(){
   if (fsOK && !confirm('¿Seguro que no existe ya un archivo datos_despachos.json en el pendrive? Si existe, usa "Abrir datos del pendrive".')) return;
@@ -504,14 +730,14 @@ const SVGP = {
   borrar: '<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L13 5l6 6-8.3 8.3a1 1 0 0 1-.7.3z"/><path d="M22 21H7M5 11l6 6"/>',
   carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-  chev: '<path d="m6 9 6 6 6-6"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
+  chev: '<path d="m6 9 6 6 6-6"/>', lista: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>', camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', codbar: '<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>', buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', mas: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', salir: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
 };
 const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
-const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', naves: '🏗', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', documentos: '📝', admin: '⚙', remu: '💰' };
+const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', naves: '🏗', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', documentos: '📝', admin: '⚙', remu: '💰', lista: '📋' };
 const GRUPOS = [
   { k: 'inicio', l: '🏠 Inicio', tabs: [['inicio', 'Inicio']] },
   { k: 'despacho', l: '🚚 Despacho', tabs: [['ruta', 'Armar reparto'], ['guardados', 'Repartos'], ['flota', 'Camiones'], ['mapa', 'Mapa'], ['sectores', 'Sectores']] },
-  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['naves', 'Naves del patio'], ['productos', 'Productos'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
+  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['naves', 'Naves del patio'], ['productos', 'Productos'], ['lista', 'Lista'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
   { k: 'personal', l: '👥 Personal', tabs: [['personal', 'Trabajadores'], ['turnos', 'Turnos'], ['documentos', 'Documentos']] },
   { k: 'admin', l: '⚙ Admin', admin: true, tabs: [['admin', 'Administración']] }
 ];
@@ -522,6 +748,7 @@ const grupoDe = t => (GRUPOS.find(g => g.tabs.some(x => x[0] === t)) || GRUPOS[0
    Las acciones de cada página se quedan en la página; la barra es solo para moverse y buscar. */
 function dockRender(){
   const d = $('#dock'); if (!d) return; if (!USER){ d.classList.add('hide'); return; } d.classList.remove('hide');
+  if (esMovil()){ dockMovil(d); return; }
   let oculto = false; try { oculto = localStorage.getItem('bodega_dock') === '0'; } catch(e){}
   if (oculto){ d.className = 'noprint dockmin'; d.innerHTML = `<button class="dkmin" onclick="dockVer(true)" title="Mostrar menú">${IC('chevup', 18)}</button>`; return; }
   d.className = 'noprint';
@@ -532,7 +759,7 @@ function dockRender(){
 let CMD = { q: '', r: [], i: 0 };
 function cmdAbrir(q){
   if (!USER) return; let m = $('#cmdk');
-  if (!m){ m = document.createElement('div'); m.id = 'cmdk'; m.className = 'noprint'; m.innerHTML = `<div class="cmbox"><div class="cmin"><span>🔍</span><input id="cmdQ" autocomplete="off" placeholder="Buscar producto, casillero, trabajador, sector o página…"><kbd>Esc</kbd></div><div id="cmdR"></div></div>`; document.body.appendChild(m);
+  if (!m){ m = document.createElement('div'); m.id = 'cmdk'; m.className = 'noprint'; m.innerHTML = `<div class="cmbox"><div class="cmin"><span>🔍</span><input id="cmdQ" autocomplete="off" placeholder="Buscar producto, casillero, trabajador, sector o página…"><button class="cmcam" onclick="scAbrir()" title="Escanear con la cámara" aria-label="Escanear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><kbd>Esc</kbd></div><div id="cmdR"></div></div>`; document.body.appendChild(m);
     m.addEventListener('mousedown', e => { if (e.target === m) cmdCerrar(); });
     const inp = m.querySelector('#cmdQ'); inp.addEventListener('input', () => cmdBuscar(inp.value)); inp.addEventListener('keydown', cmdTecla); }
   m.classList.add('ver'); const inp = $('#cmdQ'); inp.value = q || CMD.q || ''; cmdBuscar(inp.value); setTimeout(() => { inp.focus(); inp.select(); }, 20);
@@ -591,6 +818,37 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); cmdAbrir(); }
   else if (e.key === '/' && !ed && !document.querySelector('.modal, #estConf')){ e.preventDefault(); cmdAbrir(''); }
 });
+/* ---- Celular: barra inferior fija con las páginas de la sección actual + "Más" (todas las páginas, buscar, salir) ---- */
+const MQ_MOV = window.matchMedia('(max-width:700px)'), esMovil = () => MQ_MOV.matches;
+const dkNom = l => l.replace('Armar reparto', 'Reparto').replace('Administración', 'Admin').replace('Remuneración', 'Remun.').replace('Trabajadores', 'Personal').replace('Naves del patio', 'Naves');
+function dockMovil(d){
+  d.className = 'noprint';
+  const adm = USER.rol === 'admin', g = TAB === 'remu' ? GRUPOS.find(x => x.k === 'admin') : grupoDe(TAB);
+  const bt = (on, js, ic, l) => `<button class="dk${on ? ' on' : ''}" onclick="${js}" aria-label="${esc(l)}"><span class="dki">${IC(ic, 21)}</span><span class="dkl">${esc(l)}</span></button>`;
+  let it = bt(TAB === 'inicio', "irA('inicio')", 'inicio', 'Inicio');
+  if (g.k === 'inicio') it += GRUPOS.filter(x => x.k !== 'inicio' && (!x.admin || adm)).slice(0, 3).map(x => bt(false, `irGrupo('${x.k}')`, x.tabs[0][0], x.l.replace(/^\S+\s/, ''))).join('');
+  else { let ts = [...g.tabs, ...(g.k === 'admin' && adm ? [['remu', 'Remuneración']] : [])]; if (ts.length > 4){ const cur = ts.find(x => x[0] === TAB); ts = ts.slice(0, 4); if (cur && !ts.includes(cur)) ts[3] = cur; }
+    it += ts.map(([k, l]) => bt(k === TAB, `irA('${k}')`, k, dkNom(l))).join(''); }
+  d.innerHTML = `<div class="dockin">${it}${bt(false, 'masAbrir()', 'mas', 'Más')}</div>`;
+}
+function masAbrir(){
+  let m = $('#msheet'); if (!m){ m = document.createElement('div'); m.id = 'msheet'; m.className = 'noprint'; m.addEventListener('click', e => { if (e.target === m) masCerrar(); }); document.body.appendChild(m); }
+  const adm = USER.rol === 'admin';
+  const grp = GRUPOS.filter(x => !x.admin || adm).map(x => {
+    const ts = [...x.tabs, ...(x.k === 'admin' && adm ? [['remu', 'Remuneración']] : [])];
+    return `<div class="msg">${esc(x.l.replace(/^\S+\s/, ''))}</div><div class="msgr">${ts.map(([k, l]) => `<button class="msit${k === TAB ? ' on' : ''}" onclick="masCerrar();irA('${k}')">${IC(k, 22)}<span>${esc(dkNom(l))}</span></button>`).join('')}</div>`; }).join('');
+  m.innerHTML = `<div class="msb"><div class="msh"></div><div style="display:flex;gap:6px"><button class="msbus" onclick="masCerrar();cmdAbrir()">${IC('buscar', 18)}Buscar…</button><button class="msbus" style="width:auto;flex:none;color:var(--az);font-weight:600" onclick="masCerrar();scAbrir()">${IC('camara', 18)}Escanear</button></div>${grp}
+    <div class="mspie"><div><b>${esc(USER.nombre)}</b>${adm ? ' · admin' : ''}<br>${$('#filestate').innerHTML || ''}</div><button class="b2" onclick="masCerrar();logout()" style="display:inline-flex;align-items:center;gap:6px">${IC('salir', 16)}Salir</button></div></div>`;
+  m.classList.add('ver');
+}
+function masCerrar(){ const m = $('#msheet'); if (m) m.classList.remove('ver'); }
+(MQ_MOV.addEventListener ? MQ_MOV.addEventListener('change', () => { if (USER) dockRender(); tablasMovil(); }) : MQ_MOV.addListener(() => { if (USER) dockRender(); }));
+/* tablas anchas: en celular cada tabla queda en su propio contenedor con desplazamiento horizontal, así la página no se ensancha */
+function tablasMovil(){
+  if (!esMovil()) return; const mn = $('#main'); if (!mn) return;
+  mn.querySelectorAll('table').forEach(t => { const p = t.parentElement; if (!p || p.classList.contains('tscroll') || t.closest('.tscroll')) return; const w = document.createElement('div'); w.className = 'tscroll'; p.insertBefore(w, t); w.appendChild(t); });
+}
+let _tmT = 0; new MutationObserver(() => { if (!esMovil()) return; clearTimeout(_tmT); _tmT = setTimeout(tablasMovil, 30); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
 function dockVer(v){ try { localStorage.setItem('bodega_dock', v ? '1' : '0'); } catch(e){} dockRender(); }
 function limpiables(){
   document.querySelectorAll('input:not([type]), input[type=text], input[type=search]').forEach(el => {
@@ -624,7 +882,7 @@ function render(){
   if (!USER){ pantallaInicio(); return; }
   $('#who').textContent = USER.nombre + (USER.rol === 'admin' ? ' (admin)' : '');
   $('#btnOut').classList.remove('hide');
-  $('#filestate').innerHTML = fileHandle ? '💾 ' + esc(fileHandle.name) : (fsOK ? '⚠ Sin archivo en pendrive' : '💻 Guardado en este computador');
+  $('#filestate').innerHTML = nubeActiva() ? esc(NUBE.estado || '☁ Nube') : fileHandle ? '💾 ' + esc(fileHandle.name) : (fsOK ? '⚠ Sin archivo en pendrive' : '💻 Guardado en este computador');
   $('#nav').classList.remove('hide');
   if (!TABS.some(x => x[0] === TAB) && !(TAB === 'remu' && USER.rol === 'admin')) TAB = 'inicio';
   if (TAB === 'admin' && USER.rol !== 'admin') TAB = 'inicio';
@@ -634,9 +892,9 @@ function render(){
   const nomTab = TAB === 'remu' ? 'Remuneración' : (TABS.find(x => x[0] === TAB) || [, ''])[1];
   const hp = $('#hpag'); if (hp) hp.innerHTML = `<span class="hsep"></span>${IC(TAB, 18)}<b>${esc(nomTab)}</b>${g.k !== 'inicio' ? `<small>${esc(g.l.replace(/^\S+\s/, ''))}</small>` : ''}`;
   $('#nav').innerHTML = `<div class="ptit"><span class="pico">${ICO[TAB] || ''}</span><span class="pnom">${esc(nomTab)}</span>${g.k !== 'inicio' ? `<span class="pcat">${esc(g.l.replace(/^\S+\s/, ''))}</span>` : ''}</div>`;
-  dockRender();
+  dockRender(); masCerrar();
   usarArea(['personal', 'turnos'].includes(TAB) ? (localStorage.getItem(AREA_KEY) || '') : '');
-  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, documentos: vDocumentos, estanteria: vEstanteria, naves: vNaves, etiquetado: vEtiquetado, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
+  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, documentos: vDocumentos, estanteria: vEstanteria, naves: vNaves, etiquetado: vEtiquetado, lista: vLista, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
   catch(err){ console.error(err); mostrarFallo(err, true); }
 }
 
@@ -4101,13 +4359,13 @@ function catEstimar(desc){
   return { peso: +e.peso.toFixed(3), largo: l, ancho: +side.toFixed(3), alto: +side.toFixed(3), vol: +e.vol.toFixed(4), conf: e.conf === 'REVISAR' ? 'ESTIMADO' : e.conf, ref: '' };
 }
 async function catAnalizar(rows, prog){
-  const h = rows[0].map(x => catLimpia(x).toUpperCase()), ic = h.indexOf('CODIGOFH'), id = h.indexOf('DESCRIPCION'), ia = h.indexOf('AREAGEN'), idc = h.indexOf('DESCONTINUADO');
+  const h = rows[0].map(x => catLimpia(x).toUpperCase()), ic = h.indexOf('CODIGOFH'), id = h.indexOf('DESCRIPCION'), ia = h.indexOf('AREAGEN'), idc = h.indexOf('DESCONTINUADO'), imt = h.indexOf('CODIGOMTS');
   if (ic < 0 || id < 0) return null;
-  const data = rows.slice(1).map(r => ({ c: catLimpia(r[ic]), d: catLimpia(r[id]), a: ia < 0 ? null : ({ '1': 'S', '2': 'B' })[catLimpia(r[ia])] || null, dis: idc >= 0 && /^SI$/i.test(catLimpia(r[idc])) })).filter(x => x.c && x.d);
+  const data = rows.slice(1).map(r => ({ c: catLimpia(r[ic]), d: catLimpia(r[id]), a: ia < 0 ? null : ({ '1': 'S', '2': 'B' })[catLimpia(r[ia])] || null, dis: idc >= 0 && /^SI$/i.test(catLimpia(r[idc])), m: imt < 0 ? '' : catLimpia(r[imt]).replace(/\s+/g, ' ') })).filter(x => x.c && x.d);
   const csvK = new Set(data.map(x => norm(x.c))), idx = new Map(), idxM = new Map(), areas = new Set(data.map(x => x.a || 'B'));
   const mk = d => { const r = ptDetectar(d); return r && r.t !== 'plan' ? r.t + JSON.stringify(r.v) + (r.Lsup ? 6 : r.L) : null; };
   for (const p of PRODUCTOS){ if (!areas.has(p[9] || 'B')) continue; const k = catDK(p[1]); if (!idx.has(k)) idx.set(k, []); idx.get(k).push(p); const m = mk(p[1]); if (m){ if (!idxM.has(m)) idxM.set(m, []); idxM.get(m).push(p); } }
-  const out = { nuevos: [], codigo: [], desc: [], area: [], sobran: [], disc: [], iguales: 0, total: data.length, sinArea: !data.some(x => x.a) }, usados = new Set();
+  const out = { alt: (() => { if (imt < 0) return null; const o = {}, B = typeof CODIGOS_ALT !== 'undefined' ? CODIGOS_ALT : {}; data.forEach(x => { const v = x.m && x.m !== x.c ? x.m : ''; if ((B[x.c] || '') !== v) o[x.c] = v; }); return o; })(), nuevos: [], codigo: [], desc: [], area: [], sobran: [], disc: [], iguales: 0, total: data.length, sinArea: !data.some(x => x.a) }, usados = new Set();
   const vistos = new Set();
   let ii = 0;
   for (const x of data){
@@ -4175,10 +4433,11 @@ async function catAplicar(){
   codMigrar(S, ali);
   c.desc.forEach(x => { S.cat.mods[norm(x.c)] = Object.assign(S.cat.mods[norm(x.c)] || {}, { d: x.nue }); });
   c.area.forEach(x => { S.cat.mods[norm(x.c)] = Object.assign(S.cat.mods[norm(x.c)] || {}, { a: x.nue }); });
+  if (c.alt) S.cat.alt = Object.assign(S.cat.alt || {}, c.alt); // códigos de proveedor que cambiaron respecto de codigos.js
   const vuelven = new Set(c.nuevos.map(q => norm(q.c)));
   S.cat.bajas = [...new Set(S.cat.bajas.filter(z => !vuelven.has(norm(z))).concat(nb.map(q => q.c)))];
   S.cat.log.push({ f: new Date().toLocaleString('es-CL'), archivo: c.archivo, nuevos: c.nuevos.length, codigo: c.codigo.length, desc: c.desc.length, bajas: nb.length });
-  guardar(); catBusy('Listo, recargando…'); setTimeout(() => location.reload(), 700);
+  guardar(); catBusy('Listo, guardando y recargando…'); nubeFlush().finally(() => setTimeout(() => location.reload(), 300));
 }
 function catPend(){ return S.cat.nuevos.filter(q => !S.overrides[norm(q.c)] && !BASE_K.has(norm(q.c).trim())); }
 function catCopiar(){
@@ -4685,7 +4944,7 @@ function nvAjustar(root, max){
   });
 }
 function vNaves(){
-  S.naves = S.naves || []; S.naves.forEach(nvNorm);
+  S.naves = S.naves || []; S.naves.forEach(nvNorm); if (nvSyncBD()) guardar();
   const n = nvAct(); if (n) NV.id = n.id; if (n && NV.sel && !n.cel[NV.sel] && !nvExiste(n, NV.sel)) NV.sel = null;
   const fq = document.activeElement && document.activeElement.id, fs = fq && document.activeElement.selectionStart;
   const L = nvOrden(), q = norm(NV.q).trim().split(/\s+/).filter(Boolean), res = [];
@@ -4745,6 +5004,8 @@ function nvRepinta(){ const n = nvAct(), k = NV.sel, el = k && $('#nvc_' + k); i
 function nvPintaPanel(){ const n = nvAct(), c = n.cel[NV.sel] || {}, l = $('#nvPL'), a = $('#nvAc'); if (l) l.innerHTML = nvProdLista(c); if (a) a.innerHTML = nvActualHTML(c); }
 function nvLimpia(){ const n = nvAct(), k = NV.sel; if (n && k && n.cel[k] && !nvLlena(n.cel[k]) && !n.cel[k].t && !n.cel[k].cod) delete n.cel[k]; }
 function nvProd(v){ NV.pq = v; const l = $('#nvPL'); if (l) l.innerHTML = nvProdLista(nvAct().cel[NV.sel] || {}); } // solo busca: no cambia la casilla
+/* la descripción de un espacio con código sale siempre de la base (si la ferre la cambia, se ve el cambio) */
+function nvSyncBD(){ let n = 0; (S.naves || []).forEach(x => Object.values(x.cel || {}).forEach(c => { const p = c && c.cod && PROD_MAP[c.cod]; if (p && c.d !== p[1]){ c.d = p[1]; n++; } })); return n; }
 function nvTextoLibre(){ const c = nvCel(), v = String(NV.pq || '').trim(); if (!c || !v) return; c.d = v; c.cod = ''; NV.pq = ''; guardar(); vNaves(); const q = $('#nvCQ'); if (q) q.focus(); }
 function nvProdElegir(cod){ const c = nvCel(), p = PROD_MAP[cod]; if (!c || !p) return; c.cod = cod; c.d = p[1]; NV.pq = ''; guardar(); vNaves(); const q = $('#nvCQ'); if (q) q.focus(); }
 function nvProdTecla(e){
@@ -4757,7 +5018,11 @@ document.addEventListener('keydown', e => { const b = e.target.closest && e.targ
 function nvCampo(f, v){ const c = nvCel(); if (!c) return; c[f] = String(v).trim(); nvLimpia(); nvRepinta(); nvGuardarLuego(); }
 function nvVaciar(){ const n = nvAct(), k = NV.sel; if (!n || !k) return; const t = (n.cel[k] || {}).t; if (t) n.cel[k] = { t }; else delete n.cel[k]; NV.pq = ''; guardar(); vNaves(); }
 function nvTipoCel(t){ const n = nvAct(), k = NV.sel; if (!n || !k) return; const c = n.cel[k] = n.cel[k] || {}; if (t === n.tipo) delete c.t; else c.t = t; if (!Object.keys(c).some(x => c[x])) delete n.cel[k]; guardar(); vNaves(); }
-function nvSel(k){ NV.sel = NV.sel === k ? null : k; NV.pq = ''; vNaves(); if (NV.sel){ const i = $('#nvPQ'); if (i && window.innerWidth > 900){ i.focus(); i.select(); } else { const p = $('.nvg > div:last-child'); if (p && window.innerWidth <= 900) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }
+function nvSel(k){
+  if (NV.poner){ const n = nvAct(), p = PROD_MAP[NV.poner]; if (n && p){ const c = n.cel[k] = n.cel[k] || {};
+      if (c.d && c.cod !== NV.poner && !confirm(`El espacio ${k} tiene «${c.d}».\n¿Reemplazarlo por «${p[1]}»?`)) return;
+      c.cod = NV.poner; c.d = p[1]; NV.poner = null; NV.sel = k; NV.pq = ''; guardar(); toast(`Puesto en Nave #${n.num} · ${k}`); vNaves(); return; } }
+  NV.sel = NV.sel === k ? null : k; NV.pq = ''; vNaves(); if (NV.sel){ const i = $('#nvPQ'); if (i && window.innerWidth > 900){ i.focus(); i.select(); } else { const p = $('.nvg > div:last-child'); if (p && window.innerWidth <= 900) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }
 function nvMover(d){ const n = nvAct(); if (!n || !NV.sel) return; const L = []; for (let f = 0; f < n.filas; f++) for (let c = 0; c < n.cols; c++){ const k = nvCod(c, f); if (nvTipo(n, k) !== 'v') L.push(k); }
   const i = L.indexOf(NV.sel); NV.sel = L[(i + d + L.length) % L.length]; NV.pq = ''; vNaves(); const p = $('#nvPQ'); if (p){ p.focus(); p.select(); } }
 function nvIr(id, k){ NV.id = id; NV.sel = k || null; NV.pq = ''; if (k) NV.q = NV.q; vNaves(); }
@@ -4929,12 +5194,173 @@ function mostrarFallo(err, enVista){
 }
 window.addEventListener('error', ev => { const m = document.getElementById('main'); if (m && !m.innerHTML.trim()) mostrarFallo(ev.error || ev.message); });
 window.addEventListener('unhandledrejection', ev => { const m = document.getElementById('main'); if (m && !m.innerHTML.trim()) mostrarFallo(ev.reason); });
+/* ===================== ESCÁNER (cámara: código de barras o texto) Y LISTA TEMPORAL =====================
+   Código de barras: BarcodeDetector del navegador (Android/Chrome); si no existe, se carga una versión equivalente (zxing) solo la primera vez.
+   Texto: foto del rótulo → OCR (Tesseract, se descarga al primer uso) → busca por palabras en la base.
+   La lista vive en S.lista (se sincroniza con la nube como el resto). */
+const SC = { st: null, det: null, run: false, modo: 'cod', listar: false, ult: '', ultT: 0, raf: 0, res: null, q: '' };
+const scVib = () => { try { navigator.vibrate && navigator.vibrate(60); } catch(e){} };
+function lstInit(){ S.lista = S.lista || { it: [] }; if (!Array.isArray(S.lista.it)) S.lista.it = []; return S.lista; }
+/* altCod: códigos de proveedor/fabricante (de la columna extra del CSV) → código de la ferre */
+function scBuscar(txt){
+  const t = String(txt || '').trim(); if (!t) return { exacto: [], otros: [] };
+  const ex = [], seen = new Set(), add = (L, c) => { c = String(c); if (seen.has(c) || !PROD_MAP[c]) return; seen.add(c); L.push(PROD_MAP[c]); };
+  const cods = [t, t.replace(/^0+/, ''), t.toUpperCase()];
+  cods.forEach(c => add(ex, c));
+  const alt = altMapa(); cods.forEach(c => { const n = norm(c).trim(); [n, n.replace(/[\s\-./]/g, '')].forEach(k => (alt.get(k) || []).forEach(x => add(ex, x))); });
+  const ws = norm(t).split(/\s+/).filter(w => w.length > 1), otros = [];
+  if (ws.length && (!ex.length || ws.length > 1)){
+    const cand = []; for (const p of PRODUCTOS){ if (cand.length >= 600) break; if (seen.has(String(p[0]))) continue; const h = hayP(p); if (ws.every(w => h.includes(w))) cand.push(p); }
+    const ini = ws.map(w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    cand.map(p => [ini.filter(r => r.test(hayP(p))).length * 1000 - String(p[1]).length, p]).sort((a, b) => b[0] - a[0]).slice(0, 40).forEach(([, p]) => { seen.add(String(p[0])); otros.push(p); });
+    if (!otros.length && ws.length > 2){ // texto leído con errores: se acepta si coinciden la mayoría de las palabras
+      const sc = []; for (const p of PRODUCTOS){ const h = hayP(p); let n = 0; ws.forEach(w => { if (h.includes(w)) n++; }); if (n >= Math.ceil(ws.length * .6)) sc.push([n, p]); }
+      sc.sort((a, b) => b[0] - a[0]).slice(0, 20).forEach(([, p]) => otros.push(p)); }
+  }
+  return { exacto: ex, otros };
+}
+function scDonde(cod){
+  const r = []; try { (estDonde()[cod] || []).forEach(id => r.push('Estantería ' + id)); } catch(e){}
+  (S.naves || []).forEach(n => Object.entries(n.cel || {}).forEach(([k, c]) => { if (c && c.cod === cod) r.push('Nave #' + n.num + ' · ' + k); }));
+  return r;
+}
+async function scDetector(){
+  if (SC.det) return SC.det;
+  const fmts = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix'];
+  if ('BarcodeDetector' in window){ try { const ok = await BarcodeDetector.getSupportedFormats(); if (ok && ok.length){ SC.det = new BarcodeDetector({ formats: fmts.filter(f => ok.includes(f)) }); return SC.det; } } catch(e){} }
+  scMsg('Preparando el lector (solo la primera vez)…');
+  const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.js/+esm');
+  SC.det = new m.BarcodeDetector({ formats: fmts }); return SC.det;
+}
+function scMsg(t){ const e = $('#scMsg'); if (e) e.textContent = t || ''; }
+async function scAbrir(modo){
+  if (!USER) return; cmdCerrar(); masCerrar(); lstInit();
+  if (modo) SC.modo = modo;
+  let m = $('#scan'); if (!m){ m = document.createElement('div'); m.id = 'scan'; m.className = 'noprint'; document.body.appendChild(m); }
+  m.innerHTML = `<video id="scV" playsinline muted autoplay></video><div class="scmark"></div>
+    <div class="sctop"><button class="scx" onclick="scCerrar()" aria-label="Cerrar">✕</button>
+      <div class="scseg"><button id="scMc" onclick="scModo('cod')">Código</button><button id="scMt" onclick="scModo('txt')">Texto</button></div>
+      <label class="sclst"><input type="checkbox" id="scL" ${SC.listar ? 'checked' : ''} onchange="SC.listar=this.checked;scPintar()"> Ir listando</label></div>
+    <div class="scbot"><div id="scMsg"></div><div id="scCnt"></div>
+      <button class="scfoto" id="scFoto" onclick="scLeerTexto()" aria-label="Leer texto"></button>
+      <div class="scman"><input id="scQ" placeholder="o escribe código / descripción" autocomplete="off" onkeydown="if(event.key==='Enter'){scResultado(this.value,'man');this.blur()}"><button class="b2" onclick="scResultado($('#scQ').value,'man')">Buscar</button></div></div>
+    <div id="scR"></div>`;
+  m.classList.add('ver'); document.body.style.overflow = 'hidden'; scPintar();
+  try {
+    SC.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const v = $('#scV'); v.srcObject = SC.st; await v.play().catch(() => {});
+    try { const tr = SC.st.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch(e){}
+    SC.run = true; if (SC.modo === 'cod') scLoop(); else scMsg('Apunta al nombre del producto y toca el botón');
+  } catch(e){ scMsg('No se pudo abrir la cámara (' + (e.name === 'NotAllowedError' ? 'permiso denegado' : e.name || e.message) + '). Puedes escribir el código abajo.'); }
+}
+function scPintar(){
+  const c = $('#scMc'), t = $('#scMt'); if (c){ c.classList.toggle('on', SC.modo === 'cod'); t.classList.toggle('on', SC.modo === 'txt'); }
+  const f = $('#scFoto'); if (f) f.style.display = SC.modo === 'txt' ? '' : 'none';
+  const n = $('#scCnt'); if (n){ const L = lstInit().it.length; n.innerHTML = L ? `<button class="b2 sclbtn" onclick="scCerrar();irA('lista')">Lista: ${L} ${L === 1 ? 'producto' : 'productos'} ›</button>` : ''; }
+  if (SC.modo === 'cod' && !SC.res) scMsg(SC.listar ? 'Ir listando: cada código leído se agrega a la lista' : 'Apunta al código de barras');
+}
+function scModo(m){ SC.modo = m; scPintar(); if (m === 'cod' && SC.run && !SC.res) scLoop(); else if (m === 'txt'){ cancelAnimationFrame(SC.raf); scMsg('Apunta al nombre del producto y toca el botón'); } }
+function scCerrar(){ SC.run = false; cancelAnimationFrame(SC.raf); if (SC.st){ SC.st.getTracks().forEach(t => t.stop()); SC.st = null; } SC.res = null; const m = $('#scan'); if (m){ m.classList.remove('ver'); m.innerHTML = ''; } document.body.style.overflow = ''; }
+async function scLoop(){
+  let det; try { det = await scDetector(); } catch(e){ scMsg('No se pudo cargar el lector de códigos. Usa "Texto" o escribe el código.'); return; }
+  scPintar(); const v = $('#scV'); let busy = false;
+  const tick = async () => {
+    if (!SC.run || SC.modo !== 'cod' || SC.res) return;
+    if (!busy && v && v.readyState >= 2){ busy = true;
+      try { const r = await det.detect(v); if (r && r.length){ const val = String(r[0].rawValue || '').trim(); const now = Date.now();
+          if (val && !(val === SC.ult && now - SC.ultT < 2500)){ SC.ult = val; SC.ultT = now; scVib(); scResultado(val, 'cod'); busy = false; return; } } } catch(e){}
+      busy = false; }
+    SC.raf = requestAnimationFrame(tick);
+  }; SC.raf = requestAnimationFrame(tick);
+}
+async function scLeerTexto(){
+  const v = $('#scV'); if (!v || !v.videoWidth) return scMsg('La cámara no está lista');
+  const b = $('#scFoto'); b.disabled = true;
+  const W = v.videoWidth, H = v.videoHeight, cw = Math.round(W * .9), ch = Math.round(H * .4), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const x = cv.getContext('2d'); x.filter = 'grayscale(1) contrast(1.5)'; x.drawImage(v, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, cw, ch);
+  try {
+    if (!window.Tesseract){ scMsg('Preparando la lectura de texto (solo la primera vez, unos segundos)…'); await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+    if (!SC.ocr){ scMsg('Cargando idioma español…'); SC.ocr = await Tesseract.createWorker('spa'); }
+    scMsg('Leyendo…'); const r = await SC.ocr.recognize(cv);
+    const t = (r.data.text || '').replace(/[^\wÁÉÍÓÚÑÜáéíóúñü.,/×x\- ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t){ scMsg('No se pudo leer texto. Acércate y prueba de nuevo.'); } else { scVib(); scResultado(t, 'txt'); }
+  } catch(e){ console.error(e); scMsg('No se pudo leer el texto (' + (e.message || e) + ')'); }
+  b.disabled = false;
+}
+function scResultado(txt, origen){
+  txt = String(txt || '').trim(); if (!txt) return;
+  const R = scBuscar(txt); SC.res = { txt, origen, R };
+  if (SC.listar && origen === 'cod' && R.exacto.length === 1){ lstAgregar(R.exacto[0][0]); SC.res = null; scMsg('✓ ' + R.exacto[0][1]); scPintar(); setTimeout(() => { if (SC.run && SC.modo === 'cod' && !SC.res) scLoop(); }, 900); return; }
+  cancelAnimationFrame(SC.raf); scRPintar();
+}
+function scRPintar(){
+  const r = $('#scR'); if (!r) return; const S0 = SC.res; if (!S0){ r.innerHTML = ''; r.classList.remove('ver'); return; }
+  const card = p => { const c = String(p[0]), d = scDonde(c), enL = lstInit().it.some(x => x.cod === c);
+    return `<div class="scit"><div class="scd"><b>${esc(p[1])}</b><span>${esc(c)}${altDe(c) ? ' · prov. ' + esc(altDe(c)) : ''}${+p[2] ? ' · ' + String(+p[2]).replace('.', ',') + ' kg' : ''} · ${p[9] === 'S' ? 'sala' : 'bodega'}</span>${d.length ? `<span class="scub">📍 ${esc(d.join(' · '))}</span>` : '<span class="scub no">Sin ubicación en estantería ni naves</span>'}</div>
+      <div class="scac"><button class="b" onclick="lstAgregar('${esc(c)}');scRPintar()">${enL ? '+1 en lista' : '+ Lista'}</button><button class="b2" onclick="scAEst('${esc(c)}')">Estantería</button><button class="b2" onclick="scANave('${esc(c)}')">Nave</button></div></div>`; };
+  const L = [...S0.R.exacto, ...S0.R.otros].slice(0, 12);
+  r.innerHTML = `<div class="scrh"><span>${S0.origen === 'cod' ? 'Código' : S0.origen === 'txt' ? 'Texto leído' : 'Búsqueda'}: <b>${esc(S0.txt.length > 60 ? S0.txt.slice(0, 60) + '…' : S0.txt)}</b></span><button class="b2" onclick="scSeguir()">Seguir escaneando</button></div>
+    ${L.length ? (S0.R.exacto.length ? '' : `<div class="muted" style="font-size:12px;margin:2px 0 6px">${S0.R.otros.length} parecidos por descripción</div>`) + L.map(card).join('')
+      : `<div class="scno">No está en la base.<div class="scac"><button class="b" onclick="lstAgregar(null, SC.res.txt);scSeguir()">+ Lista como texto</button></div></div>`}`;
+  r.classList.add('ver');
+}
+function scSeguir(){ SC.res = null; scRPintar(); const q = $('#scQ'); if (q) q.value = ''; scPintar(); if (SC.modo === 'cod' && SC.run) scLoop(); }
+function lstAgregar(cod, txt){
+  const L = lstInit(), p = cod ? PROD_MAP[cod] : null, ya = cod && L.it.find(x => x.cod === cod);
+  if (ya) ya.q = (+ya.q || 1) + 1; else L.it.push({ id: uid(), cod: cod || '', d: p ? String(p[1]) : String(txt || ''), q: 1, ts: Date.now() });
+  guardar(); toast((ya ? 'Cantidad ' + ya.q + ': ' : 'Agregado a la lista: ') + (p ? p[1] : txt)); scPintar();
+  if (TAB === 'lista' && !$('#scan.ver')) vLista();
+}
+function scAEst(c){ scCerrar(); irA('estanteria'); setTimeout(() => estUbAbrir(c), 60); }
+function scANave(c){ scCerrar(); NV.poner = c; NV.sel = null; irA('naves'); }
+/* ---- página Lista ---- */
+function vLista(){
+  const L = lstInit(), it = L.it; let kg = 0;
+  const filas = it.map((x, i) => { const p = x.cod ? PROD_MAP[x.cod] : null, w = p ? (+p[2] || 0) * (+x.q || 0) : 0; kg += w; const d = x.cod ? scDonde(x.cod) : [];
+    return `<tr><td class="muted">${i + 1}</td><td style="white-space:nowrap">${x.cod ? `<b>${esc(x.cod)}</b>` : '<span class="muted">sin código</span>'}</td><td>${esc(p ? p[1] : x.d)}${x.cod && !p ? ' <span class="muted">(no está en la base)</span>' : ''}</td><td class="muted" style="font-size:12px">${esc(d.join(' · '))}</td>
+      <td><input type="number" min="0" step="any" value="${esc(x.q)}" style="width:70px" onchange="lstQ('${x.id}',this.value)"></td><td style="text-align:right;white-space:nowrap">${w ? w.toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' kg' : ''}</td>
+      <td><button class="b2" style="padding:3px 9px" onclick="lstQuitar('${x.id}')" aria-label="Quitar">✕</button></td></tr>`; }).join('');
+  $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Lista (${it.length})</h2>
+      <div class="row" style="gap:6px"><button class="b" onclick="scAbrir('cod')">📷 Escanear</button><button class="b2" onclick="scAbrir('txt')">Leer texto</button>
+      ${it.length ? `<button class="b2" onclick="lstImprimir()">Imprimir</button><button class="b2" onclick="lstCopiar()">Copiar</button><button class="b2" onclick="lstEtiquetas()">Etiquetas</button><button class="b2" onclick="lstVaciar()">Vaciar</button>` : ''}</div></div>
+    ${it.length ? `<table style="width:100%;margin-top:12px"><thead><tr><th>#</th><th>Código</th><th>Descripción</th><th>Ubicación</th><th>Cant.</th><th style="text-align:right">Peso</th><th></th></tr></thead><tbody>${filas}</tbody>
+      <tfoot><tr><td colspan="5" style="text-align:right"><b>Peso total</b></td><td style="text-align:right;white-space:nowrap"><b>${kg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} kg</b></td><td></td></tr></tfoot></table>`
+      : '<p class="muted" style="margin-top:10px">La lista está vacía. Escanea códigos o etiquetas, o agrega desde el buscador.</p>'}
+    <div class="row" style="margin-top:12px"><label style="flex:1">Agregar por código o descripción<input id="lstQ" placeholder="ej: 40143000 o cemento" autocomplete="off" oninput="lstBuscar(this.value)"></label></div><div id="lstR"></div></div>`;
+}
+function lstBuscar(q){ const r = $('#lstR'); if (!r) return; if (String(q).trim().length < 2){ r.innerHTML = ''; return; } const R = scBuscar(q), L = [...R.exacto, ...R.otros].slice(0, 10);
+  r.innerHTML = L.length ? L.map(p => `<div class="scit" style="margin-top:6px"><div class="scd"><b>${esc(p[1])}</b><span>${esc(p[0])}</span></div><div class="scac"><button class="b2" onclick="lstAgregar('${esc(p[0])}')">+ Lista</button></div></div>`).join('')
+    : `<div class="muted" style="margin-top:6px">Sin resultados · <a href="#" onclick="event.preventDefault();lstAgregar(null,$('#lstQ').value)">agregar como texto</a></div>`; }
+function lstQ(id, v){ const x = lstInit().it.find(z => z.id === id); if (!x) return; x.q = Math.max(0, +String(v).replace(',', '.') || 0); guardar(); vLista(); }
+function lstQuitar(id){ const L = lstInit(); L.it = L.it.filter(z => z.id !== id); guardar(); vLista(); }
+function lstVaciar(){ if (!confirm('¿Vaciar la lista? Se quitan todos los productos.')) return; lstInit().it = []; guardar(); vLista(); }
+function lstTexto(){ return lstInit().it.map(x => { const p = x.cod ? PROD_MAP[x.cod] : null; return [x.cod || '', p ? p[1] : x.d, x.q].join('\t'); }).join('\n'); }
+function lstCopiar(){ const t = 'Código\tDescripción\tCantidad\n' + lstTexto(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Lista copiada (se puede pegar en Excel)'), () => toast('No se pudo copiar')); }
+function lstEtiquetas(){ const it = lstInit().it.filter(x => x.cod && PROD_MAP[x.cod]); if (!it.length) return toast('La lista no tiene productos de la base'); irA('etiquetado'); ETQ.multi = true; ETQ.it = []; it.forEach(x => etqAdd(x.cod)); etqRe(); toast(it.length + ' productos pasados a Etiquetado'); }
+function lstImprimir(){
+  const it = lstInit().it; let kg = 0;
+  const rows = it.map((x, i) => { const p = x.cod ? PROD_MAP[x.cod] : null, w = p ? (+p[2] || 0) * (+x.q || 0) : 0; kg += w; return `<tr><td>${i + 1}</td><td>${esc(x.cod || '')}</td><td>${esc(p ? p[1] : x.d)}</td><td>${esc(x.cod ? scDonde(x.cod).join(' · ') : '')}</td><td style="text-align:right">${esc(x.q)}</td><td style="text-align:right">${w ? w.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : ''}</td></tr>`; }).join('');
+  const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lista ${new Date().toLocaleDateString('es-CL')}</title><style>@page{size:letter;margin:14mm}body{font:12px "Segoe UI",Arial,sans-serif;color:#0f172a}h1{font-size:17px;margin:0 0 2px}p{margin:0 0 10px;color:#64748b}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #d5dbe5;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-size:11px}tfoot td{font-weight:700;border-top:2px solid #1e3a6e}</style></head><body>
+    <h1>Lista de productos</h1><p>${new Date().toLocaleString('es-CL')} · ${it.length} productos</p>
+    <table><thead><tr><th>#</th><th>Código</th><th>Descripción</th><th>Ubicación</th><th style="text-align:right">Cant.</th><th style="text-align:right">Peso kg</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" style="text-align:right">Peso total</td><td style="text-align:right">${kg.toLocaleString('es-CL', { maximumFractionDigits: 1 })}</td></tr></tfoot></table>
+    <script>onload=()=>{print()}<\/script></body></html>`); w.document.close();
+}
+/* naves: "Nave" desde el escáner deja el producto en espera hasta tocar un espacio */
+function nvPonerBanner(){
+  if (!NV.poner || TAB !== 'naves') return; const p = PROD_MAP[NV.poner], m = $('#main'); if (!m) return;
+  m.insertAdjacentHTML('afterbegin', `<div class="card nvponer"><span>Toca el espacio de la nave donde va <b>${esc(p ? p[1] : NV.poner)}</b></span><button class="b2" onclick="NV.poner=null;vNaves()">Cancelar</button></div>`);
+}
+
+vNaves = (f => function(){ const r = f.apply(this, arguments); nvPonerBanner(); return r; })(vNaves);
 const conTiempo = (p, ms, v) => Promise.race([p, new Promise(r => setTimeout(() => r(v), ms))]);
 (async function init(){ try {
   setTimeout(() => { try { const m = document.getElementById('main'); if (m && !m.innerHTML.trim()){ USER = null; render(); } } catch(err){ mostrarFallo(err, false); } }, 9000); // seguro: si el arranque se queda esperando, muestra la pantalla de inicio
   S = cargarLocal(); if (S){ try { normalizar(S); } catch(err){ console.error('Copia local dañada', err); S = null; } }
   const id = sessionStorage.getItem('desp_user');
   await chequearRed();
+  if (!nubeActiva()){ pantallaNube(); return; }
+  { $('#main').innerHTML = '<div class="card center"><p class="muted">Cargando datos de la nube…</p></div>'; await nubeIniciarUI(); return; }
   if (fsOK){
     const h = await conTiempo(idbGet('file'), 3000, null);
     if (h){
