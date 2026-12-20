@@ -181,6 +181,20 @@ td{border-bottom:1px solid #eef1f5}
 .scac{display:flex;gap:6px;flex-wrap:wrap}.scac button{padding:7px 12px}
 .scno{padding:14px;text-align:center;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:10px}
 .nvponer{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffbeb;border-color:#fcd34d}
+.scfin{margin-left:auto;padding:8px 16px;border-radius:999px}
+#scFeed{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;max-width:520px}
+.scfi{width:100%;background:rgba(255,255,255,.94);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;font-size:12px;color:#475569}.scfi b{font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scfi.no{background:#fef3c7}.scfi.no span{color:#92400e;font-weight:600}
+.scav{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:10px 12px}.scavh{font-weight:700;color:#92400e;font-size:15px;margin-bottom:2px}
+.scmini{display:block;max-width:100%;max-height:160px;border-radius:10px;margin-top:8px}
+#scan.pc{background:rgba(15,23,42,.55)}#scan.pc .sctop{position:relative;max-width:620px;margin:6vh auto 0;background:#fff;border-radius:16px 16px 0 0;color:var(--tx);padding:12px}#scan.pc .scx{background:#f1f5f9;color:#475569}#scan.pc .scseg{background:#f1f5f9}#scan.pc .scseg button{color:#475569}#scan.pc .scseg button.on{background:var(--az);color:#fff}
+#scan.pc .scpc{max-width:620px;margin:0 auto;background:#fff;padding:4px 16px 8px}
+.scdrop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed #cbd5e1;border-radius:14px;padding:26px 14px;cursor:pointer;color:#475569;text-align:center}.scdrop:hover,.scdrop.on{border-color:var(--az);background:#f8faff}.scdrop b{color:var(--tx);font-size:15px}.scdrop span{font-size:12px}.scdrop input{display:none}
+#scan.pc .scbot{position:relative;max-width:620px;margin:0 auto;background:#fff;border-radius:0 0 16px 16px;padding:8px 16px 16px}#scan.pc #scMsg{color:var(--mu);text-shadow:none;font-size:13px}#scan.pc .scman input{border:1px solid var(--bd)}#scan.pc .sclbtn{background:#f1f5f9!important}
+#scan.pc #scR{position:relative;max-width:620px;margin:10px auto 0;border-radius:16px;max-height:52vh}
+label.b,label.b2{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:7px 14px;font-size:14px;cursor:pointer;white-space:nowrap}label.b{background:var(--az);color:#fff;border:0}label.b2{background:#fff;color:var(--az);border:1px solid #c9d6ec}label.b svg,label.b2 svg{width:17px;height:17px}
+@media (max-width:700px){.lstnv{max-width:200px}.lstnv input{width:100%;box-sizing:border-box}}
+.lstcand{display:block;font-size:12px;margin-top:3px;max-width:min(260px,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.lstnew td{background:#fffdf5}.lstw{color:#b45309;font-size:12px;font-weight:600}.lstnv input{width:100%;margin-top:3px}.lstmini{width:46px;height:46px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)}
 @media(min-width:701px){#hcam{display:none!important}}
 /* ===== Celular (2026-12-20) ===== */
 .hbus{display:none}
@@ -364,12 +378,12 @@ async function nbLeer(ids){
 /* baja de la nube las claves que no coinciden con lo que este equipo tiene */
 async function nubeBajar(meta){
   meta = meta || await nbMeta(); if (!meta) return null;
-  const base = (NUBE.base && NUBE.base.h) || {}, cambia = Object.entries(meta.m.k).filter(([k, [h]]) => base[k] !== h || !(k in S));
+  const base = (NUBE.base && NUBE.base.h) || {}, prevH = Object.assign({}, base), cambia = Object.entries(meta.m.k).filter(([k, [h]]) => base[k] !== h || !(k in S));
   if (cambia.length){
     const ids = []; cambia.forEach(([k, [, n]]) => { for (let i = 0; i < n; i++) ids.push('k_' + k + '_' + i); });
     const t = await nbLeer(ids);
     cambia.forEach(([k, [h, n]]) => { let s = ''; for (let i = 0; i < n; i++){ const p = t['k_' + k + '_' + i]; if (p == null) throw new Error('INCOMPLETO'); s += p; } S[k] = JSON.parse(s); base[k] = h; NUBE.snap[k] = s; });
-    Object.keys(S).forEach(k => { if (!(k in meta.m.k)) delete S[k]; });
+    Object.keys(S).forEach(k => { if (!(k in meta.m.k) && k in prevH) delete S[k]; }); // solo lo que se borró en la nube; una clave nueva de este equipo todavía no subida se conserva
     normalizar(S);
   }
   NUBE.base = { t: meta.t, h: base, n: Object.fromEntries(Object.entries(meta.m.k).map(([a, [, n]]) => [a, n])) }; nbBaseGuardar();
@@ -759,7 +773,7 @@ function dockRender(){
 let CMD = { q: '', r: [], i: 0 };
 function cmdAbrir(q){
   if (!USER) return; let m = $('#cmdk');
-  if (!m){ m = document.createElement('div'); m.id = 'cmdk'; m.className = 'noprint'; m.innerHTML = `<div class="cmbox"><div class="cmin"><span>🔍</span><input id="cmdQ" autocomplete="off" placeholder="Buscar producto, casillero, trabajador, sector o página…"><button class="cmcam" onclick="scAbrir()" title="Escanear con la cámara" aria-label="Escanear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><kbd>Esc</kbd></div><div id="cmdR"></div></div>`; document.body.appendChild(m);
+  if (!m){ m = document.createElement('div'); m.id = 'cmdk'; m.className = 'noprint'; m.innerHTML = `<div class="cmbox"><div class="cmin"><span>🔍</span><input id="cmdQ" autocomplete="off" placeholder="Buscar producto, casillero, trabajador, sector o página…"><button class="cmcam" onclick="scAbrir()" title="Escanear con la cámara" aria-label="Escanear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><kbd>Esc</kbd></div><div id="cmdR"></div></div>`; document.body.appendChild(m); if (!scCam()){ const cb = m.querySelector('.cmcam'); if (cb){ cb.innerHTML = scIco.sub; cb.title = 'Buscar con una foto o PDF'; } }
     m.addEventListener('mousedown', e => { if (e.target === m) cmdCerrar(); });
     const inp = m.querySelector('#cmdQ'); inp.addEventListener('input', () => cmdBuscar(inp.value)); inp.addEventListener('keydown', cmdTecla); }
   m.classList.add('ver'); const inp = $('#cmdQ'); inp.value = q || CMD.q || ''; cmdBuscar(inp.value); setTimeout(() => { inp.focus(); inp.select(); }, 20);
@@ -837,7 +851,7 @@ function masAbrir(){
   const grp = GRUPOS.filter(x => !x.admin || adm).map(x => {
     const ts = [...x.tabs, ...(x.k === 'admin' && adm ? [['remu', 'Remuneración']] : [])];
     return `<div class="msg">${esc(x.l.replace(/^\S+\s/, ''))}</div><div class="msgr">${ts.map(([k, l]) => `<button class="msit${k === TAB ? ' on' : ''}" onclick="masCerrar();irA('${k}')">${IC(k, 22)}<span>${esc(dkNom(l))}</span></button>`).join('')}</div>`; }).join('');
-  m.innerHTML = `<div class="msb"><div class="msh"></div><div style="display:flex;gap:6px"><button class="msbus" onclick="masCerrar();cmdAbrir()">${IC('buscar', 18)}Buscar…</button><button class="msbus" style="width:auto;flex:none;color:var(--az);font-weight:600" onclick="masCerrar();scAbrir()">${IC('camara', 18)}Escanear</button></div>${grp}
+  m.innerHTML = `<div class="msb"><div class="msh"></div><div style="display:flex;gap:6px"><button class="msbus" onclick="masCerrar();cmdAbrir()">${IC('buscar', 18)}Buscar…</button><button class="msbus" style="width:auto;flex:none;color:var(--az);font-weight:600" onclick="masCerrar();scAbrir()">${IC('camara', 18)}${scCam() ? 'Escanear' : 'Buscar con archivo'}</button></div>${grp}
     <div class="mspie"><div><b>${esc(USER.nombre)}</b>${adm ? ' · admin' : ''}<br>${$('#filestate').innerHTML || ''}</div><button class="b2" onclick="masCerrar();logout()" style="display:inline-flex;align-items:center;gap:6px">${IC('salir', 16)}Salir</button></div></div>`;
   m.classList.add('ver');
 }
@@ -5198,25 +5212,66 @@ window.addEventListener('unhandledrejection', ev => { const m = document.getElem
    Código de barras: BarcodeDetector del navegador (Android/Chrome); si no existe, se carga una versión equivalente (zxing) solo la primera vez.
    Texto: foto del rótulo → OCR (Tesseract, se descarga al primer uso) → busca por palabras en la base.
    La lista vive en S.lista (se sincroniza con la nube como el resto). */
-const SC = { st: null, det: null, run: false, modo: 'cod', listar: false, ult: '', ultT: 0, raf: 0, res: null, q: '' };
-const scVib = () => { try { navigator.vibrate && navigator.vibrate(60); } catch(e){} };
+const SC = { st: null, det: null, run: false, modo: 'buscar', ult: '', ultT: 0, raf: 0, res: null, ses: [], ocr: null, aviso: null, busy: false };
+const scVib = p => { try { navigator.vibrate && navigator.vibrate(p || 60); } catch(e){} };
+/* cámara solo en celular/tablet; en el computador se sube un archivo */
+const scCam = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 function lstInit(){ S.lista = S.lista || { it: [] }; if (!Array.isArray(S.lista.it)) S.lista.it = []; return S.lista; }
-/* altCod: códigos de proveedor/fabricante (de la columna extra del CSV) → código de la ferre */
+/* códigos de barra vinculados a mano (ej. EAN de la caja de una cerámica) → código de la ferre */
+function barMap(){ S.codBarra = S.codBarra || {}; return S.codBarra; }
+/* un código: exacto, sin ceros a la izquierda, código de barras vinculado o código de proveedor */
+function scCodigo(t){
+  t = String(t || '').trim(); const out = [], seen = new Set(), add = c => { c = String(c); if (!seen.has(c) && PROD_MAP[c]){ seen.add(c); out.push(PROD_MAP[c]); } };
+  if (!t) return out; const v = [...new Set([t, t.replace(/^0+/, ''), t.toUpperCase()])], B = (S && S.codBarra) || {};
+  v.forEach(add); v.forEach(c => { if (B[c]) add(B[c]); });
+  const alt = altMapa(); v.forEach(c => { const n = norm(c).trim(); [n, n.replace(/[\s\-./]/g, '')].forEach(k => (alt.get(k) || []).forEach(add)); });
+  return out;
+}
+/* vocabulario de la base: cuántos productos tienen cada palabra (las raras pesan más) e índice palabra → productos */
+let SC_VOC = null;
+const SC_STOP = new Set(['DE', 'DEL', 'LA', 'EL', 'LOS', 'LAS', 'Y', 'CON', 'PARA', 'EN', 'POR', 'UN', 'UNA', 'COD', 'CODIGO', 'SKU', 'SANCHEZ', 'CIA', 'LTDA', 'FERRETERIA', 'HIGUERILLAS', 'MTS', 'PRECIO', 'NETO', 'IVA', 'TOTAL']);
+const scPal = s => norm(s).split(/[^A-Z0-9]+/).filter(w => w.length > 1);
+function scVoc(){
+  if (SC_VOC) return SC_VOC; const df = new Map(), ix = new Map();
+  PRODUCTOS.forEach((p, i) => new Set(scPal(p[1] + ' ' + altDe(p[0]))).forEach(w => { df.set(w, (df.get(w) || 0) + 1); let a = ix.get(w); if (!a) ix.set(w, a = []); a.push(i); }));
+  const porL = new Map(); for (const w of df.keys()) if (/[A-Z]/.test(w) && w.length >= 4){ let a = porL.get(w.length); if (!a) porL.set(w.length, a = []); a.push(w); }
+  return SC_VOC = { df, ix, porL, N: PRODUCTOS.length };
+}
+function scLev(a, b, max){ if (Math.abs(a.length - b.length) > max) return max + 1; let p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++){ const q = [i]; let mn = i; for (let j = 1; j <= b.length; j++){ q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (q[j] < mn) mn = q[j]; } if (mn > max) return max + 1; p = q; } return p[b.length]; }
+/* palabra leída con error (OCR): la más parecida del vocabulario, si hay una clara */
+function scCorrige(w){ const V = scVoc(); if (V.df.has(w)) return w; if (w.length < 4 || !/[A-Z]/.test(w)) return null; const mx = w.length >= 8 ? 2 : 1; let best = null, bd = mx + 1, bf = 0;
+  for (let L = w.length - mx; L <= w.length + mx; L++) for (const v of V.porL.get(L) || []){ const d = scLev(w, v, mx); if (d < bd || (d === bd && V.df.get(v) > bf)){ best = v; bd = d; bf = V.df.get(v); } } return bd <= mx ? best : null; }
+/* texto leído de una etiqueta o foto: primero los códigos escritos en números, después la descripción por palabras con peso */
+function scTexto(txt){
+  const raw = String(txt || ''), ex = [], seen = new Set(), cods = [];
+  raw.split(/[\s,;:()\[\]#*"']+/).map(s => s.replace(/^[^\w]+|[^\w]+$/g, '')).filter(s => s.length >= 4).forEach(s => {
+    const dg = (s.match(/\d/g) || []).length;
+    if (dg && dg >= s.length - 1 && s.length <= 14) cods.push(s.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/B/g, '8'));
+    else if (dg >= 2 && /[A-Za-z]/.test(s)) cods.push(s);
+  });
+  [...new Set(cods)].forEach(c => scCodigo(c).forEach(p => { if (!seen.has(String(p[0]))){ seen.add(String(p[0])); ex.push(p); } }));
+  const V = scVoc(), ws = new Map();
+  scPal(raw).forEach(w0 => { if (SC_STOP.has(w0) || (/^\d+$/.test(w0) && w0.length >= 4)) return; const w = scCorrige(w0); if (w && !SC_STOP.has(w)) ws.set(w, Math.log(1 + V.N / V.df.get(w))); });
+  const otros = []; let tot = 0; ws.forEach(v => tot += v);
+  if (ws.size){
+    const sc = new Map(); ws.forEach((wt, w) => V.ix.get(w).forEach(i => sc.set(i, (sc.get(i) || 0) + wt)));
+    const nmin = ws.size === 1 ? 1 : 2, lim = tot * (ws.size <= 3 ? .6 : .42);
+    [...sc.entries()].filter(([i, s]) => s >= lim && !seen.has(String(PRODUCTOS[i][0])) && scPal(PRODUCTOS[i][1]).filter(w => ws.has(w)).length >= nmin)
+      .sort((a, b) => b[1] - a[1] || String(PRODUCTOS[a[0]][1]).length - String(PRODUCTOS[b[0]][1]).length).slice(0, 15).forEach(([i]) => otros.push(PRODUCTOS[i]));
+  }
+  return { exacto: ex, otros, pal: [...ws.keys()] };
+}
+/* búsqueda escrita a mano: código, después todas las palabras, y si no hay, por parecido */
 function scBuscar(txt){
   const t = String(txt || '').trim(); if (!t) return { exacto: [], otros: [] };
-  const ex = [], seen = new Set(), add = (L, c) => { c = String(c); if (seen.has(c) || !PROD_MAP[c]) return; seen.add(c); L.push(PROD_MAP[c]); };
-  const cods = [t, t.replace(/^0+/, ''), t.toUpperCase()];
-  cods.forEach(c => add(ex, c));
-  const alt = altMapa(); cods.forEach(c => { const n = norm(c).trim(); [n, n.replace(/[\s\-./]/g, '')].forEach(k => (alt.get(k) || []).forEach(x => add(ex, x))); });
-  const ws = norm(t).split(/\s+/).filter(w => w.length > 1), otros = [];
+  const ex = scCodigo(t), seen = new Set(ex.map(p => String(p[0]))), ws = norm(t).split(/\s+/).filter(w => w.length > 1), otros = [];
   if (ws.length && (!ex.length || ws.length > 1)){
     const cand = []; for (const p of PRODUCTOS){ if (cand.length >= 600) break; if (seen.has(String(p[0]))) continue; const h = hayP(p); if (ws.every(w => h.includes(w))) cand.push(p); }
-    const ini = ws.map(w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    const ini = ws.map(w => new RegExp('(^|[^A-Z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     cand.map(p => [ini.filter(r => r.test(hayP(p))).length * 1000 - String(p[1]).length, p]).sort((a, b) => b[0] - a[0]).slice(0, 40).forEach(([, p]) => { seen.add(String(p[0])); otros.push(p); });
-    if (!otros.length && ws.length > 2){ // texto leído con errores: se acepta si coinciden la mayoría de las palabras
-      const sc = []; for (const p of PRODUCTOS){ const h = hayP(p); let n = 0; ws.forEach(w => { if (h.includes(w)) n++; }); if (n >= Math.ceil(ws.length * .6)) sc.push([n, p]); }
-      sc.sort((a, b) => b[0] - a[0]).slice(0, 20).forEach(([, p]) => otros.push(p)); }
   }
+  if (!ex.length && !otros.length){ const R = scTexto(t); return { exacto: R.exacto, otros: R.otros }; }
   return { exacto: ex, otros };
 }
 function scDonde(cod){
@@ -5228,118 +5283,253 @@ async function scDetector(){
   if (SC.det) return SC.det;
   const fmts = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix'];
   if ('BarcodeDetector' in window){ try { const ok = await BarcodeDetector.getSupportedFormats(); if (ok && ok.length){ SC.det = new BarcodeDetector({ formats: fmts.filter(f => ok.includes(f)) }); return SC.det; } } catch(e){} }
-  scMsg('Preparando el lector (solo la primera vez)…');
+  scMsg('Preparando el lector de códigos (solo la primera vez)…');
   const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.js/+esm');
   SC.det = new m.BarcodeDetector({ formats: fmts }); return SC.det;
 }
+async function scOCR(cv){
+  if (!window.Tesseract){ scMsg('Preparando la lectura de texto (solo la primera vez, unos segundos)…'); await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+  if (!SC.ocr){ scMsg('Cargando idioma español…'); SC.ocr = await Tesseract.createWorker('spa'); }
+  scMsg('Leyendo el texto…'); const r = await SC.ocr.recognize(cv); return String(r.data.text || '');
+}
+/* imagen lista para leer: gris, más contraste y a un tamaño cómodo */
+function scLienzo(src, w, h, crop){
+  const [sx, sy, sw, sh] = crop || [0, 0, w, h], k = Math.min(2, 2000 / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.filter = 'grayscale(1) contrast(1.4)'; x.drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv;
+}
+function scMini(src, w, h){ const k = Math.min(1, 640 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .62); }
+/* archivo (foto o PDF) → lienzos de sus páginas */
+async function scArchivo(f){
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){
+    scMsg('Abriendo el PDF…'); const L = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+    L.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+    const doc = await L.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, out = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 3); i++){ const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2.2 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; out.push(c); }
+    return out;
+  }
+  const bm = await createImageBitmap(f), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); return [c];
+}
+async function scCodigosDe(cv){ try { const d = await scDetector(), r = await d.detect(cv); return [...new Set((r || []).map(b => String(b.rawValue || '').trim()).filter(Boolean))]; } catch(e){ return []; } }
+/* datos de un producto que no está en la base, sacados del texto de su etiqueta */
+function scDatosDe(txt){
+  const ls = String(txt || '').split('\n').map(s => s.replace(/[^\wÁÉÍÓÚÑÜáéíóúñü.,/×%\- ]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(s => (s.match(/[A-Za-zÁÉÍÓÚÑ]{2,}/g) || []).length >= 2);
+  const sc = s => scPal(s).filter(w => scVoc().df.has(w) && !SC_STOP.has(w)).length * 10 + Math.min(s.length, 60) / 10;
+  const best = ls.slice().sort((a, b) => sc(b) - sc(a))[0] || '';
+  const cods = (String(txt).match(/\b\d{5,14}\b/g) || []).filter((v, i, a) => a.indexOf(v) === i);
+  return { d: best.toUpperCase(), cods };
+}
 function scMsg(t){ const e = $('#scMsg'); if (e) e.textContent = t || ''; }
+const scIco = { cam: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  sub: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>' };
+/* modo: 'buscar' (muestra lo encontrado) o 'lista' (va acumulando hasta Terminar) */
 async function scAbrir(modo){
   if (!USER) return; cmdCerrar(); masCerrar(); lstInit();
-  if (modo) SC.modo = modo;
+  SC.modo = modo === 'lista' ? 'lista' : 'buscar'; SC.ses = []; SC.res = null; SC.aviso = null;
   let m = $('#scan'); if (!m){ m = document.createElement('div'); m.id = 'scan'; m.className = 'noprint'; document.body.appendChild(m); }
-  m.innerHTML = `<video id="scV" playsinline muted autoplay></video><div class="scmark"></div>
+  const cam = scCam(); m.classList.toggle('pc', !cam);
+  m.innerHTML = (cam ? '<video id="scV" playsinline muted autoplay></video><div class="scmark"></div>' : '') + `
     <div class="sctop"><button class="scx" onclick="scCerrar()" aria-label="Cerrar">✕</button>
-      <div class="scseg"><button id="scMc" onclick="scModo('cod')">Código</button><button id="scMt" onclick="scModo('txt')">Texto</button></div>
-      <label class="sclst"><input type="checkbox" id="scL" ${SC.listar ? 'checked' : ''} onchange="SC.listar=this.checked;scPintar()"> Ir listando</label></div>
-    <div class="scbot"><div id="scMsg"></div><div id="scCnt"></div>
-      <button class="scfoto" id="scFoto" onclick="scLeerTexto()" aria-label="Leer texto"></button>
-      <div class="scman"><input id="scQ" placeholder="o escribe código / descripción" autocomplete="off" onkeydown="if(event.key==='Enter'){scResultado(this.value,'man');this.blur()}"><button class="b2" onclick="scResultado($('#scQ').value,'man')">Buscar</button></div></div>
+      <div class="scseg"><button id="scMb" onclick="scModo('buscar')">Buscar</button><button id="scMl" onclick="scModo('lista')">Lista</button></div>
+      <button class="b scfin" id="scFin" onclick="scTerminar()">Terminar</button></div>
+    ${cam ? '' : `<div class="scpc"><label class="scdrop" id="scDrop">${scIco.sub}<b>Subir archivo</b><span>Foto o PDF de una etiqueta, código de barras o caja (JPG, PNG, PDF)</span><input type="file" accept="image/*,application/pdf,.pdf" multiple onchange="scSubir(this)"></label></div>`}
+    <div class="scbot"><div id="scMsg"></div><div id="scFeed"></div>
+      ${cam ? '<button class="scfoto" id="scFoto" onclick="scLeerTexto()" aria-label="Leer texto"></button>' : ''}
+      <div class="scman"><input id="scQ" placeholder="o escribe código / descripción" autocomplete="off" onkeydown="if(event.key==='Enter'){scManual();this.blur()}"><button class="b2" onclick="scManual()">Buscar</button></div></div>
     <div id="scR"></div>`;
   m.classList.add('ver'); document.body.style.overflow = 'hidden'; scPintar();
+  if (!cam){ const d = $('#scDrop'); ['dragover', 'dragenter'].forEach(e => d.addEventListener(e, ev => { ev.preventDefault(); d.classList.add('on'); })); d.addEventListener('dragleave', () => d.classList.remove('on')); d.addEventListener('drop', ev => { ev.preventDefault(); d.classList.remove('on'); scSubir({ files: ev.dataTransfer.files }); }); return; }
   try {
     SC.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = $('#scV'); v.srcObject = SC.st; await v.play().catch(() => {});
     try { const tr = SC.st.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch(e){}
-    SC.run = true; if (SC.modo === 'cod') scLoop(); else scMsg('Apunta al nombre del producto y toca el botón');
+    SC.run = true; scLoop();
   } catch(e){ scMsg('No se pudo abrir la cámara (' + (e.name === 'NotAllowedError' ? 'permiso denegado' : e.name || e.message) + '). Puedes escribir el código abajo.'); }
 }
 function scPintar(){
-  const c = $('#scMc'), t = $('#scMt'); if (c){ c.classList.toggle('on', SC.modo === 'cod'); t.classList.toggle('on', SC.modo === 'txt'); }
-  const f = $('#scFoto'); if (f) f.style.display = SC.modo === 'txt' ? '' : 'none';
-  const n = $('#scCnt'); if (n){ const L = lstInit().it.length; n.innerHTML = L ? `<button class="b2 sclbtn" onclick="scCerrar();irA('lista')">Lista: ${L} ${L === 1 ? 'producto' : 'productos'} ›</button>` : ''; }
-  if (SC.modo === 'cod' && !SC.res) scMsg(SC.listar ? 'Ir listando: cada código leído se agrega a la lista' : 'Apunta al código de barras');
+  const b = $('#scMb'), l = $('#scMl'); if (!b) return; b.classList.toggle('on', SC.modo === 'buscar'); l.classList.toggle('on', SC.modo === 'lista');
+  $('#scFin').style.display = SC.modo === 'lista' ? '' : 'none'; const cam = !!$('#scV');
+  if (!SC.res && !SC.aviso) scMsg(SC.modo === 'lista' ? (cam ? 'Modo lista: cada código leído se agrega. Para una etiqueta escrita, toca el botón.' : 'Modo lista: sube fotos o PDF; cada producto se agrega a la lista.') : (cam ? 'Apunta al código de barras, o al texto y toca el botón' : 'Sube una foto o PDF, o escribe el código'));
+  scFeed();
 }
-function scModo(m){ SC.modo = m; scPintar(); if (m === 'cod' && SC.run && !SC.res) scLoop(); else if (m === 'txt'){ cancelAnimationFrame(SC.raf); scMsg('Apunta al nombre del producto y toca el botón'); } }
-function scCerrar(){ SC.run = false; cancelAnimationFrame(SC.raf); if (SC.st){ SC.st.getTracks().forEach(t => t.stop()); SC.st = null; } SC.res = null; const m = $('#scan'); if (m){ m.classList.remove('ver'); m.innerHTML = ''; } document.body.style.overflow = ''; }
+function scModo(m){ SC.modo = m; SC.res = null; SC.aviso = null; scRPintar(); scPintar(); if (SC.run) scLoop(); }
+function scCerrar(){ SC.run = false; cancelAnimationFrame(SC.raf); if (SC.st){ SC.st.getTracks().forEach(t => t.stop()); SC.st = null; } SC.res = null; SC.aviso = null; const m = $('#scan'); if (m){ m.classList.remove('ver'); m.innerHTML = ''; } document.body.style.overflow = ''; if (USER && TAB === 'lista') render(); }
+function scTerminar(){ const n = SC.ses.length; scCerrar(); irA('lista'); if (n) toast(n + (n === 1 ? ' lectura agregada' : ' lecturas agregadas') + ' a la lista'); }
 async function scLoop(){
-  let det; try { det = await scDetector(); } catch(e){ scMsg('No se pudo cargar el lector de códigos. Usa "Texto" o escribe el código.'); return; }
+  if (!$('#scV')) return; cancelAnimationFrame(SC.raf);
+  let det; try { det = await scDetector(); } catch(e){ scMsg('No se pudo cargar el lector de códigos. Usa el botón para leer texto o escribe el código.'); return; }
   scPintar(); const v = $('#scV'); let busy = false;
   const tick = async () => {
-    if (!SC.run || SC.modo !== 'cod' || SC.res) return;
+    if (!SC.run || SC.res || SC.aviso || SC.busy) return;
     if (!busy && v && v.readyState >= 2){ busy = true;
-      try { const r = await det.detect(v); if (r && r.length){ const val = String(r[0].rawValue || '').trim(); const now = Date.now();
-          if (val && !(val === SC.ult && now - SC.ultT < 2500)){ SC.ult = val; SC.ultT = now; scVib(); scResultado(val, 'cod'); busy = false; return; } } } catch(e){}
+      try { const r = await det.detect(v); if (r && r.length){ const val = String(r[0].rawValue || '').trim(), now = Date.now();
+          if (val && !(val === SC.ult && now - SC.ultT < 2500)){ SC.ult = val; SC.ultT = now; busy = false; scLeido(val); return; } } } catch(e){}
       busy = false; }
     SC.raf = requestAnimationFrame(tick);
   }; SC.raf = requestAnimationFrame(tick);
 }
+const scSigue = (ms) => setTimeout(() => { if (SC.run && !SC.res && !SC.aviso) scLoop(); }, ms || 900);
+/* código de barras leído (cámara o archivo) */
+function scLeido(val, foto){
+  const P = scCodigo(val);
+  if (SC.modo === 'buscar'){ scVib(); SC.res = { txt: val, origen: 'cod', R: { exacto: P, otros: [] }, bar: P.length ? null : val }; cancelAnimationFrame(SC.raf); return scRPintar(); }
+  if (P.length){ scVib(); const x = lstAgregar(P[0][0], null, true); SC.ses.unshift({ id: x.id }); scMsg('✓ ' + P[0][1]); scFeed(); return scSigue(); }
+  scVib([90, 60, 90]); const L = lstInit(); let x = L.it.find(z => z.bar === val && !z.cod);
+  if (x) x.q = (+x.q || 1) + 1; else L.it.push(x = { id: uid(), cod: '', bar: val, d: '', q: 1, ts: Date.now(), nuevo: 1 });
+  if (foto && !x.foto) x.foto = foto; guardar(); SC.ses.unshift({ id: x.id }); SC.aviso = x.id; scFeed(); scAvisoPintar();
+}
+/* foto del texto (botón) */
 async function scLeerTexto(){
   const v = $('#scV'); if (!v || !v.videoWidth) return scMsg('La cámara no está lista');
-  const b = $('#scFoto'); b.disabled = true;
-  const W = v.videoWidth, H = v.videoHeight, cw = Math.round(W * .9), ch = Math.round(H * .4), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const x = cv.getContext('2d'); x.filter = 'grayscale(1) contrast(1.5)'; x.drawImage(v, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, cw, ch);
-  try {
-    if (!window.Tesseract){ scMsg('Preparando la lectura de texto (solo la primera vez, unos segundos)…'); await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
-    if (!SC.ocr){ scMsg('Cargando idioma español…'); SC.ocr = await Tesseract.createWorker('spa'); }
-    scMsg('Leyendo…'); const r = await SC.ocr.recognize(cv);
-    const t = (r.data.text || '').replace(/[^\wÁÉÍÓÚÑÜáéíóúñü.,/×x\- ]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!t){ scMsg('No se pudo leer texto. Acércate y prueba de nuevo.'); } else { scVib(); scResultado(t, 'txt'); }
-  } catch(e){ console.error(e); scMsg('No se pudo leer el texto (' + (e.message || e) + ')'); }
-  b.disabled = false;
+  const b = $('#scFoto'); if (b) b.disabled = true; SC.busy = true; cancelAnimationFrame(SC.raf);
+  const W = v.videoWidth, H = v.videoHeight;
+  try { const t = await scOCR(scLienzo(v, W, H)); scVib(); scTextoLeido(t, scMini(v, W, H)); }
+  catch(e){ console.error(e); scMsg('No se pudo leer el texto (' + (e.message || e) + ')'); scSigue(1200); }
+  SC.busy = false; if (b) b.disabled = false;
 }
-function scResultado(txt, origen){
-  txt = String(txt || '').trim(); if (!txt) return;
-  const R = scBuscar(txt); SC.res = { txt, origen, R };
-  if (SC.listar && origen === 'cod' && R.exacto.length === 1){ lstAgregar(R.exacto[0][0]); SC.res = null; scMsg('✓ ' + R.exacto[0][1]); scPintar(); setTimeout(() => { if (SC.run && SC.modo === 'cod' && !SC.res) scLoop(); }, 900); return; }
-  cancelAnimationFrame(SC.raf); scRPintar();
+/* archivos subidos (computador) */
+async function scSubir(inp){
+  const fs = [...(inp.files || [])]; if (!fs.length) return; SC.busy = true;
+  for (const f of fs){
+    try {
+      const pags = await scArchivo(f); let hecho = false;
+      for (const cv of pags){ const cs = await scCodigosDe(cv); if (cs.length){ hecho = true; const mini = scMini(cv, cv.width, cv.height); for (const c of cs){ scLeido(c, mini); if (SC.modo === 'buscar') break; } if (SC.modo === 'buscar') break; } }
+      if (!hecho){ const cv = pags[0], t = await scOCR(scLienzo(cv, cv.width, cv.height)); scTextoLeido(t, scMini(cv, cv.width, cv.height)); }
+    } catch(e){ console.error(e); toast('No se pudo leer ' + f.name); }
+    if (SC.modo === 'buscar' || SC.aviso) break;
+  }
+  SC.busy = false; if (inp.value != null) inp.value = ''; if (!SC.res && !SC.aviso) scPintar();
+}
+function scTextoLeido(t, foto){
+  const limpio = String(t || '').replace(/\s+/g, ' ').trim();
+  if (!limpio){ scMsg('No se pudo leer texto. Acércate más y prueba de nuevo.'); return scSigue(1200); }
+  const R = scTexto(t), todos = [...R.exacto, ...R.otros];
+  if (SC.modo === 'lista'){
+    const uno = R.exacto.length === 1 ? R.exacto[0] : (!R.exacto.length && R.otros.length === 1 ? R.otros[0] : null);
+    if (uno){ const x = lstAgregar(uno[0], null, true); SC.ses.unshift({ id: x.id }); scMsg('✓ ' + uno[1]); scFeed(); return scSigue(); }
+  }
+  SC.res = { txt: limpio, raw: t, origen: 'txt', R, foto }; cancelAnimationFrame(SC.raf); scRPintar();
+}
+function scManual(){ const q = $('#scQ'), t = String(q.value || '').trim(); if (!t) return; q.value = ''; SC.res = { txt: t, origen: 'man', R: scBuscar(t) }; cancelAnimationFrame(SC.raf); scRPintar(); }
+function scFeed(){
+  const f = $('#scFeed'); if (!f) return; const L = lstInit().it, n = L.length;
+  const it = SC.modo === 'lista' ? SC.ses.slice(0, 3).map(s => L.find(x => x.id === s.id)).filter(Boolean) : [];
+  f.innerHTML = (it.length ? it.map(x => { const p = x.cod ? PROD_MAP[x.cod] : null; return `<div class="scfi ${p ? '' : 'no'}"><b>${p ? esc(p[1]) : x.d ? esc(x.d) : 'Código ' + esc(x.bar || '')}</b><span>${p ? esc(x.cod) + ' · ' + x.q + ' en lista' : '⚠ No está en la base'}</span></div>`; }).join('') : '')
+    + (n ? `<button class="b2 sclbtn" onclick="scTerminar()">Lista: ${n} ${n === 1 ? 'producto' : 'productos'} ›</button>` : '');
+}
+/* producto que no está en la base: aviso y opción de fotografiar sus datos */
+function scAvisoPintar(){
+  const r = $('#scR'), x = lstInit().it.find(z => z.id === SC.aviso); if (!r) return; if (!x){ SC.aviso = null; r.classList.remove('ver'); r.innerHTML = ''; return; }
+  const cam = !!$('#scV'), cods = x.cods || [];
+  r.innerHTML = `<div class="scav"><div class="scavh">⚠ No está en la base</div><div class="muted" style="font-size:13px">${x.bar ? 'Código de barras <b>' + esc(x.bar) + '</b>' : 'Producto sin código'} · quedó en la lista para revisar.</div></div>
+    ${x.foto ? `<img class="scmini" src="${x.foto}" alt="">` : ''}
+    ${x.ocr != null ? `<label style="display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12px;color:var(--mu)">Descripción<input id="scAvD" style="width:100%;box-sizing:border-box" value="${esc(x.d || '')}" placeholder="descripción del producto"></label>${cods.length ? `<div class="muted" style="font-size:12px;margin-top:4px">Números en la etiqueta: ${cods.map(esc).join(' · ')}</div>` : ''}` : `<p class="muted" style="margin:8px 0 0;font-size:13px">${cam ? 'Saca' : 'Sube'} una foto de la etiqueta o caja con sus datos (descripción, medidas, código) para registrarlo.</p>`}
+    <div id="scAvC"></div>
+    <div class="scac" style="margin-top:10px">${cam ? `<button class="b" onclick="scDatosFoto()">${scIco.cam} ${x.ocr != null ? 'Otra foto' : 'Fotografiar datos'}</button>` : `<label class="b" style="cursor:pointer">${scIco.sub} ${x.ocr != null ? 'Otro archivo' : 'Subir foto de los datos'}<input type="file" accept="image/*,application/pdf,.pdf" style="display:none" onchange="scDatosArchivo(this)"></label>`}
+      <button class="b2" onclick="scAvisoListo()">${x.ocr != null ? 'Guardar y seguir' : 'Después'}</button></div>`;
+  r.classList.add('ver'); if (x.cand && x.cand.length) scAvCand(x);
+}
+function scAvCand(x){ const c = $('#scAvC'); if (!c) return; c.innerHTML = `<div class="muted" style="font-size:12px;margin:10px 0 4px">¿Es alguno de estos? Al elegirlo, el código de barras queda vinculado.</div>` + x.cand.slice(0, 5).map(k => { const p = PROD_MAP[k]; return p ? `<div class="scit"><div class="scd"><b>${esc(p[1])}</b><span>${esc(k)}</span></div><div class="scac"><button class="b2" onclick="lstVinc('${x.id}','${esc(k)}');scAvisoListo(true)">Es este</button></div></div>` : ''; }).join(''); }
+async function scDatosFoto(){ const v = $('#scV'); if (!v || !v.videoWidth) return; const W = v.videoWidth, H = v.videoHeight; await scDatosLienzo(scLienzo(v, W, H), scMini(v, W, H)); }
+async function scDatosArchivo(inp){ const f = inp.files && inp.files[0]; if (!f) return; try { const cv = (await scArchivo(f))[0]; await scDatosLienzo(scLienzo(cv, cv.width, cv.height), scMini(cv, cv.width, cv.height)); } catch(e){ toast('No se pudo leer el archivo'); } }
+async function scDatosLienzo(cv, mini){
+  const x = lstInit().it.find(z => z.id === SC.aviso); if (!x) return; SC.busy = true; const r = $('#scR'); if (r) r.insertAdjacentHTML('beforeend', '<div class="muted" id="scLeyendo" style="margin-top:8px">Leyendo los datos…</div>');
+  try { const t = await scOCR(cv), D = scDatosDe(t), R = scTexto(t); x.ocr = t.replace(/\s+/g, ' ').trim().slice(0, 800); x.foto = mini; if (!x.d || x.d === x.dAuto){ x.d = D.d; x.dAuto = D.d; } x.cods = D.cods; x.cand = [...R.exacto, ...R.otros].slice(0, 5).map(p => String(p[0])); guardar(); }
+  catch(e){ toast('No se pudo leer el texto'); }
+  SC.busy = false; scAvisoPintar();
+}
+function scAvisoListo(vinculado){
+  const x = lstInit().it.find(z => z.id === SC.aviso), d = $('#scAvD'); if (x && d && !vinculado){ x.d = String(d.value || '').trim().toUpperCase(); guardar(); }
+  SC.aviso = null; const r = $('#scR'); if (r){ r.classList.remove('ver'); r.innerHTML = ''; } scPintar(); scSigue(400);
 }
 function scRPintar(){
   const r = $('#scR'); if (!r) return; const S0 = SC.res; if (!S0){ r.innerHTML = ''; r.classList.remove('ver'); return; }
   const card = p => { const c = String(p[0]), d = scDonde(c), enL = lstInit().it.some(x => x.cod === c);
     return `<div class="scit"><div class="scd"><b>${esc(p[1])}</b><span>${esc(c)}${altDe(c) ? ' · prov. ' + esc(altDe(c)) : ''}${+p[2] ? ' · ' + String(+p[2]).replace('.', ',') + ' kg' : ''} · ${p[9] === 'S' ? 'sala' : 'bodega'}</span>${d.length ? `<span class="scub">📍 ${esc(d.join(' · '))}</span>` : '<span class="scub no">Sin ubicación en estantería ni naves</span>'}</div>
-      <div class="scac"><button class="b" onclick="lstAgregar('${esc(c)}');scRPintar()">${enL ? '+1 en lista' : '+ Lista'}</button><button class="b2" onclick="scAEst('${esc(c)}')">Estantería</button><button class="b2" onclick="scANave('${esc(c)}')">Nave</button></div></div>`; };
-  const L = [...S0.R.exacto, ...S0.R.otros].slice(0, 12);
-  r.innerHTML = `<div class="scrh"><span>${S0.origen === 'cod' ? 'Código' : S0.origen === 'txt' ? 'Texto leído' : 'Búsqueda'}: <b>${esc(S0.txt.length > 60 ? S0.txt.slice(0, 60) + '…' : S0.txt)}</b></span><button class="b2" onclick="scSeguir()">Seguir escaneando</button></div>
-    ${L.length ? (S0.R.exacto.length ? '' : `<div class="muted" style="font-size:12px;margin:2px 0 6px">${S0.R.otros.length} parecidos por descripción</div>`) + L.map(card).join('')
-      : `<div class="scno">No está en la base.<div class="scac"><button class="b" onclick="lstAgregar(null, SC.res.txt);scSeguir()">+ Lista como texto</button></div></div>`}`;
+      <div class="scac">${S0.bar ? `<button class="b" onclick="scVincBar('${esc(c)}')">Vincular código</button>` : `<button class="b" onclick="scALista('${esc(c)}')">${enL ? '+1 en lista' : '+ Lista'}</button><button class="b2" onclick="scAEst('${esc(c)}')">Estantería</button><button class="b2" onclick="scANave('${esc(c)}')">Nave</button>`}</div></div>`; };
+  const L = [...S0.R.exacto, ...S0.R.otros].slice(0, 12), sig = `<button class="b2" onclick="scSeguir()">${SC.modo === 'lista' ? 'Seguir' : 'Seguir buscando'}</button>`;
+  const head = `<div class="scrh"><span>${S0.origen === 'cod' ? 'Código' : S0.origen === 'txt' ? 'Texto leído' : 'Búsqueda'}: <b>${esc(S0.txt.length > 70 ? S0.txt.slice(0, 70) + '…' : S0.txt)}</b></span>${sig}</div>`;
+  if (S0.vinc){ // buscando el producto al que se vincula un código de barras
+    r.innerHTML = `<div class="scrh"><span>Vincular el código <b>${esc(S0.bar)}</b> a:</span>${sig}</div><div class="scman" style="margin-bottom:8px"><input id="scVq" placeholder="código o descripción del producto" autocomplete="off" oninput="scVincBuscar(this.value)"></div><div id="scVr"></div>`;
+    r.classList.add('ver'); setTimeout(() => { const q = $('#scVq'); if (q) q.focus(); }, 50); return;
+  }
+  r.innerHTML = head + (L.length ? (S0.R.exacto.length ? '' : `<div class="muted" style="font-size:12px;margin:2px 0 6px">${S0.R.otros.length} ${S0.R.otros.length === 1 ? 'parecido' : 'parecidos'} por descripción</div>`) + L.map(card).join('')
+      : `<div class="scno"><b style="color:var(--tx);font-size:15px">No existe en la base de datos</b><div class="scac">${S0.bar ? `<button class="b2" onclick="SC.res.vinc=1;scRPintar()">Vincular a un producto</button>` : ''}<button class="b" onclick="scNuevoLista()">+ Lista como producto nuevo</button></div></div>`);
   r.classList.add('ver');
 }
-function scSeguir(){ SC.res = null; scRPintar(); const q = $('#scQ'); if (q) q.value = ''; scPintar(); if (SC.modo === 'cod' && SC.run) scLoop(); }
-function lstAgregar(cod, txt){
+function scVincBuscar(q){ const box = $('#scVr'); if (!box) return; if (String(q).trim().length < 2){ box.innerHTML = ''; return; } const R = scBuscar(q), L = [...R.exacto, ...R.otros].slice(0, 8);
+  box.innerHTML = L.length ? L.map(p => `<div class="scit"><div class="scd"><b>${esc(p[1])}</b><span>${esc(p[0])}</span></div><div class="scac"><button class="b" onclick="scVincBar('${esc(p[0])}')">Vincular</button></div></div>`).join('') : '<p class="muted">Sin resultados.</p>'; }
+function scVincBar(cod){ const b = SC.res && SC.res.bar; if (!b) return; barMap()[b] = String(cod); guardar(); toast('Código ' + b + ' vinculado a ' + (PROD_MAP[cod] ? PROD_MAP[cod][1] : cod)); SC.res = { txt: b, origen: 'cod', R: { exacto: scCodigo(b), otros: [] } }; scRPintar(); }
+function scNuevoLista(){ const S0 = SC.res; if (!S0) return; const L = lstInit(), x = { id: uid(), cod: '', bar: S0.origen === 'cod' ? S0.txt : '', d: S0.origen === 'man' ? S0.txt.toUpperCase() : '', q: 1, ts: Date.now(), nuevo: 1 };
+  if (S0.origen === 'txt'){ const D = scDatosDe(S0.raw || S0.txt); x.d = x.dAuto = D.d; x.cods = D.cods; x.ocr = S0.txt.slice(0, 800); } if (S0.foto) x.foto = S0.foto;
+  L.it.push(x); guardar(); SC.ses.unshift({ id: x.id }); SC.res = null; scRPintar(); SC.aviso = x.id; scAvisoPintar(); scFeed(); }
+function scALista(c){ const x = lstAgregar(c); SC.ses.unshift({ id: x.id }); scRPintar(); scFeed(); }
+function scSeguir(){ SC.res = null; scRPintar(); scPintar(); if (SC.run) scLoop(); }
+function lstAgregar(cod, txt, silencio){
   const L = lstInit(), p = cod ? PROD_MAP[cod] : null, ya = cod && L.it.find(x => x.cod === cod);
-  if (ya) ya.q = (+ya.q || 1) + 1; else L.it.push({ id: uid(), cod: cod || '', d: p ? String(p[1]) : String(txt || ''), q: 1, ts: Date.now() });
-  guardar(); toast((ya ? 'Cantidad ' + ya.q + ': ' : 'Agregado a la lista: ') + (p ? p[1] : txt)); scPintar();
-  if (TAB === 'lista' && !$('#scan.ver')) vLista();
+  let x = ya; if (ya) ya.q = (+ya.q || 1) + 1; else L.it.push(x = { id: uid(), cod: cod || '', d: p ? String(p[1]) : String(txt || '').toUpperCase(), q: 1, ts: Date.now() });
+  guardar(); if (!silencio) toast((ya ? 'Cantidad ' + ya.q + ': ' : 'Agregado a la lista: ') + (p ? p[1] : txt));
+  if (TAB === 'lista' && !$('#scan.ver')) vLista(); return x;
+}
+/* vincula un producto nuevo de la lista (leído por su código de barras) con uno de la base */
+function lstVinc(id, cod){
+  const L = lstInit(), x = L.it.find(z => z.id === id); if (!x || !PROD_MAP[cod]) return;
+  if (x.bar) barMap()[x.bar] = String(cod);
+  const ya = L.it.find(z => z.cod === cod && z.id !== id);
+  if (ya){ ya.q = (+ya.q || 0) + (+x.q || 0); L.it = L.it.filter(z => z.id !== id); SC.ses.forEach(s => { if (s.id === id) s.id = ya.id; }); }
+  else { x.cod = String(cod); x.d = String(PROD_MAP[cod][1]); delete x.nuevo; delete x.cand; }
+  guardar(); toast('Vinculado: ' + PROD_MAP[cod][1]); if (TAB === 'lista' && !$('#scan.ver')) vLista();
 }
 function scAEst(c){ scCerrar(); irA('estanteria'); setTimeout(() => estUbAbrir(c), 60); }
 function scANave(c){ scCerrar(); NV.poner = c; NV.sel = null; irA('naves'); }
 /* ---- página Lista ---- */
+let LST_V = null; // producto nuevo que se está vinculando
 function vLista(){
-  const L = lstInit(), it = L.it; let kg = 0;
+  const L = lstInit(), it = L.it, nN = it.filter(x => !x.cod || !PROD_MAP[x.cod]).length, cam = scCam(); let kg = 0;
   const filas = it.map((x, i) => { const p = x.cod ? PROD_MAP[x.cod] : null, w = p ? (+p[2] || 0) * (+x.q || 0) : 0; kg += w; const d = x.cod ? scDonde(x.cod) : [];
-    return `<tr><td class="muted">${i + 1}</td><td style="white-space:nowrap">${x.cod ? `<b>${esc(x.cod)}</b>` : '<span class="muted">sin código</span>'}</td><td>${esc(p ? p[1] : x.d)}${x.cod && !p ? ' <span class="muted">(no está en la base)</span>' : ''}</td><td class="muted" style="font-size:12px">${esc(d.join(' · '))}</td>
+    const cod = x.cod ? `<b>${esc(x.cod)}</b>` : x.bar ? `<span class="muted" title="Código de barras">${esc(x.bar)}</span>` : '<span class="muted">sin código</span>';
+    const des = p ? esc(p[1]) : `<div class="lstnv"><span class="lstw">⚠ No está en la base</span><input value="${esc(x.d || '')}" placeholder="descripción" onchange="lstD('${x.id}',this.value)">
+      <div class="row" style="gap:6px;margin-top:4px;align-items:center">${x.foto ? `<img src="${x.foto}" class="lstmini" onclick="lstFoto('${x.id}')" alt="">` : ''}<label class="b2" style="cursor:pointer;padding:3px 9px">${cam ? 'Fotografiar datos' : 'Subir datos'}<input type="file" accept="image/*${cam ? '' : ',application/pdf,.pdf'}" ${cam ? 'capture="environment"' : ''} style="display:none" onchange="lstDatos('${x.id}',this)"></label>
+      ${x.bar ? `<button class="b2" style="padding:3px 9px" onclick="LST_V='${x.id}';vLista()">Vincular</button>` : ''}</div>
+      ${x.cand && x.cand.length ? `<div class="muted" style="font-size:12px;margin-top:6px">¿Es alguno de estos?</div>${x.cand.slice(0, 3).filter(k => PROD_MAP[k]).map(k => `<a href="#" class="lstcand" title="${esc(PROD_MAP[k][1])}" onclick="event.preventDefault();lstVinc('${x.id}','${esc(k)}')">${esc(PROD_MAP[k][1])}</a>`).join('')}` : ''}
+      ${LST_V === x.id ? `<div style="margin-top:6px"><input id="lstVq" placeholder="busca el producto para vincular el código ${esc(x.bar)}" autocomplete="off" oninput="lstVBuscar('${x.id}',this.value)"><div id="lstVr"></div></div>` : ''}</div>`;
+    return `<tr${p ? '' : ' class="lstnew"'}><td class="muted">${i + 1}</td><td style="white-space:nowrap">${cod}</td><td>${des}</td><td class="muted" style="font-size:12px">${esc(d.join(' · '))}</td>
       <td><input type="number" min="0" step="any" value="${esc(x.q)}" style="width:70px" onchange="lstQ('${x.id}',this.value)"></td><td style="text-align:right;white-space:nowrap">${w ? w.toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' kg' : ''}</td>
       <td><button class="b2" style="padding:3px 9px" onclick="lstQuitar('${x.id}')" aria-label="Quitar">✕</button></td></tr>`; }).join('');
-  $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Lista (${it.length})</h2>
-      <div class="row" style="gap:6px"><button class="b" onclick="scAbrir('cod')">📷 Escanear</button><button class="b2" onclick="scAbrir('txt')">Leer texto</button>
+  $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Lista (${it.length})${nN ? ` <span class="lstw" style="font-size:13px;font-weight:600">${nN} sin registrar</span>` : ''}</h2>
+      <div class="row" style="gap:6px"><button class="b" onclick="scAbrir('lista')">${cam ? scIco.cam + ' Escanear' : scIco.sub + ' Subir archivos'}</button>
       ${it.length ? `<button class="b2" onclick="lstImprimir()">Imprimir</button><button class="b2" onclick="lstCopiar()">Copiar</button><button class="b2" onclick="lstEtiquetas()">Etiquetas</button><button class="b2" onclick="lstVaciar()">Vaciar</button>` : ''}</div></div>
     ${it.length ? `<table style="width:100%;margin-top:12px"><thead><tr><th>#</th><th>Código</th><th>Descripción</th><th>Ubicación</th><th>Cant.</th><th style="text-align:right">Peso</th><th></th></tr></thead><tbody>${filas}</tbody>
       <tfoot><tr><td colspan="5" style="text-align:right"><b>Peso total</b></td><td style="text-align:right;white-space:nowrap"><b>${kg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} kg</b></td><td></td></tr></tfoot></table>`
-      : '<p class="muted" style="margin-top:10px">La lista está vacía. Escanea códigos o etiquetas, o agrega desde el buscador.</p>'}
+      : `<p class="muted" style="margin-top:10px">La lista está vacía. ${cam ? 'Escanea códigos o etiquetas' : 'Sube fotos o PDF de etiquetas'}, o agrega desde el buscador.</p>`}
     <div class="row" style="margin-top:12px"><label style="flex:1">Agregar por código o descripción<input id="lstQ" placeholder="ej: 40143000 o cemento" autocomplete="off" oninput="lstBuscar(this.value)"></label></div><div id="lstR"></div></div>`;
+  if (LST_V){ const q = $('#lstVq'); if (q) q.focus(); }
 }
+function lstVBuscar(id, q){ const box = $('#lstVr'); if (!box) return; if (String(q).trim().length < 2){ box.innerHTML = ''; return; } const R = scBuscar(q), L = [...R.exacto, ...R.otros].slice(0, 8);
+  box.innerHTML = L.length ? L.map(p => `<div class="scit" style="margin-top:6px"><div class="scd"><b>${esc(p[1])}</b><span>${esc(p[0])}</span></div><div class="scac"><button class="b2" onclick="LST_V=null;lstVinc('${id}','${esc(p[0])}')">Vincular</button></div></div>`).join('') : '<div class="muted" style="margin-top:6px">Sin resultados</div>'; }
+function lstD(id, v){ const x = lstInit().it.find(z => z.id === id); if (!x) return; x.d = String(v || '').trim().toUpperCase(); guardar(); }
+async function lstDatos(id, inp){
+  const x = lstInit().it.find(z => z.id === id), f = inp.files && inp.files[0]; if (!x || !f) return; toast('Leyendo los datos…');
+  try { const cv = (await scArchivo(f))[0], t = await scOCR(scLienzo(cv, cv.width, cv.height)), D = scDatosDe(t), R = scTexto(t);
+    x.ocr = t.replace(/\s+/g, ' ').trim().slice(0, 800); x.foto = scMini(cv, cv.width, cv.height); if (!x.d || x.d === x.dAuto){ x.d = D.d; x.dAuto = D.d; } x.cods = D.cods; x.cand = [...R.exacto, ...R.otros].slice(0, 5).map(p => String(p[0])); guardar(); toast(x.cand.length ? 'Datos leídos; revisa si es alguno de los sugeridos' : 'Datos leídos'); }
+  catch(e){ console.error(e); toast('No se pudo leer el archivo'); }
+  vLista();
+}
+function lstFoto(id){ const x = lstInit().it.find(z => z.id === id); if (!x || !x.foto) return; const w = window.open(''); if (w){ w.document.write(`<title>Foto</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${x.foto}" style="max-width:100%;max-height:100vh"></body>`); w.document.close(); } }
 function lstBuscar(q){ const r = $('#lstR'); if (!r) return; if (String(q).trim().length < 2){ r.innerHTML = ''; return; } const R = scBuscar(q), L = [...R.exacto, ...R.otros].slice(0, 10);
   r.innerHTML = L.length ? L.map(p => `<div class="scit" style="margin-top:6px"><div class="scd"><b>${esc(p[1])}</b><span>${esc(p[0])}</span></div><div class="scac"><button class="b2" onclick="lstAgregar('${esc(p[0])}')">+ Lista</button></div></div>`).join('')
-    : `<div class="muted" style="margin-top:6px">Sin resultados · <a href="#" onclick="event.preventDefault();lstAgregar(null,$('#lstQ').value)">agregar como texto</a></div>`; }
+    : `<div class="muted" style="margin-top:6px">Sin resultados · <a href="#" onclick="event.preventDefault();lstNuevo($('#lstQ').value)">agregar como producto nuevo</a></div>`; }
+function lstNuevo(t){ t = String(t || '').trim(); if (!t) return; lstInit().it.push({ id: uid(), cod: '', bar: '', d: t.toUpperCase(), q: 1, ts: Date.now(), nuevo: 1 }); guardar(); vLista(); }
 function lstQ(id, v){ const x = lstInit().it.find(z => z.id === id); if (!x) return; x.q = Math.max(0, +String(v).replace(',', '.') || 0); guardar(); vLista(); }
 function lstQuitar(id){ const L = lstInit(); L.it = L.it.filter(z => z.id !== id); guardar(); vLista(); }
 function lstVaciar(){ if (!confirm('¿Vaciar la lista? Se quitan todos los productos.')) return; lstInit().it = []; guardar(); vLista(); }
-function lstTexto(){ return lstInit().it.map(x => { const p = x.cod ? PROD_MAP[x.cod] : null; return [x.cod || '', p ? p[1] : x.d, x.q].join('\t'); }).join('\n'); }
+const lstCod = x => x.cod || (x.bar ? x.bar + ' (barra)' : '');
+const lstDes = x => { const p = x.cod ? PROD_MAP[x.cod] : null; return p ? p[1] : (x.d || '') + ' [no está en la base]'; };
+function lstTexto(){ return lstInit().it.map(x => [lstCod(x), lstDes(x), x.q].join('\t')).join('\n'); }
 function lstCopiar(){ const t = 'Código\tDescripción\tCantidad\n' + lstTexto(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Lista copiada (se puede pegar en Excel)'), () => toast('No se pudo copiar')); }
 function lstEtiquetas(){ const it = lstInit().it.filter(x => x.cod && PROD_MAP[x.cod]); if (!it.length) return toast('La lista no tiene productos de la base'); irA('etiquetado'); ETQ.multi = true; ETQ.it = []; it.forEach(x => etqAdd(x.cod)); etqRe(); toast(it.length + ' productos pasados a Etiquetado'); }
 function lstImprimir(){
   const it = lstInit().it; let kg = 0;
-  const rows = it.map((x, i) => { const p = x.cod ? PROD_MAP[x.cod] : null, w = p ? (+p[2] || 0) * (+x.q || 0) : 0; kg += w; return `<tr><td>${i + 1}</td><td>${esc(x.cod || '')}</td><td>${esc(p ? p[1] : x.d)}</td><td>${esc(x.cod ? scDonde(x.cod).join(' · ') : '')}</td><td style="text-align:right">${esc(x.q)}</td><td style="text-align:right">${w ? w.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : ''}</td></tr>`; }).join('');
+  const rows = it.map((x, i) => { const p = x.cod ? PROD_MAP[x.cod] : null, w = p ? (+p[2] || 0) * (+x.q || 0) : 0; kg += w; return `<tr><td>${i + 1}</td><td>${esc(lstCod(x))}</td><td>${esc(lstDes(x))}</td><td>${esc(x.cod ? scDonde(x.cod).join(' · ') : '')}</td><td style="text-align:right">${esc(x.q)}</td><td style="text-align:right">${w ? w.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : ''}</td></tr>`; }).join('');
   const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lista ${new Date().toLocaleDateString('es-CL')}</title><style>@page{size:letter;margin:14mm}body{font:12px "Segoe UI",Arial,sans-serif;color:#0f172a}h1{font-size:17px;margin:0 0 2px}p{margin:0 0 10px;color:#64748b}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #d5dbe5;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-size:11px}tfoot td{font-weight:700;border-top:2px solid #1e3a6e}</style></head><body>
     <h1>Lista de productos</h1><p>${new Date().toLocaleString('es-CL')} · ${it.length} productos</p>
