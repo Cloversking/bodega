@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="b0b2ac43e9">
+<meta name="bodega-ver" content="03b7056fb9">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -94,7 +94,7 @@ body{padding-bottom:86px}
 .accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.acc{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;background:#f8faff;border:1px solid #d6e0f0;border-radius:10px;padding:0 14px;cursor:pointer;font-size:14px;color:var(--az);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.acc:hover{background:#eef3fb}.acc span{font-size:18px}
 
 /* ===== Tema 2026-11-30: más limpio ===== */
-.rcGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.rcH{font:600 12px "Segoe UI",system-ui,sans-serif;color:#64748b;text-align:center;text-transform:capitalize;padding:2px 0}
+.rcPt{display:none}.rcGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.rcH{font:600 12px "Segoe UI",system-ui,sans-serif;color:#64748b;text-align:center;text-transform:capitalize;padding:2px 0}
 .rcD{min-height:78px;border:1px solid #e3e7ee;border-radius:8px;padding:4px 6px;cursor:pointer;overflow:hidden;background:#fff}.rcD:hover{border-color:#94a3b8}.rcOut{background:#f8fafc;border-color:#f1f5f9;cursor:default}
 .rcN{font-weight:600;font-size:12px;color:#334155}.rcT{font-weight:600;font-size:13px;color:#1e293b;white-space:nowrap}.rcS{font-size:11px;color:#64748b}
 .rcHoy{box-shadow:inset 0 0 0 2px #2563eb}
@@ -107,6 +107,8 @@ body{padding-bottom:86px}
 .rcLey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:#475569}.rcLey i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #cbd5e1;margin-right:5px;vertical-align:-1px}.rcLey i.rcLfi{background:#fff;border:2px solid #b91c1c}.rcLey i.rcLfn{background:#fff;border:2px solid #ea580c}
 @media (max-width:700px){.rmbar>.eseg{max-width:100%;overflow-x:auto;scrollbar-width:none}.rmbar>.eseg button{white-space:nowrap;flex:none}.rcD{min-height:58px;padding:3px}.rcT{font-size:10.5px;white-space:normal}.rcS{display:none}.rcW .rcS{display:block}.rcF{font-size:9px}.rcSem{grid-template-columns:1fr}.rcW{min-height:0}}
 .rmbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}.rmmes{display:flex;align-items:center;gap:6px}.rmmes span{min-width:150px;text-align:center;font-weight:600}.rmmes .b2{padding:5px 11px}
+.rmhero{position:relative}.rmhx{position:absolute;top:12px;right:14px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer}.rmhx:hover{background:rgba(255,255,255,.22)}
+.rmcerr{padding:12px 24px!important}.rmcerr .rmprog,.rmcerr .rmkpis,.rmcerr .rmh1>span:not(:first-child){display:none!important}.rmcerr .rmh1{flex-direction:row;align-items:baseline;gap:12px}.rmcerr .rmh1 b{font-size:24px}
 .rmhero{background:linear-gradient(135deg,#1e3a6e,#2b5aa8);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:16px;box-shadow:0 8px 24px rgba(30,58,110,.25)}
 .rmh1{display:flex;flex-direction:column;gap:2px}.rmh1 .muted{color:#c7d6f2!important;font-size:13px;text-transform:none}.rmh1 b{font-size:40px;letter-spacing:-.02em;line-height:1.1}.rmh1 .ok{color:#86efac;font-weight:600}.rmh1 .warn{color:#fde68a;font-weight:600}
 .rmprog{margin-top:14px}.rmpb{height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.rmpb i{display:block;height:100%;background:#93c5fd}
@@ -4718,6 +4720,7 @@ function remuLiqTabla(D, R){
     ${c.otros.filter(b => n(b.m)).map(b => f(esc(b.n), n(b.m), true)).join('')}${n(aj.ant) ? f('Anticipo / préstamo', n(aj.ant), true) : ''}${n(aj.otD) ? f('Otros descuentos', n(aj.otD), true) : ''}
     ${tot('TOTAL DESCUENTOS', R.descLeg + R.otros, true)}<tr class="lqliq"><td>TOTAL LÍQUIDO A PAGAR</td><td class="num">${fmt(R.liquido, 0)}</td></tr></tbody></table>`;
 }
+const REMU_AB = panelObj('remu', { hero: true });
 function remuHtmlLiq(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
   const c = D.c, O = (D.of || {})[ym], hoyI = iso(new Date()), ult = iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)), esActual = hoyI.slice(0, 7) === ym, pasado = hoyI > ult;
@@ -4729,7 +4732,7 @@ function remuHtmlLiq(D){
   const titulo = O ? 'Pagado en ' + mesTxt : pasado ? 'Pago calculado de ' + mesTxt : 'Pago estimado a fin de ' + mesTxt;
   const valor = O ? n(O.liquido) : R.liquido;
   const dif = O ? n(O.liquido) - R.liquido : null;
-  return `<div class="rmhero">
+  return `<div class="rmhero ${REMU_AB.hero ? '' : 'rmcerr'}"><button class="rmhx" title="${REMU_AB.hero ? 'Colapsar' : 'Expandir'}" onclick="REMU_AB.hero=!REMU_AB.hero;vRemu()">${REMU_AB.hero ? '▾' : '▸'}</button>
       <div class="rmh1"><span class="muted">${titulo}</span><b>$${fmt(valor, 0)}</b>
         ${O ? `<span class="${Math.abs(dif) < 2 ? 'ok' : 'warn'}">${Math.abs(dif) < 2 ? '✔ Coincide con el cálculo del sistema' : `El sistema calculaba $${fmt(R.liquido, 0)} (${dif > 0 ? '+' : '−'}$${fmt(Math.abs(dif), 0)})`}</span>`
           : `<span class="muted">${esActual ? `Faltan ${diasMes - diaHoy} día(s) para fin de mes · ${R.heMin ? `incluye ${hhmm(R.heMin)} h extra` : 'sin horas extra anotadas'}` : pasado ? 'Sube la liquidación en la pestaña Liquidaciones para cotejarla' : 'Proyección según contrato y turnos'}</span>`}</div>
@@ -4800,7 +4803,8 @@ function remuHtmlOf(D){
 }
 /* ===================== Remuneración › Calendario (solo mis turnos) ===================== */
 const REMU_CAL_EST = { libre: ['Libre', 'rcLib'], feriado: ['Feriado', 'rcFer'], cumple: ['Cumpleaños', 'rcCum'], falta: ['Falta', 'rcFal'], licencia: ['Licencia', 'rcLic'], vacaciones: ['Vacaciones', 'rcVac'], permiso: ['Permiso', 'rcPer'] };
-function remuCalDias(D, yms){ const M = new Map(); yms.forEach(ym => { const R = remuCalc(D, ym); if (!R.err) R.dias.forEach(x => { if (x.enMes && x.est !== 'fuera') M.set(x.di, x); }); }); return M; }
+function remuCalDias(D, yms){ const M = new Map(), Dc = { ...D, c: { ...D.c, ini: '', fin: '' } }; // el calendario muestra los turnos aunque el contrato termine
+  yms.forEach(ym => { const R = remuCalc(Dc, ym); if (!R.err) R.dias.forEach(x => { if (x.enMes && x.est !== 'fuera') M.set(x.di, x); }); }); return M; }
 function remuCalInfo(x){ // qué mostrar en un día
   if (!x) return { cls: 'rcNada', t: '', sub: '' };
   const est = x.r && x.r.t && REMU_CAL_EST[x.r.t] ? x.r.t : x.est;
@@ -4852,10 +4856,31 @@ function remuHtmlCal(D){
   }
   const ley = [['rcMan', 'Mañana'], ['rcTar', 'Tarde'], ['rcDob', 'Doble turno'], ['rcLib', 'Libre'], ['rcFer', 'Feriado no trabajado'], ['rcFal', 'Falta'], ['rcLic', 'Licencia'], ['rcVac', 'Vacaciones'], ['rcPer', 'Permiso']];
   return `<div class="card"><div class="rmbar" style="margin-bottom:12px"><div class="eseg">${[['mes', 'Mes'], ['sem', 'Semana'], ['anio', 'Año']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" onclick="remuCalIr('${k}')">${l}</button>`).join('')}</div>
-    <div class="rmmes"><button class="b2" onclick="remuCalNav(-1)" title="Anterior">‹</button><span>${esc(titulo)}</span><button class="b2" onclick="remuCalNav(1)" title="Siguiente">›</button><button class="b2" onclick="remuCalHoy()">Hoy</button></div></div>
-    ${cuerpo}
-    <div class="rcLey">${ley.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}<span><i class="rcLfi"></i>Feriado irrenunciable</span><span><i class="rcLfn"></i>Feriado</span></div></div>`;
+    <div class="rmmes"><button class="b2" onclick="remuCalNav(-1)" title="Anterior">‹</button><span>${esc(titulo)}</span><button class="b2" onclick="remuCalNav(1)" title="Siguiente">›</button><button class="b2" onclick="remuCalHoy()">Hoy</button></div><span style="flex:1"></span><button class="b2" onclick="remuCalImprimir()">Imprimir</button><button class="b2 rcWa" onclick="remuCalWhatsapp()">WhatsApp</button></div>
+    <div id="rcCuerpo"><h2 class="rcPt">${esc(remuCalQuien(D))} · ${esc(titulo)}</h2>${cuerpo}
+    <div class="rcLey">${ley.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}<span><i class="rcLfi"></i>Feriado irrenunciable</span><span><i class="rcLfn"></i>Feriado</span></div></div></div>`;
 }
+const remuCalQuien = D => { const p = S.personal.find(x => x.id === D.pid); return 'Turnos de ' + (p ? nombreCorto(p.nombre) : ''); };
+function remuCalImprimir(){
+  const c = $('#rcCuerpo'); if (!c) return; const w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
+  const css = [...document.querySelectorAll('style')].map(x => x.outerHTML).join('');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc($('.rcPt').textContent)}</title>${css}<style>@page{size:letter ${REMU.calV === 'sem' ? 'landscape' : 'portrait'};margin:10mm} body{background:#fff;padding:0;margin:0} *{-webkit-print-color-adjust:exact;print-color-adjust:exact} .rcPt{display:block!important;margin:0 0 10px;font-size:18px} .rcD{cursor:default;min-height:70px} .rcSem{grid-template-columns:repeat(7,minmax(0,1fr))!important} .rcS{display:block!important}</style></head><body>${c.innerHTML}</body></html>`);
+  w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 400);
+}
+function remuCalTexto(){
+  const D = REMU.d, v = REMU.calV, linea = (di, x) => { const I = remuCalInfo(x), z = ferDe(di), d = deIso(di);
+    const t = !x ? 'sin turno' : REMU_CAL_EST[x.r && x.r.t && REMU_CAL_EST[x.r.t] ? x.r.t : x.est] ? I.t : `${I.t} (${I.sub.split(' · ')[0] || 'turno'})`;
+    return `${DIAS3[(d.getDay() + 6) % 7]} ${di.slice(8)}/${di.slice(5, 7)}: ${t}${z ? ` · ${z.n}${z.irr ? ' (irrenunciable)' : ''}` : ''}`; };
+  const tit = $('.rcPt') ? $('.rcPt').textContent : remuCalQuien(D);
+  let L = [], tot = 0;
+  if (v === 'anio'){ const Y = +REMU.ym.slice(0, 4), ms = [...Array(12)].map((_, i) => `${Y}-${String(i + 1).padStart(2, '0')}`), M = remuCalDias(D, ms);
+    ms.forEach(ym => { let h = 0, d = 0; M.forEach((x, di) => { if (di.slice(0, 7) === ym){ h += x.real; if (x.real > 0) d++; } }); tot += h; if (!d) return;
+      L.push(`${new Date(Y, +ym.slice(5) - 1, 1).toLocaleDateString('es-CL', { month: 'long' }).replace(/^./, c => c.toUpperCase())}: ${d} días, ${fmt(h / 60, 1)} h`); }); }
+  else { const ds = v === 'sem' ? [...Array(7)].map((_, i) => fechaDia(REMU.calSem, i)) : (() => { const [y, m] = REMU.ym.split('-').map(Number), n0 = new Date(y, m, 0).getDate(); return [...Array(n0)].map((_, i) => `${REMU.ym}-${String(i + 1).padStart(2, '0')}`); })();
+    const M = remuCalDias(D, [...new Set(ds.map(x => x.slice(0, 7)))]); ds.forEach(di => { const x = M.get(di); if (x) tot += x.real; L.push(linea(di, x)); }); }
+  return `*${tit}*\n${L.join('\n')}\nTotal: ${fmt(tot / 60, 1)} h`;
+}
+function remuCalWhatsapp(){ window.open('https://wa.me/?text=' + encodeURIComponent(remuCalTexto()), '_blank'); }
 function remuHtmlReg(D){
   const ym = REMU.ym, R = remuCalc(D, ym); if (R.err) return `<div class="card"><p class="warn">${R.err}</p></div>`;
   const ES = [['', 'Según turno'], ['falta', 'Falta'], ['licencia', 'Licencia médica'], ['vacaciones', 'Vacaciones'], ['permiso', 'Permiso con goce'], ['libre', 'No trabajé (aunque el turno decía)']];
