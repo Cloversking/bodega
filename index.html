@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="5da978409c">
+<meta name="bodega-ver" content="f93801d774">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -841,14 +841,26 @@ function limpiables(){
     b.addEventListener('click', () => { el.value = ''; ['input', 'change', 'keyup'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); ver(); el.focus(); });
   });
 }
+/* estado de los paneles (colapsado/expandido): en la nube, por usuario, igual en todos los equipos */
+const panelUsr = () => USER ? String(USER.id || USER.u || USER.nombre) : '';
+function panelEst(){ if (!S || !USER) return null; S.paneles = S.paneles || {}; const u = panelUsr(); if (!S.paneles[u]){ S.paneles[u] = {}; // trae lo que este equipo tenía guardado antes
+    try { Object.keys(localStorage).filter(k => k.startsWith('bodega_col_') && k !== 'bodega_col_rec').forEach(k => { if (localStorage.getItem(k) === '1') S.paneles[u][k.slice(11)] = 1; localStorage.removeItem(k); }); } catch(e){}
+    nubeProgramar(); }
+  return S.paneles[u]; }
+function panelCerrado(k){ const m = panelEst(); return !!(m && m[k]); }
+function panelGuardar(k, c){ const m = panelEst(); if (!m || !!m[k] === !!c) return; if (c) m[k] = 1; else delete m[k]; nubeProgramar(); }
+/* secciones desplegables (<details>): abierto/cerrado guardado igual que los paneles; def = cómo parten si nunca se tocaron */
+function panelObj(pre, def){ return new Proxy({}, {
+  get: (_, k) => { const m = panelEst(), v = m && m['ab_' + pre + '_' + String(k)]; return v === undefined ? !!def[k] : !!v; },
+  set: (_, k, v) => { const m = panelEst(); if (!m) return true; const key = 'ab_' + pre + '_' + String(k), n = v ? 1 : 0; if (m[key] !== n){ if (!!def[k] === !!v) delete m[key]; else m[key] = n; nubeProgramar(); } return true; } }); }
 function colapsables(){
   document.querySelectorAll('#main .card').forEach(card => {
     const f = card.firstElementChild; if (!f || card.dataset.col) return;
     const h = f.tagName === 'H2' ? f : (f.querySelector(':scope > h2') || (f.tagName === 'DETAILS' ? null : null)); if (!h) return;
     if (/^\p{Extended_Pictographic}/u.test(h.textContent.trim())) [...h.childNodes].some(n => { if (n.nodeType === 3 && n.textContent.trim()){ n.textContent = n.textContent.replace(/^\s*(\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u, ''); return true; } return false; });
-    card.dataset.col = 1; const key = 'bodega_col_' + TAB + '_' + h.textContent.replace(/\(\d+\)|\d+/g, '').trim().slice(0, 40);
-    f.classList.add('colhdr'); h.classList.add('colh'); try { if (localStorage.getItem(key) === '1') card.classList.add('cerr'); } catch(e){}
-    f.addEventListener('click', ev => { if (ev.target.closest('button,a,input,select,label,textarea') || (f !== h && !ev.target.closest('h2'))) return; card.classList.toggle('cerr'); try { localStorage.setItem(key, card.classList.contains('cerr') ? '1' : ''); } catch(e){} });
+    card.dataset.col = 1; const key = TAB + '_' + h.textContent.replace(/\(\d+\)|\d+/g, '').trim().slice(0, 40);
+    f.classList.add('colhdr'); h.classList.add('colh'); if (panelCerrado(key)) card.classList.add('cerr');
+    f.addEventListener('click', ev => { if (ev.target.closest('button,a,input,select,label,textarea') || (f !== h && !ev.target.closest('h2'))) return; card.classList.toggle('cerr'); panelGuardar(key, card.classList.contains('cerr')); });
   });
   document.querySelectorAll('#main button.b, #main button.b2, #main a.b2').forEach(b => { if (b.dataset.le) return; b.dataset.le = 1; const n = [...b.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (n && /^\s*(\p{Extended_Pictographic}|[\u2190-\u21FF\u2700-\u27BF\u2B00-\u2BFF])/u.test(n.textContent) && /[a-záéíóúñ]{2}/i.test(n.textContent)) n.textContent = n.textContent.replace(/^\s*(\p{Extended_Pictographic}|[\u2190-\u21FF\u2700-\u27BF\u2B00-\u2BFF]|\uFE0F|\u200D)+\s*/u, ''); });
   limpiables();
@@ -1493,7 +1505,7 @@ function estVistaPaso(dir){ /* ◀ ▶: grupo anterior/siguiente, o desplaza el 
   estVistaGuardar(); vEstanteria();
 }
 let EST_ESC = 1.5, EST_SEL = [], EST_MODO = null, EST_BUS = '', EST_PF = { q: '', f: '', s: '', sin: false }, EST_AF = { q: '', f: '', s: '', sin: true, sig: true }, EST_ACT = null, EST_MOV = null, EST_NF = '', EST_NS = '';
-let EST_OPEN = { plano: true, busca: true };
+const EST_OPEN = panelObj('est', { plano: true, busca: true });
 let EST_IMP = { modo: 'producto', color: true, txt: true, leyenda: false, listado: false, alc: 'all1', papel: 'A4', grupos: [], desde: 1, hasta: 30 };
 const oscuro = h => { const v = parseInt(String(h).slice(1), 16); return ((v >> 16) * 299 + ((v >> 8 & 255) * 587) + (v & 255) * 114) / 1000 < 125; };
 const pad2 = v => String(v).padStart(2, '0');
@@ -2360,7 +2372,7 @@ function estCant(id, c, v){
   if (t === '') delete e.cant[id][c]; else { const q = Number(t); if (isNaN(q) || q < 0){ toast('Cantidad no válida'); return vEstanteria(); } e.cant[id][c] = q; }
   if (!Object.keys(e.cant[id]).length) delete e.cant[id]; guardar(); vEstanteria();
 }
-let EST_CFAB = { f: true, s: false, h: false, m: false }, EST_CFQ = '';
+const EST_CFAB = panelObj('estcf', { f: true, s: false, h: false, m: false }); let EST_CFQ = '';
 function estConfHTML(){
   const e = estInit(), fams = estFams(e), subs = [...new Set(Object.values(e.prods).map(p => subKey(p.f, p.s)))].sort();
   const sec = (k, t, n, body) => `<details ${EST_CFAB[k] ? 'open' : ''} ontoggle="EST_CFAB['${k}']=this.open" style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:8px"><summary style="cursor:pointer;padding:8px 10px;font-weight:600;color:var(--az)">${t}${n != null ? ` <span class="muted" style="font-weight:400">(${n})</span>` : ''}</summary><div style="padding:0 10px 10px">${body}</div></details>`;
@@ -2482,7 +2494,7 @@ const ETQ_MOD = {
 const ETQ_ORDEN = ['carton', 'nomastyl', 'policarbonato', 'dvp', 'metalcon', 'tubulares', 'libre'];
 
 let ETQ = { pl: '', fuente: 'orig', m: 'nomastyl', it: [], multi: false, or: 'auto', pa: 'carta', mg: 5, sp: 0, w: 96.1, q: '', libre: { W: 134.7, H: 35, ar: 'abajo', ft: false, fz: 0 } };
-let ETQ_OPEN = { mod: true, hoja: true, prod: true, imp: true, prev: true };
+const ETQ_OPEN = panelObj('etq', { mod: true, hoja: true, prod: true, imp: true, prev: true });
 const ETQ_F = {}; let ETQ_FL = false;
 const etqN = n => +(+n).toFixed(1);
 const etqPanel = (k, t, b) => `<details class="card" ${ETQ_OPEN[k] ? 'open' : ''} ontoggle="ETQ_OPEN['${k}']=this.open"><summary style="cursor:pointer;font-weight:bold;color:var(--az);font-size:16px">${t}</summary><div style="margin-top:10px">${b}</div></details>`;
@@ -3220,8 +3232,10 @@ function ferNormalizar(x){
   [2026, 2027, new Date().getFullYear()].forEach(y => { if (!x.feriados[y]) x.feriados[y] = feriadosCalc(y); });
   ferRecalc(x);
 }
+const ferDe = di => (S.feriados[di.slice(0, 4)] || []).find(x => x.f === di) || null;
+const ferTh = di => { const z = ferDe(di); return z ? ` class="${z.irr ? 'thfi' : 'thfn'}" title="Feriado${z.irr ? ' irrenunciable' : ''}: ${esc(z.n || '')}"` : ''; };
 const ferNombre = di => { const z = (S.feriados[di.slice(0, 4)] || []).find(x => x.f === di); return z ? z.n : ''; };
-let FER_Y = null, FER_ABIERTO = false; // año que se ve en la lista de feriados
+let FER_Y = null; const TUR_AB = panelObj('tur', { conf: true, fer: false }); // año que se ve en la lista de feriados
 function ferCargar(y){
   y = +y; if (!(y >= 2026 && y <= 2099)) return toast('Año no válido');
   const ya = S.feriados[y], man = (ya || []).filter(z => z.man);
@@ -3242,7 +3256,7 @@ function ferHtml(){
   return `<b>Feriados</b> <span class="muted">(si no se trabaja, queda libre y pagado; los irrenunciables vienen como no trabajados)</span>
     <div class="row" style="margin:6px 0;align-items:center;gap:6px">${anios.map(a => `<button class="b2 ${a === y ? 'on' : ''}" style="padding:4px 11px" onclick="FER_Y=${a};vTurnos()">${a}</button>`).join('')}
       <button class="b2" style="padding:4px 11px" title="Calcula y carga todos los feriados legales de ese año" onclick="ferCargar(${sig})">Cargar ${sig}</button></div>
-    <details ${FER_ABIERTO ? 'open' : ''} ontoggle="FER_ABIERTO=this.open"><summary style="cursor:pointer;color:var(--az);font-size:13px">${L.length} feriados en ${y} · ver y editar</summary>
+    <details ${TUR_AB.fer ? 'open' : ''} ontoggle="TUR_AB.fer=this.open"><summary style="cursor:pointer;color:var(--az);font-size:13px">${L.length} feriados en ${y} · ver y editar</summary>
     <table style="width:auto;margin-top:4px"><tbody>${L.map(z => { const d = deIso(z.f); return `<tr><td style="white-space:nowrap">${FER_DIAS[d.getDay()].slice(0, 3)} ${z.f.split('-').reverse().join('-')}</td><td>${esc(z.n)}${z.irr ? ' <span class="tag REVISAR">irr.</span>' : ''}${z.man ? ' <span class="muted">(agregado)</span>' : ''}</td><td>${ferSel(z.f)}</td><td><button class="bx" title="Quitar" onclick="ferQuitar('${y}','${z.f}')">✕</button></td></tr>`; }).join('') || '<tr><td class="muted">Sin feriados cargados.</td></tr>'}</tbody></table>
     <div class="row" style="margin-top:6px;align-items:flex-end"><label>Fecha<input type="date" id="ferF" min="2026-01-01" max="2099-12-31"></label><label>Feriado especial (elección, etc.)<input id="ferN" placeholder="Nombre"></label>
       <label style="flex-direction:row;align-items:center;gap:5px;color:var(--tx);font-size:13px"><input type="checkbox" id="ferI"> Irrenunciable</label><button class="b2" onclick="ferAgregar()">+ Agregar</button>
@@ -3469,7 +3483,7 @@ function confTurnosHtml(){
       <label>Ese día el turno de mañana es<select id="defMan"><option>A</option><option>B</option></select></label>
       <button class="b" onclick="crearTurnoDef()">Crear turnos definitivos</button></div>
       <span class="muted">${PRE_OK ? 'Mientras no los crees, todos trabajan el horario único de arriba (pruebas).' : 'Antes de crearlos, anota en Personal el turno (A o B) y el día de descanso de cada trabajador. Parten un lunes.'} Al crearlos quedan bloqueados la fecha de inicio, el turno de mañana y el día de descanso de cada trabajador.</span></div>`;
-  return `<details class="card noprint" ${CONF_ABIERTA ? 'open' : ''} ontoggle="CONF_ABIERTA=this.open"><summary style="cursor:pointer;font-weight:bold;color:var(--az);font-size:16px">⚙ Configuración de turnos</summary><div style="margin-top:10px">
+  return `<details class="card noprint" ${TUR_AB.conf ? 'open' : ''} ontoggle="TUR_AB.conf=this.open"><summary style="cursor:pointer;font-weight:bold;color:var(--az);font-size:16px">⚙ Configuración de turnos</summary><div style="margin-top:10px">
     ${PRE_OK ? `<b>Horario único previo a la apertura</b> <span class="muted">(desde el 09-11-2026, todos los trabajadores; sábado y domingo libres)</span>
     <table style="width:auto;margin-top:4px">${cab}<tbody>${fila('Lunes a jueves', P.lj, 'TT.pre.lj')}${fila('Viernes', P.vi, 'TT.pre.vi')}</tbody></table>
     <hr style="margin:12px 0">` : ''}${def}
@@ -3511,7 +3525,7 @@ function vTurnos(){
     if (a.t && ASIST_T[a.t]) return `<td colspan="3" class="tasi tasi-${a.t}" ${on}>${ASIST_T[a.t]}</td>`;
     if (h.noIng) return `<td colspan="3" class="tlibre" style="background:#f8fafc;color:#94a3b8;letter-spacing:0;font-weight:normal" ${on} title="Ingresa el ${esc(String(p.ingreso).split('-').reverse().join('-'))}">aún no ingresa</td>`;
     if (h.cumple) return `<td colspan="3" class="tlibre" style="background:#fce7f3;color:#be185d" ${on} title="Día libre por cumpleaños (pagado)">🎂 CUMPLEAÑOS</td>`;
-    if (h.feriado) return `<td colspan="3" class="tlibre" ${on} title="Feriado en que no se trabaja (pagado)">FERIADO</td>`;
+    if (h.feriado){ const z = ferDe(di); return `<td colspan="3" class="tlibre ${z && z.irr ? 'tferi' : 'tfern'}" ${on} title="Feriado${z && z.irr ? ' irrenunciable' : ''} en que no se trabaja (pagado)${z && z.n ? ': ' + esc(z.n) : ''}">FERIADO</td>`; }
     if (h.libre) return `<td colspan="3" class="tlibre ${h.cambiado ? 'tcam' : ''}" ${on}>LIBRE</td>`;
     const real = a.e && a.s, cls = (h.doble ? 'tdoble ' : '') + (h.cambiado ? 'tcam ' : '') + (real ? 'treal' : '');
     return `<td class="${cls}" ${on}>${esc(real ? a.e : h.e)}</td><td class="${cls}" ${on}>${esc(h.c || '—')}</td><td class="${cls}" ${on}>${esc(real ? a.s : h.s)}</td>`; };
@@ -3532,11 +3546,11 @@ function vTurnos(){
   ${D ? `<label class="noprint" style="display:flex;flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--tx)"><input type="checkbox" ${VPREV ? 'checked' : ''} onchange="VPREV=this.checked;vTurnos()"> Vista previa: incluir a los que faltan agregar al turno</label>` : ''}
   ${ferF ? `<div class="muted" style="margin-top:8px">Faltan los feriados de ${ferF}. <a href="#" onclick="ferCargar(${ferF});return false">Cargar ${ferF}</a></div>` : ''}<h2 style="margin:10px 0 2px">${VPREV ? '<span style="color:#b45309">PRUEBA</span> · ' : ''}Turnos ${esc(areaNom().toLowerCase())} — semana del lunes ${ddmm(fechas[0])} al domingo ${ddmm(fechas[6])}-${fechas[6].getFullYear()}</h2>
   <p style="margin:0 0 8px">${banner}</p>
-  <table class="tt"><thead><tr><th rowspan="2">Trabajador</th><th rowspan="2">Turno</th>${fechas.map((x, d) => `<th colspan="3">${DIAS3[d]} ${ddmm(x)}</th>`).join('')}<th rowspan="2" class="noprint">Horas</th></tr>
+  <table class="tt"><thead><tr><th rowspan="2">Trabajador</th><th rowspan="2">Turno</th>${fechas.map((x, d) => `<th colspan="3"${ferTh(fechaDia(SEMANA, d))}>${DIAS3[d]} ${ddmm(x)}</th>`).join('')}<th rowspan="2" class="noprint">Horas</th></tr>
     <tr class="sub">${fechas.map(() => '<th>entrada</th><th>colación</th><th>salida</th>').join('')}</tr></thead><tbody>
     ${orden.map(p => { const hs = horasSemana(p, SEMANA); return `<tr><td class="nom"><b>${nomP(p, p.nombre || '(sin nombre)')}</b><br><span class="muted">${esc(p.cargo || '')}</span></td><td class="tg ${pre ? '' : datosEn(p, SEMANA).turno === gm ? 'gm' : 'gt'}">${esc(datosEn(p, SEMANA).turno || '?')}</td>${[0,1,2,3,4,5,6].map(d => celda(p, d)).join('')}<td class="noprint ${hs > 42.01 ? 'err' : ''}">${fmt(hs, 1)}</td></tr>`; }).join('')}
   </tbody></table>
-  <p class="muted noprint" style="margin:6px 0 0">Leyenda: <span class="treal" style="padding:0 5px">verde</span> horas reales registradas · <span class="tcam" style="padding:0 5px">borde violeta</span> cambio de esta semana · rojo/violeta/celeste/azul: falta, licencia, vacaciones, permiso. Sin registro se asume que se trabajó el horario del calendario.</p>
+  <p class="muted noprint" style="margin:6px 0 0">Leyenda: <span class="treal" style="padding:0 5px">verde</span> horas reales registradas · <span class="tcam" style="padding:0 5px">borde violeta</span> cambio de esta semana · rojo/violeta/celeste/azul: falta, licencia, vacaciones, permiso · <span class="lgf" style="background:#b91c1c"></span>feriado irrenunciable · <span class="lgf" style="background:#ea580c"></span>feriado. Sin registro se asume que se trabajó el horario del calendario.</p>
 </div>`;
 }
 const TURNOS_CSS = `<style>
@@ -3547,10 +3561,13 @@ const TURNOS_CSS = `<style>
     .tlibre{background:#e5e7eb;font-weight:bold;color:#6b7280;letter-spacing:2px}.tdoble{background:#fde2c4;font-weight:bold}.tcam{box-shadow:inset 0 0 0 2px #7c3aed}
     .treal{background:#dcfce7;font-weight:bold}.tasi{font-weight:bold;letter-spacing:1px;color:#fff}.tasi-falta{background:#dc2626}.tasi-licencia{background:#7c3aed}.tasi-vacaciones{background:#0891b2}.tasi-permiso{background:#2563eb}.tasi-libre{background:#6b7280}
     .tg{font-weight:bold}.gm{background:#FFF2CC}.gt{background:#DDEBF7}
+    .tt thead th.thfi,.tp thead th.thfi{background:#b91c1c!important;color:#fff}.tt thead th.thfn,.tp thead th.thfn{background:#ea580c!important;color:#fff}
+    .tlibre.tferi{background:#fee2e2;color:#b91c1c}.tlibre.tfern{background:#ffedd5;color:#c2410c}
+    .lgf{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
     #tmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center}#tmodal .box{background:#fff;border-radius:10px;padding:16px;max-width:430px;width:94%;max-height:92vh;overflow:auto}
     @media print{@page{size:landscape;margin:8mm}.tt{font-size:10px}.tt td{cursor:default}}
   </style>`;
-let CONF_ABIERTA = true, FMT_IMP = 'completo';
+let FMT_IMP = 'completo';
 /* nombre + primer apellido */
 const nombreCorto = s => { const w = String(s || '').trim().split(/\s+/); return w.length <= 2 ? w.join(' ') : w[0] + ' ' + w[1]; };
 function tablaImpresion(lista, red, gm){
@@ -3559,9 +3576,9 @@ function tablaImpresion(lista, red, gm){
   const dd = x => red ? String(x.getDate()) : `${String(x.getDate()).padStart(2, '0')}-${String(x.getMonth() + 1).padStart(2, '0')}`;
   const sub = red ? '<th>EN</th><th>CO</th><th>SA</th>' : '<th>entrada</th><th>colación</th><th>salida</th>';
   const hh = h => red ? String(h || '').replace(/^0/, '') : (h || '—');
-  return `<table class="tp ${red ? 'red' : ''}"><thead><tr><th rowspan="2" class="nom">Trabajador</th><th rowspan="2">T</th>${fechas.map((x, d) => `<th colspan="3">${DIAS3[d]} ${dd(x)}</th>`).join('')}</tr><tr class="sub">${fechas.map(() => sub).join('')}</tr></thead><tbody>
+  return `<table class="tp ${red ? 'red' : ''}"><thead><tr><th rowspan="2" class="nom">Trabajador</th><th rowspan="2">T</th>${fechas.map((x, d) => `<th colspan="3"${ferTh(fechaDia(SEMANA, d))}>${DIAS3[d]} ${dd(x)}</th>`).join('')}</tr><tr class="sub">${fechas.map(() => sub).join('')}</tr></thead><tbody>
   ${lista.map(p => `<tr><td class="nom"><b>${nomP(p, red ? nombreCorto(p.nombre) : p.nombre)}</b>${red ? '' : `<br><span class="cg">${esc(p.cargo || '')}</span>`}</td><td class="${datosEn(p, SEMANA).turno === gm ? 'gm' : 'gt'}"><b>${esc(datosEn(p, SEMANA).turno || '?')}</b></td>
-    ${[0,1,2,3,4,5,6].map(d => { const h = horarioDia(p, d, SEMANA); if (h.noIng) return `<td colspan="3">—</td>`; if (h.libre) return `<td colspan="3" class="lib">${red ? 'L' : 'LIBRE'}</td>`;
+    ${[0,1,2,3,4,5,6].map(d => { const h = horarioDia(p, d, SEMANA); if (h.noIng) return `<td colspan="3">—</td>`; if (h.feriado){ const z = ferDe(fechaDia(SEMANA, d)); return `<td colspan="3" class="lib ${z && z.irr ? 'lfi' : 'lfn'}">${red ? 'F' : 'FERIADO'}</td>`; } if (h.libre) return `<td colspan="3" class="lib">${red ? 'L' : 'LIBRE'}</td>`;
       const c = h.doble ? ' class="dob"' : ''; return `<td${c}>${hh(h.e)}</td><td${c}>${h.c ? hh(h.c) : '—'}</td><td${c}>${hh(h.s)}</td>`; }).join('')}</tr>`).join('')}
   </tbody></table>`;
 }
@@ -3575,7 +3592,7 @@ function imprimirTurnos(modo){
     .tp thead th{background:#1F3864;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact} .tp tr.sub th{background:#D9E1F2;color:#1F3864;font-size:${red ? 11 : 9}px}
     .tp th.nom{width:${red ? 13 : 16}%} .tp td.nom{text-align:left;padding-left:5px;white-space:nowrap;overflow:hidden} .tp th:nth-child(2){width:${red ? 3 : 3.5}%}
     .cg{color:#555;font-size:9px} .lib{background:#e5e7eb;font-weight:bold;letter-spacing:${red ? 0 : 2}px;color:#444} .dob{background:#fde2c4;font-weight:bold}
-    .gm{background:#FFF2CC} .gt{background:#DDEBF7} .lib,.dob,.gm,.gt{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
+    .gm{background:#FFF2CC} .gt{background:#DDEBF7} .lib,.dob,.gm,.gt{-webkit-print-color-adjust:exact;print-color-adjust:exact} .tp thead th.thfi{background:#b91c1c} .tp thead th.thfn{background:#ea580c} .lib.lfi{background:#fee2e2;color:#b91c1c} .lib.lfn{background:#ffedd5;color:#c2410c}</style>`;
   const sem0 = SEMANA, area0 = AREA, areas = IMP_A === 'todas' && S.areas.length > 1 ? S.areas.map(a => a.id) : [AREA];
   let cuerpo = '', rango = null;
   try {
