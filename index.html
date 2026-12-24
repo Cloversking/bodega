@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="495d0a4943">
+<meta name="bodega-ver" content="33e36ba3b1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -3480,8 +3480,13 @@ function horarioDia(p, d, lunesIso){
   return h; // el doble turno del supervisor ya no se calcula solo: se anota en Remuneración (+ Agregar doble turno)
 }
 function horarioDia_simple(p, d, lunesIso, gm){ const cam = ((TT.cambios[lunesIso] || {})[p.id] || {})[d]; return cam || horarioBase(p, d, gm, fechaDia(lunesIso, d)); }
-function horasSemana(p, lunesIso){
-  let m = 0; for (let d = 0; d < 7; d++){ let h = horarioDia(p, d, lunesIso); if (h.feriado || h.cumple) h = h.orig; if (!h.libre && h.e && h.s) m += minutos(h.s) - minutos(h.e) - (h.c ? TT.horario.colMin : 0); }
+function horasSemana(p, lunesIso, real){ // real: usa la asistencia anotada (entrada/salida reales, faltas), igual que Remuneración
+  let m = 0; for (let d = 0; d < 7; d++){ let h = horarioDia(p, d, lunesIso); if (h.feriado || h.cumple) h = h.orig; const col = h.c ? TT.horario.colMin : 0;
+    let x = (!h.libre && h.e && h.s) ? minutos(h.s) - minutos(h.e) - col : 0;
+    if (real){ const a = (TT.asist[fechaDia(lunesIso, d)] || {})[p.id] || {};
+      if (a.t === 'falta' || a.t === 'licencia' || a.t === 'libre') x = 0;
+      else if (!a.t && a.e && a.s) x = minutos(a.s) - minutos(a.e) - (a.c !== undefined && a.c !== '' ? n(a.c) : col); }
+    m += Math.max(0, x); }
   return m / 60;
 }
 const ASIST_T = { falta: 'FALTA', licencia: 'LICENCIA', vacaciones: 'VACACIONES', permiso: 'PERMISO', libre: 'NO TRABAJÓ' };
@@ -3562,7 +3567,7 @@ function vTurnos(){
   <p style="margin:0 0 8px">${banner}</p>
   <table class="tt"><thead><tr><th rowspan="2">Trabajador</th><th rowspan="2">Turno</th>${fechas.map((x, d) => `<th colspan="3"${ferTh(fechaDia(SEMANA, d))}>${DIAS3[d]} ${ddmm(x)}</th>`).join('')}<th rowspan="2" class="noprint">Horas</th></tr>
     <tr class="sub">${fechas.map(() => '<th>entrada</th><th>colación</th><th>salida</th>').join('')}</tr></thead><tbody>
-    ${orden.map(p => { const hs = horasSemana(p, SEMANA); return `<tr><td class="nom"><b>${nomP(p, p.nombre || '(sin nombre)')}</b><br><span class="muted">${esc(p.cargo || '')}</span></td><td class="tg ${pre ? '' : datosEn(p, SEMANA).turno === gm ? 'gm' : 'gt'}">${esc(datosEn(p, SEMANA).turno || '?')}</td>${[0,1,2,3,4,5,6].map(d => celda(p, d)).join('')}<td class="noprint ${hs > 42.01 ? 'err' : ''}">${fmt(hs, 1)}</td></tr>`; }).join('')}
+    ${orden.map(p => { const hs = horasSemana(p, SEMANA), hr = horasSemana(p, SEMANA, true); return `<tr><td class="nom"><b>${nomP(p, p.nombre || '(sin nombre)')}</b><br><span class="muted">${esc(p.cargo || '')}</span></td><td class="tg ${pre ? '' : datosEn(p, SEMANA).turno === gm ? 'gm' : 'gt'}">${esc(datosEn(p, SEMANA).turno || '?')}</td>${[0,1,2,3,4,5,6].map(d => celda(p, d)).join('')}<td class="noprint ${hs > 42.01 ? 'err' : ''}" ${Math.abs(hr - hs) > 0.001 ? `title="Programado: ${fmt(hs, 1)} h · con la asistencia anotada: ${fmt(hr, 1)} h"` : ''}>${fmt(hr, 1)}${Math.abs(hr - hs) > 0.001 ? `<div class="muted" style="font-size:10px;font-weight:normal">prog. ${fmt(hs, 1)}</div>` : ''}</td></tr>`; }).join('')}
   </tbody></table>
   <p class="muted noprint" style="margin:6px 0 0">Leyenda: <span class="treal" style="padding:0 5px">verde</span> horas reales registradas · <span class="tcam" style="padding:0 5px">borde violeta</span> cambio de esta semana · rojo/violeta/celeste/azul: falta, licencia, vacaciones, permiso · <span class="lgf" style="background:#b91c1c"></span>feriado irrenunciable · <span class="lgf" style="background:#ea580c"></span>feriado. Sin registro se asume que se trabajó el horario del calendario.</p>
 </div>`;
