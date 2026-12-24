@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="8816e6369a">
+<meta name="bodega-ver" content="495d0a4943">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -4289,7 +4289,6 @@ function pintarCalc(){
 /* ===================== ACTUALIZAR CATALOGO DESDE CSV ===================== */
 function aplicarCatalogo(x){
   const c = x && x.cat; if (!c || typeof PMAP === 'undefined') return;
-  if (c.bajas && c.bajas.length){ const B = new Set(c.bajas.map(z => norm(z))); for (let i = PRODUCTOS.length - 1; i >= 0; i--){ const k = norm(PRODUCTOS[i][0]); if (B.has(k)){ PMAP.delete(k); delete PROD_MAP[String(PRODUCTOS[i][0])]; PRODUCTOS.splice(i, 1); } } } // ya no están en la ferre
   for (const q of c.nuevos){ if (PMAP.has(norm(q.c))) continue; const p = [q.c, q.d, q.peso, q.largo, q.ancho, q.alto, q.vol, q.conf || 'ESTIMADO', 1, q.a || 'B']; PRODUCTOS.push(p); PMAP.set(norm(q.c), p); PROD_MAP[String(q.c)] = p; }
   const M = Object.entries(c.mods); // primero los cambios de código: después un cambio de área o descripción anotado con el código nuevo ya encuentra el producto
   for (const [k, m] of M.filter(([, m]) => m.c).concat(M.filter(([, m]) => !m.c))){
@@ -4297,6 +4296,11 @@ function aplicarCatalogo(x){
     if (m.d) p[1] = m.d; if (m.a) p[9] = m.a;
     if (m.c && norm(p[0]) !== norm(m.c)){ p[0] = m.c; PMAP.set(norm(m.c), p); PMAP.set(k, p); PROD_MAP[String(m.c)] = p; }
     p[10] = null;
+  }
+  if (c.bajas && c.bajas.length){ // al final: un cambio de código anterior (viejo → nuevo) no debe revivir un producto que ya salió de la ferre
+    const B = new Set(c.bajas.map(z => norm(z))), fuera = new Set();
+    for (let i = PRODUCTOS.length - 1; i >= 0; i--){ const p = PRODUCTOS[i]; if (B.has(norm(p[0]))){ fuera.add(p); delete PROD_MAP[String(p[0])]; PRODUCTOS.splice(i, 1); } }
+    for (const [k, p] of PMAP) if (fuera.has(p) || B.has(k)) PMAP.delete(k);
   }
 }
 let CATU = null;
@@ -4366,7 +4370,7 @@ async function catAnalizar(rows, prog){
     if (cand.length){ out.codigo.push({ viejo: String(cand[0][0]), nuevo: x.c, d: x.d, a: x.a || cand[0][9] }); usados.add(norm(cand[0][0])); }
     else out.nuevos.push({ c: x.c, d: x.d, a: x.a || 'B', dis: x.dis });
   }
-  const man = new Set(((S.cat && S.cat.nuevos) || []).map(q => norm(q.c)));
+  const man = new Set(((S.cat && S.cat.nuevos) || []).filter(q => q.conf === 'MANUAL').map(q => norm(q.c))); // solo lo creado a mano; lo que llegó como nuevo en un CSV anterior también puede salir
   for (const p of PRODUCTOS){
     if (p[8] === 0 || !areas.has(p[9] || 'B')) continue; const k = norm(p[0]); // solo se compara el área que trae el CSV (bodega o sala)
     if (k.startsWith('ESPACIO') || k.startsWith('PRV-') || csvK.has(k) || usados.has(k)) continue; // PRV-: perfiles agregados a mano (lista definitiva de la perfilera) que la ferre aún no crea; no se dan de baja
@@ -4417,6 +4421,7 @@ async function catAplicar(){
   if (c.alt) S.cat.alt = Object.assign(S.cat.alt || {}, c.alt); // códigos de proveedor que cambiaron respecto de codigos.js
   const vuelven = new Set(c.nuevos.map(q => norm(q.c)));
   S.cat.bajas = [...new Set(S.cat.bajas.filter(z => !vuelven.has(norm(z))).concat(nb.map(q => q.c)))];
+  const sale = new Set(nb.map(q => norm(q.c))); S.cat.nuevos = S.cat.nuevos.filter(q => !sale.has(norm(q.c)));
   S.cat.log.push({ f: new Date().toLocaleString('es-CL'), archivo: c.archivo, nuevos: c.nuevos.length, codigo: c.codigo.length, desc: c.desc.length, bajas: nb.length });
   guardar(); catBusy('Listo, guardando y recargando…'); nubeFlush().finally(() => setTimeout(() => location.reload(), 300));
 }
