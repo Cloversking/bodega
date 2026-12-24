@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="f00c7a78bc">
+<meta name="bodega-ver" content="f3afa46a04">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -3732,6 +3732,7 @@ function excelTurnos(){
   a.href = URL.createObjectURL(blob); a.download = `${VPREV ? 'PRUEBA_' : ''}Turnos_${fx(rango.sem[0])}_al_${fx(ult)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Excel descargado');
 }
+function cambiarSemana(k){ const x = deIso(SEMANA); x.setDate(x.getDate() + 7 * k); SEMANA = iso(x) < iso(lunesDe(deIso(TURNO_MIN))) ? iso(lunesDe(deIso(TURNO_MIN))) : iso(x); vTurnos(); }
 /* ===== edición del calendario: un solo editor para uno o varios trabajadores y días ===== */
 let TSEL = new Set(), TANC = null, TDRAG = null, TVARIOS = false; // TSEL: 'pid|d' de la semana que se ve
 const tselFilas = () => [...document.querySelectorAll('#ttab tbody tr[data-p]')].map(tr => tr.dataset.p);
