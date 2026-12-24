@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="f3afa46a04">
+<meta name="bodega-ver" content="816a3cbd27">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -3587,7 +3587,7 @@ function vTurnos(){ turnosV7();
   ${ferF ? `<div class="muted" style="margin-top:8px">Faltan los feriados de ${ferF}. <a href="#" onclick="ferCargar(${ferF});return false">Cargar ${ferF}</a></div>` : ''}<h2 style="margin:10px 0 2px">${VPREV ? '<span style="color:#b45309">PRUEBA</span> · ' : ''}Turnos ${esc(areaNom().toLowerCase())} — semana del lunes ${ddmm(fechas[0])} al domingo ${ddmm(fechas[6])}-${fechas[6].getFullYear()}</h2>
   <p style="margin:0 0 8px">${banner}</p>
   <div class="row noprint" style="justify-content:flex-end;margin:0 0 4px"><button class="b2 ${TVARIOS ? 'on' : ''}" style="padding:3px 10px;font-size:12px" onclick="TVARIOS=!TVARIOS;if(!TVARIOS)tselLimpiar();vTurnos()">${TVARIOS ? '✓ ' : ''}Seleccionar varios</button></div>
-  <div class="tscroll"><table class="tt" id="ttab" onmousedown="tselDown(event)" onmouseover="tselOver(event)" ondblclick="tselDbl(event)"><thead><tr><th rowspan="2">Trabajador</th><th rowspan="2">Turno</th>${fechas.map((x, d) => `<th colspan="2" class="tdia" data-dh="${d}"${ferTh(fechaDia(SEMANA, d))}>${DIAS3[d]} ${ddmm(x)}</th>`).join('')}<th rowspan="2" class="noprint">Horas</th></tr>
+  <div class="tscroll"><table class="tt" id="ttab" onmousedown="tselDown(event)" onmouseover="tselOver(event)" ondblclick="tselDbl(event)"><thead><tr><th rowspan="2">Trabajador</th><th rowspan="2">Turno</th>${fechas.map((x, d) => `<th colspan="2" data-dh="${d}"${ferTh(fechaDia(SEMANA, d))}>${DIAS3[d]} ${ddmm(x)}</th>`).join('')}<th rowspan="2" class="noprint">Horas</th></tr>
     <tr class="sub">${fechas.map(() => '<th>entrada</th><th>salida</th>').join('')}</tr></thead><tbody>
     ${orden.map(p => { const hs = horasSemana(p, SEMANA); return `<tr data-p="${p.id}"><td class="nom"><b>${nomP(p, p.nombre || '(sin nombre)')}</b><br><span class="muted">${esc(p.cargo || '')}</span></td><td class="tg ${pre ? '' : datosEn(p, SEMANA).turno === gm ? 'gm' : 'gt'}">${esc(datosEn(p, SEMANA).turno || '?')}</td>${[0,1,2,3,4,5,6].map(d => celda(p, d)).join('')}<td class="noprint ${hs > 42.01 ? 'err' : ''}">${fmt(hs, 1)}</td></tr>`; }).join('')}
   </tbody></table></div>
@@ -3603,7 +3603,7 @@ const TURNOS_CSS = `<style>
     .tt td.tsel{outline:2px solid #2563eb;outline-offset:-2px;background:#dbeafe}.tt td{user-select:none}
     .tlibre{background:#e5e7eb;font-weight:bold;color:#6b7280;letter-spacing:2px}.tdoble{background:#fde2c4;font-weight:bold}.tcam{box-shadow:inset 0 0 0 2px #7c3aed}
     .tasi{font-weight:bold;letter-spacing:1px;color:#fff}.tasi-falta{background:#dc2626}.tasi-licencia{background:#7c3aed}.tasi-vacaciones{background:#0891b2}.tasi-permiso{background:#2563eb}.tasi-permisoSG{background:#64748b}.tasi-otro{background:#6b7280}
-    .tt th.tdia{cursor:pointer}.tt td.nom{cursor:pointer}
+    .tt th[data-dh]{cursor:pointer}.tt td.nom{cursor:pointer}
     #tselbar{position:sticky;bottom:10px;margin-top:8px;display:flex;align-items:center;gap:8px;background:#fff;color:#1F3864;border:1px solid #cbd5e1;padding:8px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2);width:max-content;max-width:100%}#tselbar span{font-weight:600;margin-right:6px}
     .tmseg{display:flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin:4px 0 10px}.tmseg button{flex:1;border:0;background:#fff;padding:7px 4px;cursor:pointer;font-size:13px}.tmseg button.on{background:#1F3864;color:#fff}
     .tmchk{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:normal!important;align-self:flex-end;padding-bottom:8px;margin:0}.tmchk input{width:auto!important;margin:0}
