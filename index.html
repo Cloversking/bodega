@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="89c081f3b3">
+<meta name="bodega-ver" content="f00c7a78bc">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -550,7 +550,7 @@ function normalizar(x){
   if (!x.turnos.horario.tardeSab) x.turnos.horario.tardeSab = { ...x.turnos.horario.tarde };
   /* v3 (18-11-2026): calendario desde el 09-11-2026, periodo previo a la apertura con horario único y turnos definitivos bloqueables. Se limpian los datos de prueba del calendario (los cambios a mano). */
   if (!x.turnos.v3){ x.turnos.cambios = {}; delete x.turnos.ref; x.turnos.def = null; x.turnos.v3 = true; }
-  x.turnos.def = x.turnos.def || null; x.turnos.asist = x.turnos.asist || {};
+  x.turnos.def = x.turnos.def || null; x.turnos.asist = x.turnos.asist || {}; asistACambios(x.turnos);
   /* v4 (10-12-2026): horario definitivo de 42 h. Mañana L–S 08:30–16:30; tarde L–V 10:30–20:00 y sábado 11:00–20:00; domingo (turno de mañana) en dos grupos: 1º 10:00–18:00, 2º 12:00–20:00 */
   if (!x.turnos.v4){ const H = x.turnos.horario; H.manana = { e: '08:30', c: (H.manana || {}).c || '13:00', s: '16:30' }; H.tarde = { e: '10:30', c: (H.tarde || {}).c || '14:00', s: '20:00' }; H.tardeSab = { e: '11:00', c: (H.tardeSab || {}).c || '14:00', s: '20:00' }; H.domingo = { e: '10:00', c: '14:00', s: '18:00' }; H.domingo2 = { e: '12:00', c: '15:00', s: '20:00' }; H.colMin = 60;
     x.turnos.domG = x.turnos.domG || {}; ['mwjlntx9xqb9y', 'mwmgfzkwo1wgx', 'mwjlntx9vsn9x', 'mwjlntx9iw1om'].forEach(id => { if ((x.personal || []).some(p => p.id === id)) x.turnos.domG[id] = 2; }); x.turnos.v4 = true; }
