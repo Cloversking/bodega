@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="8ee51437a8">
+<meta name="bodega-ver" content="717e665aa2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -563,7 +563,7 @@ function normalizar(x){
   x.ruta.items = x.ruta.items.filter(id => x.despachos.some(d => d.id === id));
   x.cat = x.cat || { nuevos: [], mods: {}, log: [] }; x.cat.nuevos = x.cat.nuevos || []; x.cat.mods = x.cat.mods || {}; x.cat.log = x.cat.log || []; x.cat.bajas = x.cat.bajas || [];
   if (x.cat.base !== BASE_FECHA){ x.cat = { nuevos: [], mods: {}, log: x.cat.log, bajas: [], base: BASE_FECHA }; } // base nueva incluida en la app: los cambios de CSV anteriores ya vienen aplicados
-  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs); x.docPlant = Array.isArray(x.docPlant) ? x.docPlant : []; x.etqPlant = Array.isArray(x.etqPlant) ? x.etqPlant : []; x.naves = Array.isArray(x.naves) ? x.naves : []; x.arch = x.arch && typeof x.arch === 'object' ? x.arch : {};
+  areasNormalizar(x, 'Bodega'); ferNormalizar(x); x.docs = Array.isArray(x.docs) ? x.docs : []; docCodigos(x.docs); x.docPlant = Array.isArray(x.docPlant) ? x.docPlant : []; x.etqPlant = Array.isArray(x.etqPlant) ? x.etqPlant : []; x.naves = Array.isArray(x.naves) ? x.naves : []; x.racks = rkNorm(x.racks); x.arch = x.arch && typeof x.arch === 'object' ? x.arch : {};
   codMigrar(x, COD_ALIAS);
   aplicarCatalogo(x);
   return x;
@@ -577,7 +577,7 @@ function codMigrar(x, A){
   const keys = (o, f) => { if (!o) return o; const r = {}; Object.entries(o).forEach(([k, v]) => { const nk = f ? f(k) : mc(k); r[nk] = r[nk] && typeof v === 'object' ? Object.assign({}, v, r[nk]) : v; }); return r; };
   const e = x.estanteria; if (e){ lst(e.celdas); e.prods = keys(e.prods); if (e.cant) Object.keys(e.cant).forEach(id => { e.cant[id] = keys(e.cant[id]); }); }
   (x.estProps || []).forEach(q => { lst(q.celdas); q.prods = keys(q.prods); if (q.cant) Object.keys(q.cant).forEach(id => { q.cant[id] = keys(q.cant[id]); }); });
-  (x.naves || []).forEach(n => Object.values(n.cel || {}).forEach(c => { if (c && c.cod && m[c.cod]) c.cod = m[c.cod]; }));
+  (x.naves || []).forEach(n => Object.values(n.cel || {}).forEach(c => { if (c && c.cod && m[c.cod]) c.cod = m[c.cod]; })); Object.values((x.racks || {}).cel || {}).forEach(c => { if (c && c.cod && m[c.cod]) c.cod = m[c.cod]; });
   if (x.overrides){ const mn = {}; Object.entries(m).forEach(([o, nw]) => mn[norm(o)] = norm(nw)); x.overrides = keys(x.overrides, k => mn[k] || k); }
   pend.forEach(([o, nw]) => x.codHechos[o] = nw); return pend.length;
 }
@@ -708,6 +708,7 @@ const SVGP = {
   sectores: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   estanteria: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>',
   naves: '<path d="M3 21V9l9-5 9 5v12"/><rect x="7" y="12" width="4" height="4"/><rect x="13" y="12" width="4" height="4"/><path d="M7 19h10"/>',
+  racks: '<path d="M4 3v18M12 3v18M20 3v18"/><path d="M4 8h4M4 14h4M12 8h-4M12 14h-4M12 8h4M12 14h4M20 8h-4M20 14h-4"/><path d="M2 21h20"/>',
   productos: '<path d="M21 7.5 12 3 3 7.5v9l9 4.5 9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
   etiquetado: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   personal: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
@@ -726,11 +727,11 @@ const SVGP = {
   chev: '<path d="m6 9 6 6 6-6"/>', lista: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>', camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', codbar: '<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>', buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', mas: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', salir: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>', chevup: '<path d="m6 15 6-6 6 6"/>'
 };
 const IC = (k, sz) => `<svg class="ic" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGP[k] || SVGP.productos}</svg>`;
-const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', naves: '🏗', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', documentos: '📝', admin: '⚙', remu: '💰', lista: '📋' };
+const ICO = { inicio: '🏠', ruta: '🚚', guardados: '🗂', flota: '🚛', mapa: '🗺', sectores: '📍', estanteria: '🗄', naves: '🏗', racks: '🧱', productos: '⚖', etiquetado: '🏷', bitacora: '📓', personal: '👥', turnos: '📅', documentos: '📝', admin: '⚙', remu: '💰', lista: '📋' };
 const GRUPOS = [
   { k: 'inicio', l: '🏠 Inicio', tabs: [['inicio', 'Inicio']] },
   { k: 'despacho', l: '🚚 Despacho', tabs: [['ruta', 'Armar reparto'], ['guardados', 'Repartos'], ['flota', 'Camiones'], ['mapa', 'Mapa'], ['sectores', 'Sectores']] },
-  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['naves', 'Naves del patio'], ['productos', 'Productos'], ['lista', 'Lista'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
+  { k: 'bodega', l: '📦 Bodega', tabs: [['estanteria', 'Estantería'], ['naves', 'Naves del patio'], ['racks', 'Racks'], ['productos', 'Productos'], ['lista', 'Lista'], ['etiquetado', 'Etiquetado'], ['bitacora', 'Bitácora']] },
   { k: 'personal', l: '👥 Personal', tabs: [['personal', 'Trabajadores'], ['turnos', 'Turnos'], ['documentos', 'Documentos']] },
   { k: 'admin', l: '⚙ Admin', admin: true, tabs: [['admin', 'Administración']] }
 ];
@@ -779,6 +780,7 @@ function cmdBuscar(q){
     if (/^\d+[A-F]/.test(Q.replace(/\s/g, ''))){ const id = Q.replace(/\s/g, ''), e = estInit(), ids = Object.keys(e.celdas).filter(k => k.startsWith(id) && (e.celdas[k] || []).length).slice(0, 6);
       ids.forEach(k => R.push({ sec: 'Casilleros', ic: '🗄', t: 'Casillero ' + k, s: e.celdas[k].map(c => (PROD_MAP[c] || [c, c])[1]).join(' · '), go: [() => { EST_BUS = e.celdas[k][0]; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }] })); }
     { let nn = 0; (S.naves || []).forEach(n => Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k]; if (nn < 5 && c.d && has(c.d + ' ' + (c.cod || ''))){ nn++; R.push({ sec: 'Naves del patio', ic: IC('naves', 18), t: 'Nave #' + n.num + ' · ' + k, s: c.d + (c.q ? ' · ' + c.q : ''), go: [() => { NV.id = n.id; NV.sel = k; TAB === 'naves' ? vNaves() : irA('naves'); }] }); } })); }
+    { let nn = 0; Object.values(rkDonde({})).forEach(l => l.forEach(x => { if (nn < 5 && has(x.c.d + ' ' + (x.c.cod || ''))){ nn++; R.push({ sec: 'Racks', ic: IC('racks', 18), t: 'Rack ' + x.k, s: x.c.d + (x.c.q ? ' · ' + x.c.q : ''), go: [() => rkVer(x.lado, x.ni)] }); } })); }
     const ub = cmdUbic(), nd = nvDonde(), qc = Q.replace(/\s/g, ''), cand = [];
     for (const p of PRODUCTOS){ const c = String(p[0]), nc = norm(c); if (nc.startsWith(qc) || has(p[1] + prodAlias(p[1]))) cand.push([(nc === qc ? 0 : nc.startsWith(qc) ? 1 : 3) + (ub[c] || nd[c] ? 0 : 1) + (p[9] === 'S' ? 1 : 0) + (/NO VENDER/i.test(p[1]) ? 4 : 0) + (p[8] === false || p[8] === 0 ? 2 : 0), p]); if (cand.length > 400) break; }
     cand.sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, p]) => R.push(cmdProd(p, ub[String(p[0])] || [], null, nd)));
@@ -793,7 +795,7 @@ function cmdProd(p, ub, sec, nd){
   const c = String(p[0]); if (!ub) ub = cmdUbic()[c] || []; const nv = (nd || nvDonde())[c] || [];
   const est = () => { EST_BUS = c; TAB === 'estanteria' ? vEstanteria() : irA('estanteria'); }, nave = () => nvVer(nv[0].n.id, nv[0].k);
   const btn = ['🗄 Estantería', '🏷 Etiqueta', '⚖ Ficha'], go = [est, () => { irA('etiquetado'); setTimeout(() => etqAdd(c), 80); }, () => { irA('productos'); setTimeout(() => { const q = $('#q'); if (q){ q.value = c; q.dispatchEvent(new Event('input', { bubbles: true })); } }, 80); }];
-  if (nv.length){ if (ub.length){ btn.splice(1, 0, 'Nave'); go.splice(1, 0, nave); } else { btn[0] = 'Nave'; go[0] = nave; } }
+  if (nv.length){ const nl = nv[0].n.rk ? 'Rack' : 'Nave'; if (ub.length){ btn.splice(1, 0, nl); go.splice(1, 0, nave); } else { btn[0] = nl; go[0] = nave; } }
   return { sec: sec || 'Productos', ic: '📦', t: p[1], cod: c, s: c + (+p[2] ? ' · ' + fmt(+p[2], 2) + ' kg' : '') + (ub.length ? ' · <b class="cmub">📍 ' + ub.join(', ') + '</b>' : '') + (nv.length ? ' · <b class="cmub cmnv">' + esc(nvDondeTxt(nv)) + '</b>' : '') + (!ub.length && !nv.length ? ' · <span class="muted">sin ubicación</span>' : ''), btn, go };
 }
 function cmdPintar(){
@@ -900,12 +902,12 @@ function render(){
   $('#nav').innerHTML = `<div class="ptit"><span class="pico">${ICO[TAB] || ''}</span><span class="pnom">${esc(nomTab)}</span>${g.k !== 'inicio' ? `<span class="pcat">${esc(g.l.replace(/^\S+\s/, ''))}</span>` : ''}</div>`;
   dockRender(); masCerrar();
   usarArea(['personal', 'turnos'].includes(TAB) ? (localStorage.getItem(AREA_KEY) || '') : '');
-  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, documentos: vDocumentos, estanteria: vEstanteria, naves: vNaves, etiquetado: vEtiquetado, lista: vLista, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
+  try { ({ inicio: vInicio, ruta: vRuta, productos: vProductos, guardados: vGuardados, flota: vFlota, sectores: vSectores, mapa: vMapa, personal: vPersonal, turnos: vTurnos, documentos: vDocumentos, estanteria: vEstanteria, naves: vNaves, racks: vRacks, etiquetado: vEtiquetado, lista: vLista, bitacora: vBitacora, admin: vAdmin, remu: vRemu })[TAB](); }
   catch(err){ console.error(err); mostrarFallo(err, true); }
 }
 
 /* ===================== INICIO (dashboard) ===================== */
-const ACCESOS = [['ruta', '🚚', 'Armar reparto'], ['guardados', '🗂', 'Repartos'], ['flota', '🚛', 'Camiones'], ['mapa', '🗺', 'Mapa'], ['sectores', '📍', 'Sectores'], ['estanteria', '🗄', 'Estantería'], ['naves', '🏗', 'Naves del patio'], ['productos', '⚖', 'Productos'], ['etiquetado', '🏷', 'Etiquetado'], ['bitacora', '📓', 'Bitácora'], ['personal', '👥', 'Trabajadores'], ['turnos', '📅', 'Turnos'], ['imp_est', '🖨', 'Imprimir estantería'], ['csv', '🔄', 'Actualizar productos (CSV)', true], ['resp', '⬇', 'Descargar respaldo'], ['admin', '⚙', 'Administración', true]];
+const ACCESOS = [['ruta', '🚚', 'Armar reparto'], ['guardados', '🗂', 'Repartos'], ['flota', '🚛', 'Camiones'], ['mapa', '🗺', 'Mapa'], ['sectores', '📍', 'Sectores'], ['estanteria', '🗄', 'Estantería'], ['naves', '🏗', 'Naves del patio'], ['racks', '🧱', 'Racks'], ['productos', '⚖', 'Productos'], ['etiquetado', '🏷', 'Etiquetado'], ['bitacora', '📓', 'Bitácora'], ['personal', '👥', 'Trabajadores'], ['turnos', '📅', 'Turnos'], ['imp_est', '🖨', 'Imprimir estantería'], ['csv', '🔄', 'Actualizar productos (CSV)', true], ['resp', '⬇', 'Descargar respaldo'], ['admin', '⚙', 'Administración', true]];
 let INI_ED = false;
 function acceso(k){
   if (k === 'imp_est'){ irA('estanteria'); setTimeout(() => { if (typeof estDlgImprimir === 'function') estDlgImprimir(); }, 60); return; }
@@ -2251,7 +2253,7 @@ function famBadge(c){
 }
 function ubicBadges(c, donde, nd){
   const e = S.estanteria, l = (donde || estDonde())[c] || [], nv = (nd || nvDonde())[c] || [];
-  return nv.map(x => `<span class="famb nvbg" title="Abrir en la nave" onclick="event.stopPropagation();nvVer('${x.n.id}','${x.k}')">Nave #${esc(x.n.num)} · ${x.k}${x.c.q ? ' · <b>' + esc(x.c.q) + '</b>' : ''}</span>`).join(' ') + (nv.length && l.length ? ' ' : '') + l.map(id => { const q = e.cant && e.cant[id] && e.cant[id][c]; return `<span class="famb" style="border-color:#1F3864;background:#e8eefb;color:#1F3864" title="Está en el casillero ${id}">📍 ${id}${q != null ? ' · <b>' + q + '</b>' : ''}</span>`; }).join(' ');
+  return nv.map(x => `<span class="famb nvbg" title="Abrir en ${x.n.rk ? 'los racks' : 'la nave'}" onclick="event.stopPropagation();nvVer('${x.n.id}','${x.k}')">${x.n.rk ? 'Rack ' : 'Nave #' + esc(x.n.num) + ' · '}${x.k}${x.c.q ? ' · <b>' + esc(x.c.q) + '</b>' : ''}</span>`).join(' ') + (nv.length && l.length ? ' ' : '') + l.map(id => { const q = e.cant && e.cant[id] && e.cant[id][c]; return `<span class="famb" style="border-color:#1F3864;background:#e8eefb;color:#1F3864" title="Está en el casillero ${id}">📍 ${id}${q != null ? ' · <b>' + q + '</b>' : ''}</span>`; }).join(' ');
 }
 function famBtn(c){ return `<button class="b2" style="padding:1px 6px" title="Asignar o cambiar familia y subfamilia" onclick="event.stopPropagation();estFamAbrir('${esc(c)}')">🏷</button>`; }
 function estFamAbrir(c){
@@ -4286,7 +4288,7 @@ function vProductos(){
     <div class="row"><label style="flex:1">Código o palabras de la descripción<input id="q" placeholder="ej: terciado 15mm, 250125, cemento" oninput="buscar()" autofocus></label>
     <label><span><input type="checkbox" id="qAct" checked onchange="buscar()"> Solo activos</span></label>
     <label><span><input type="checkbox" id="qEst" onchange="buscar()"> Solo estantería</span></label>
-    <label><span><input type="checkbox" id="qNav" onchange="buscar()"> Solo naves</span></label></div>
+    <label><span><input type="checkbox" id="qNav" onchange="buscar()"> Solo naves y racks</span></label></div>
     <div class="row" style="margin-top:8px;align-items:center"><button class="b2" onclick="pfAbrir()">⚙ Filtros<span class="pfn" id="pfN"></span></button><button class="b2" id="pfLimp" onclick="pfLimpiar()" style="border-color:var(--bd);color:var(--mu)">Limpiar</button><button class="b2" onclick="ptAbrir()" style="margin-left:auto">📐 Perfiles</button></div>
     <div id="pfPanel"></div><div class="pfbar" id="resBar"></div>
     <div id="res" style="max-height:420px;overflow:auto"></div>
@@ -4325,7 +4327,7 @@ function pfResumen(){
   if (e.conf) t.push('Confianza: ' + e.conf);
   const q = $('#q') && $('#q').value.trim(); if (q) t.push('Búsqueda: «' + q + '»');
   if ($('#qEst') && $('#qEst').checked) t.push('Solo estantería');
-  if ($('#qNav') && $('#qNav').checked) t.push('Solo naves');
+  if ($('#qNav') && $('#qNav').checked) t.push('Solo naves y racks');
   return t;
 }
 function pfImprimir(){
@@ -5075,9 +5077,9 @@ function nvCelIn(n, k, imp){
 const nvEnBD = c => !!(c && c.cod && PROD_MAP[c.cod]);
 /* dónde está cada producto en las naves: clave = código, o 'd:'+descripción si no tiene código */
 const nvClave = c => c && c.d ? (c.cod ? String(c.cod) : 'd:' + norm(c.d).replace(/\s+/g, ' ').trim()) : null;
-function nvDonde(){ const m = {}; (S.naves || []).forEach(n => Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k], key = nvClave(c); if (!key || !nvExiste(n, k) || nvTipo(n, k) === 'v') return; (m[key] = m[key] || []).push({ n, k, c }); })); Object.values(m).forEach(l => l.sort((a, b) => (parseFloat(a.n.num) || 0) - (parseFloat(b.n.num) || 0) || a.k.localeCompare(b.k, 'es', { numeric: true }))); return m; }
-const nvDondeTxt = l => { const g = []; l.forEach(x => { const u = g.find(z => z.n === x.n); u ? u.k.push(x.k) : g.push({ n: x.n, k: [x.k] }); }); return g.map(z => 'Nave #' + z.n.num + ' · ' + z.k.join(', ')).join(' · '); };
-function nvVer(id, k){ NV.id = id; NV.sel = k || null; NV.pq = ''; TAB === 'naves' ? vNaves() : irA('naves'); setTimeout(() => { const el = k && $('#nvc_' + k); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+function nvDonde(soloNaves){ const m = {}; (S.naves || []).forEach(n => Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k], key = nvClave(c); if (!key || !nvExiste(n, k) || nvTipo(n, k) === 'v') return; (m[key] = m[key] || []).push({ n, k, c }); })); if (!soloNaves) rkDonde(m); Object.values(m).forEach(l => l.sort((a, b) => (parseFloat(a.n.num) || 0) - (parseFloat(b.n.num) || 0) || a.k.localeCompare(b.k, 'es', { numeric: true }))); return m; }
+const nvDondeTxt = l => { const g = []; l.forEach(x => { const u = g.find(z => z.n === x.n); u ? u.k.push(x.k) : g.push({ n: x.n, k: [x.k] }); }); return g.map(z => (z.n.rk ? 'Rack ' : 'Nave #' + z.n.num + ' · ') + z.k.join(', ')).join(' · '); };
+function nvVer(id, k){ if (id === 'rk'){ const m = /^(\S+) · N(\d+)$/.exec(k || ''); return rkVer(m ? m[1] : null, m ? +m[2] : 1); } NV.id = id; NV.sel = k || null; NV.pq = ''; TAB === 'naves' ? vNaves() : irA('naves'); setTimeout(() => { const el = k && $('#nvc_' + k); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
 let NV_RD = {};
 const nvExacto = d => { const k = norm(d || '').replace(/\s+/g, ' ').trim(); if (!k) return null; for (const x of PRODUCTOS) if (norm(x[1]).replace(/\s+/g, ' ').trim() === k) return x; return null; };
 /* ---- mover / intercambiar el contenido de dos espacios (misma nave u otra) ---- */
@@ -5128,7 +5130,7 @@ function vNaves(){
   const n = nvAct(); if (n) NV.id = n.id; if (n && NV.sel && !n.cel[NV.sel] && !nvExiste(n, NV.sel)) NV.sel = null;
   const fq = document.activeElement && document.activeElement.id, fs = fq && document.activeElement.selectionStart;
   const L = nvOrden(), q = norm(NV.q).trim().split(/\s+/).filter(Boolean), res = [];
-  NV_RD = nvDonde(); const reps = Object.values(NV_RD).filter(l => l.length > 1).sort((a, b) => b.length - a.length || String(a[0].c.d).localeCompare(String(b[0].c.d), 'es'));
+  NV_RD = nvDonde(true); const reps = Object.values(NV_RD).filter(l => l.length > 1).sort((a, b) => b.length - a.length || String(a[0].c.d).localeCompare(String(b[0].c.d), 'es'));
   if (!reps.length) NV.rep = false;
   if (q.length) L.forEach(x => Object.keys(x.cel).forEach(k => { const c = x.cel[k]; if (c.d && nvExiste(x, k) && q.every(w => norm(c.d + ' ' + (c.cod || '') + ' ' + (c.nota || '')).includes(w))) res.push([x, k, c]); }));
   const pall = n ? n.filas * n.cols - Object.keys(n.cel).filter(k => nvExiste(n, k) && n.cel[k].t === 'v').length : 0, ocup = n ? Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && nvLlena(n.cel[k])).length : 0;
@@ -5285,6 +5287,147 @@ document.head.insertAdjacentHTML('beforeend', `<style>${NV_CSS}
   .nvl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu);margin-top:8px}.nvl input,.nvl select{width:100%!important;box-sizing:border-box}.nvf{gap:10px;flex-wrap:nowrap}.nvf .nvl{flex:1;min-width:0}
   .nvchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
   .nvpl2{border:1px solid var(--bd);border-radius:8px;margin-top:4px;max-height:260px;overflow:auto}.nvpl2 button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:6px 9px;font-size:13px;cursor:pointer}.nvpl2 button:hover,.nvpl2 button:focus{background:#e8eefb;outline:0}
+</style>`);
+/* ===================== RACKS CANTILEVER (patio de construcción) =====================
+   S.racks = { L: [[racks por vano…] por línea], niv: niveles por lado, cel: { '1-2-3A-1': { cod, d, q, nota } } }
+   Lado = línea-vano-rack + A|B (cada rack tiene brazos a los dos lados de la viga). Línea 1 = la de abajo. */
+const RK_N = { rk: 1, id: 'rk', num: '' };
+let RK = { sel: null, niv: 1, q: '', pq: '', dist: false };
+function rkNorm(r){
+  r = r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+  if (!Array.isArray(r.L) || !r.L.length) r.L = [[3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1]];
+  r.L = r.L.map(l => (Array.isArray(l) && l.length ? l : [3]).map(v => Math.max(1, Math.min(3, Math.round(+v || 1)))));
+  r.niv = Math.max(1, Math.min(8, Math.round(+r.niv || 4))); r.cel = r.cel && typeof r.cel === 'object' ? r.cel : {};
+  return r;
+}
+const rkI = () => (S.racks = rkNorm(S.racks));
+const rkLlena = c => !!(c && (c.d || c.q || c.nota));
+const rkExiste = (R, lado) => { const m = /^(\d+)-(\d+)-(\d+)[AB]$/.exec(lado || ''); return !!m && R.L[m[1] - 1] && R.L[m[1] - 1][m[2] - 1] >= +m[3]; };
+const rkProds = (R, lado) => { const r = []; for (let i = 1; i <= R.niv; i++){ const c = R.cel[lado + '-' + i]; if (rkLlena(c)) r.push([i, c]); } return r; };
+/* para "dónde está": [{ n:{ rk:1 }, k:'1-2-3A · N2', c }] */
+function rkDonde(m){ const R = rkI(); Object.keys(R.cel).forEach(k => { const c = R.cel[k], key = nvClave(c), x = /^(.+)-(\d+)$/.exec(k); if (!key || !x || !rkExiste(R, x[1]) || +x[2] > R.niv) return; (m[key] = m[key] || []).push({ n: RK_N, k: x[1] + ' · N' + x[2], lado: x[1], ni: +x[2], c }); }); return m; }
+function rkVer(lado, ni){ RK.sel = lado; RK.niv = ni || 1; RK.pq = ''; TAB === 'racks' ? vRacks() : irA('racks'); setTimeout(() => { const el = $('#rkc_' + lado); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+function rkLadoHTML(R, lado, imp){
+  const p = rkProds(R, lado), q = norm(RK.q).trim().split(/\s+/).filter(Boolean);
+  const hit = !imp && q.length && p.some(([, c]) => q.every(w => norm(c.d + ' ' + (c.cod || '')).includes(w)));
+  const no = !imp && p.some(([, c]) => c.d && !nvEnBD(c));
+  return `<div class="rkl${p.length ? ' on' : ''}${!imp && RK.sel === lado ? ' sel' : ''}${hit ? ' hit' : ''}" id="rkc_${lado}"${imp ? '' : ` onclick="rkSel('${lado}')"`}><span class="rkk">${lado}</span>${
+    p.length ? `<div class="rkt${p.length === 1 ? ' rk1' : ''}">${p.slice(0, imp ? 9 : 3).map(([i, c]) => `<div><i>N${i}</i>${esc(c.d || c.nota || '')}${c.q ? ` <small>${esc(c.q)}</small>` : ''}</div>`).join('')}${!imp && p.length > 3 ? `<div class="rkmas">+${p.length - 3} más</div>` : ''}</div>` : '<div class="rkv">Libre</div>'}${no ? '<i class="nvbd no" title="Hay productos que no están en la base"></i>' : ''}</div>`;
+}
+function rkPlano(R, imp){
+  const lin = R.L.map((vs, li) => `<div class="rkln"><div class="rklt">Línea ${li + 1}</div><div class="rkpi"></div>${vs.map((nr, vi) => `<div class="rkvn${!imp && RK.dist ? ' ed' : ''}" style="flex:${imp || !RK.dist ? nr : 3} 1 0"><div class="rkvr">${
+      Array.from({ length: imp || !RK.dist ? nr : 3 }, (_, k) => { const id = `${li + 1}-${vi + 1}-${k + 1}`;
+        if (k >= nr) return `<div class="rkr rkadd" onclick="rkCant(${li},${vi},${k + 1})">+ rack</div>`;
+        return `<div class="rkr">${rkLadoHTML(R, id + 'A', imp)}<div class="rkviga"><i></i><i></i><i></i></div>${rkLadoHTML(R, id + 'B', imp)}</div>`; }).join('')}</div>
+      <div class="rkvt">Vano ${vi + 1}${!imp && RK.dist && nr > 1 ? ` <button class="b2" onclick="rkCant(${li},${vi},${nr - 1})">− rack</button>` : ''}</div></div><div class="rkpi"></div>`).join('')}</div>`).reverse().join('');
+  return `<div class="rkmapa"><div class="rkpat">PATIO DE CONSTRUCCIÓN</div><div class="rklns">${lin}</div></div>`;
+}
+function vRacks(){
+  const R = rkI(); let cambio = 0; Object.values(R.cel).forEach(c => { const p = c && c.cod && PROD_MAP[c.cod]; if (p && c.d !== p[1]){ c.d = p[1]; cambio++; } }); if (cambio) guardar();
+  if (RK.sel && !rkExiste(R, RK.sel)) RK.sel = null; if (RK.niv > R.niv) RK.niv = 1;
+  const fq = document.activeElement && document.activeElement.id, fs = fq && document.activeElement.selectionStart;
+  const q = norm(RK.q).trim().split(/\s+/).filter(Boolean), res = [];
+  if (q.length) Object.keys(R.cel).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).forEach(k => { const c = R.cel[k], x = /^(.+)-(\d+)$/.exec(k); if (c && c.d && x && rkExiste(R, x[1]) && +x[2] <= R.niv && q.every(w => norm(c.d + ' ' + (c.cod || '') + ' ' + (c.nota || '')).includes(w))) res.push([x[1], +x[2], c]); });
+  const lados = R.L.reduce((a, l) => a + l.reduce((b, v) => b + v * 2, 0), 0), ocup = R.L.reduce((a, l, li) => a + l.reduce((b, v, vi) => { let s = 0; for (let k = 1; k <= v; k++) for (const x of 'AB') if (rkProds(R, `${li + 1}-${vi + 1}-${k}${x}`).length) s++; return b + s; }, 0), 0);
+  $('#main').innerHTML = `<div class="nvg rkg"><div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0">Racks cantilever</h2><span class="muted">${ocup} de ${lados} lados con producto</span><span style="flex:1"></span>
+      <input id="rkQ" placeholder="Buscar producto en los racks" value="${esc(RK.q)}" oninput="RK.q=this.value;vRacks()" style="width:240px">
+      <button class="b2${RK.dist ? ' on' : ''}" onclick="RK.dist=!RK.dist;vRacks()">✎ Distribución</button><button class="b" onclick="rkImprimir()">🖨 Imprimir</button></div>
+      ${q.length ? `<div class="nvres" style="margin:0 0 10px">${res.length ? res.slice(0, 30).map(([l, i, c]) => `<button class="b2" onclick="rkVer('${l}',${i})"><b>Rack ${l} · N${i}</b> <span class="muted">${esc(c.d)}${c.q ? ' · ' + esc(c.q) : ''}</span></button>`).join('') : '<span class="muted">Sin resultados</span>'}</div>` : ''}
+      <div class="rkwrap">${rkPlano(R)}</div></div>
+    <div>${rkPanel(R)}${RK.dist ? rkPanelDist(R) : ''}</div></div>`;
+  if (fq && $('#' + fq)){ const i = $('#' + fq); i.focus(); try { i.setSelectionRange(fs, fs); } catch(e){} }
+}
+function rkPanel(R){
+  const lado = RK.sel; if (!lado) return `<div class="card"><p class="muted" style="margin:0">Toca un lado de un rack para asignarle productos.</p></div>`;
+  const [l, v, r] = lado.split('-'), k = lado + '-' + RK.niv, c = R.cel[k] || {};
+  return `<div class="card"><div class="row" style="align-items:center;gap:8px"><h2 style="margin:0">Rack ${lado}</h2><span style="flex:1"></span>
+      <button class="b2" title="Lado anterior" onclick="rkMover(-1)">‹</button><button class="b2" title="Lado siguiente" onclick="rkMover(1)">›</button></div>
+    <div class="muted" style="font-size:12px">Línea ${l} · Vano ${v} · Rack ${r[0]} · Lado ${r[1]}</div>
+    <div class="rkns">${Array.from({ length: R.niv }, (_, i) => R.niv - i).map(i => { const x = R.cel[lado + '-' + i]; return `<button class="rkn${i === RK.niv ? ' on' : ''}" onclick="RK.niv=${i};RK.pq='';vRacks();const p=$('#rkPQ');if(p)p.focus()"><b>N${i}${i === 1 ? ' <span>abajo</span>' : ''}</b><span>${x && x.d ? esc(x.d) + (x.q ? ' · ' + esc(x.q) : '') : '<em>Libre</em>'}</span>${x && x.d ? (nvEnBD(x) ? '<i class="nvbd si"></i>' : '<i class="nvbd no"></i>') : ''}</button>`; }).join('')}</div>
+    <div class="nvl" style="margin-top:12px">Nivel ${RK.niv} · producto</div><div id="rkAc">${rkActual(c)}</div>
+    <label class="nvl">${c.d ? 'Cambiar por' : 'Asignar producto'}<input id="rkPQ" value="${esc(RK.pq || '')}" placeholder="Buscar en la base por código o nombre" autocomplete="off" oninput="rkProd(this.value)" onkeydown="rkProdTecla(event)"></label>
+    <div id="rkPL">${rkProdLista()}</div>
+    <div class="row" style="gap:10px;margin-top:8px"><label class="nvl" style="flex:1">Cantidad<input value="${esc(c.q || '')}" placeholder="ej: 120 tiras" oninput="rkCampo('q',this.value)"></label>
+      <label class="nvl" style="flex:2">Nota<input value="${esc(c.nota || '')}" placeholder="opcional" oninput="rkCampo('nota',this.value)"></label></div>
+    ${rkLlena(c) ? `<div class="row" style="gap:8px;margin-top:10px"><button class="b2" onclick="rkVaciar()">Vaciar nivel</button></div>` : ''}</div>`;
+}
+function rkActual(c){
+  if (!c.d) return '<div class="nvac vacio">Sin producto</div>';
+  const p = c.cod && PROD_MAP[c.cod], x = !p && nvExacto(c.d);
+  return `<div class="nvac"><b>${esc(c.d)}</b>${p ? `<div class="nvst si"><i class="nvbd si"></i> En la base · código <b>${esc(c.cod)}</b></div>` : `<div class="nvst no"><i class="nvbd no"></i> No está en la base${x ? ` · <button class="b2" style="padding:1px 8px;font-size:12px" onclick="rkElegir('${esc(String(x[0]))}')">Vincular con ${esc(String(x[0]))}</button>` : ''}</div>`}</div>`;
+}
+function rkProdLista(){
+  const v = String(RK.pq || '').trim(); if (v.length < 2) return '';
+  const ws = norm(v).split(/\s+/).filter(Boolean), r = []; for (const x of PRODUCTOS){ if (ws.every(w => hayP(x).includes(w))){ r.push(x); if (r.length >= 8) break; } }
+  return `<div class="nvpl2">${r.map(x => `<button onclick="rkElegir('${esc(String(x[0]))}')"><b>${esc(String(x[0]))}</b> ${esc(x[1])}</button>`).join('')}<button class="nvlib" onclick="rkLibre()">Usar «${esc(v)}» como texto (sin código)</button></div>`;
+}
+function rkProd(v){ RK.pq = v; const l = $('#rkPL'); if (l) l.innerHTML = rkProdLista(); }
+function rkProdTecla(e){
+  if (e.key === 'Escape' && RK.pq){ e.preventDefault(); e.target.value = ''; rkProd(''); return; }
+  const b = [...document.querySelectorAll('#rkPL .nvpl2 button')]; if (b.length && (e.key === 'Enter' || e.key === 'ArrowDown')){ e.preventDefault(); b[0].focus(); }
+}
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('#rkPL .nvpl2 button'); if (!b) return; const l = [...b.parentNode.children], i = l.indexOf(b);
+  if (e.key === 'ArrowDown'){ e.preventDefault(); (l[i + 1] || b).focus(); } else if (e.key === 'ArrowUp'){ e.preventDefault(); (l[i - 1] || $('#rkPQ')).focus(); } else if (e.key === 'Escape'){ e.preventDefault(); $('#rkPQ').focus(); } });
+const rkCel = () => { const R = rkI(); if (!RK.sel) return null; const k = RK.sel + '-' + RK.niv; return R.cel[k] = R.cel[k] || {}; };
+function rkLimpia(){ const R = rkI(), k = RK.sel + '-' + RK.niv; if (R.cel[k] && !rkLlena(R.cel[k]) && !R.cel[k].cod) delete R.cel[k]; }
+function rkElegir(cod){ const c = rkCel(), p = PROD_MAP[cod]; if (!c || !p) return; c.cod = cod; c.d = p[1]; RK.pq = ''; guardar(); vRacks(); }
+function rkLibre(){ const c = rkCel(), v = String(RK.pq || '').trim(); if (!c || !v) return; c.d = v; c.cod = ''; RK.pq = ''; guardar(); vRacks(); }
+let RK_T = null;
+function rkCampo(f, v){ const c = rkCel(); if (!c) return; c[f] = String(v).trim(); rkLimpia(); const R = rkI(), el = $('#rkc_' + RK.sel); if (el) el.outerHTML = rkLadoHTML(R, RK.sel); clearTimeout(RK_T); RK_T = setTimeout(guardar, 400); }
+function rkVaciar(){ const R = rkI(); delete R.cel[RK.sel + '-' + RK.niv]; RK.pq = ''; guardar(); vRacks(); }
+function rkSel(lado){
+  if (NV.poner){ const p = PROD_MAP[NV.poner], R = rkI(); if (p){ const k = lado + '-1', c = R.cel[k] = R.cel[k] || {};
+      if (c.d && c.cod !== NV.poner && !confirm(`El nivel 1 del rack ${lado} tiene «${c.d}».\n¿Reemplazarlo por «${p[1]}»?`)) return;
+      c.cod = NV.poner; c.d = p[1]; NV.poner = null; RK.sel = lado; RK.niv = 1; guardar(); toast('Puesto en el rack ' + lado + ' · N1'); vRacks(); return; } }
+  if (RK.sel !== lado){ RK.sel = lado; const R = rkI(), p = rkProds(R, lado); RK.niv = p.length ? p[0][0] : 1; } else RK.sel = null;
+  RK.pq = ''; vRacks(); if (RK.sel){ const i = $('#rkPQ'); if (i && window.innerWidth > 900) i.focus(); else { const p = $('.nvg > div:last-child'); if (p && window.innerWidth <= 900) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+}
+function rkMover(d){ const R = rkI(), L = []; R.L.forEach((vs, li) => vs.forEach((nr, vi) => { for (let k = 1; k <= nr; k++) for (const x of 'AB') L.push(`${li + 1}-${vi + 1}-${k}${x}`); }));
+  const i = L.indexOf(RK.sel); RK.sel = L[(i + d + L.length) % L.length]; RK.niv = 1; RK.pq = ''; vRacks(); }
+function rkPerdidos(R2){ const R = rkI(); return Object.keys(R.cel).filter(k => { const x = /^(.+)-(\d+)$/.exec(k); return x && rkLlena(R.cel[k]) && rkExiste(R, x[1]) && +x[2] <= R.niv && (!rkExiste(R2, x[1]) || +x[2] > R2.niv); }); }
+function rkAplicar(R2){ const p = rkPerdidos(R2); if (p.length && !confirm(`Se quitarán ${p.length} nivel(es) con producto (${p.slice(0, 5).map(k => k.replace(/-(\d+)$/, ' N$1')).join(', ')}${p.length > 5 ? '…' : ''}). ¿Seguir?`)){ vRacks(); return; }
+  const R = rkI(); p.forEach(k => delete R.cel[k]); R.L = R2.L; R.niv = R2.niv; rkNorm(R); guardar(); vRacks(); }
+function rkCant(li, vi, n){ const R = rkI(), L = R.L.map(l => l.slice()); L[li][vi] = n; rkAplicar({ L, niv: R.niv }); }
+function rkPanelDist(R){
+  return `<div class="card"><h2>Distribución</h2>
+    <div class="row nvf"><label class="nvl">Líneas de pilares<input type="number" min="1" max="20" value="${R.L.length}" onchange="rkDist('lin',this.value)"></label>
+      <label class="nvl">Niveles por lado<input type="number" min="1" max="8" value="${R.niv}" onchange="rkDist('niv',this.value)"></label></div>
+    <div class="nvl">Vanos por línea</div>${R.L.map((l, i) => `<div class="row" style="gap:8px;align-items:center;margin-top:4px;font-size:13px"><span style="width:62px">Línea ${i + 1}</span><input type="number" min="1" max="12" value="${l.length}" style="width:70px" onchange="rkDist('van',this.value,${i})"><span class="muted">${l.join(' · ')} racks</span></div>`).join('')}
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Con la distribución abierta, usa «+ rack» y «− rack» en cada vano.</p></div>`;
+}
+function rkDist(f, v, i){ const R = rkI(), L = R.L.map(l => l.slice()); let niv = R.niv; v = Math.round(+v || 1);
+  if (f === 'niv') niv = Math.max(1, Math.min(8, v));
+  else if (f === 'lin'){ v = Math.max(1, Math.min(20, v)); while (L.length < v) L.push((L[L.length - 1] || [3]).slice()); L.length = v; }
+  else if (f === 'van'){ v = Math.max(1, Math.min(12, v)); while (L[i].length < v) L[i].push(L[i][L[i].length - 1] || 1); L[i].length = v; }
+  rkAplicar({ L, niv }); }
+function rkImprimir(){
+  const R = rkI(), w = window.open('', '_blank'); if (!w) return toast('Permite las ventanas emergentes para imprimir');
+  const q = RK.q; RK.q = ''; const h = rkPlano(R, true); RK.q = q;
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Racks cantilever</title><style>@page{size:letter landscape;margin:8mm} body{margin:0;font-family:Arial,Helvetica,sans-serif} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h1{font-size:18px;margin:0 0 3mm;display:flex;justify-content:space-between}h1 small{font-size:10px;color:#666;font-weight:400} ${RK_CSS} .rkl{height:auto;min-height:60px} .rkt{font-size:8.5px} .rkt div{white-space:normal}</style></head>
+    <body><h1>RACKS CANTILEVER <small>${new Date().toLocaleDateString('es-CL')}</small></h1>${h}<script>window.onafterprint=()=>setTimeout(()=>window.close(),200);window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+  w.document.close();
+}
+const RK_CSS = `.rkmapa{display:flex;gap:8px}.rkpat{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;letter-spacing:.2em;color:#64748b;text-align:center;border-right:2px dashed #cbd5e1;padding:0 4px}
+  .rklns{display:flex;flex-direction:column;gap:18px;flex:1;min-width:0}.rkln{display:flex;align-items:center}.rklt{width:52px;flex:none;font-size:11px;color:#64748b;font-weight:700}
+  .rkpi{width:16px;height:16px;background:#111;border-radius:2px;flex:none}
+  .rkvn{flex:3 1 0;min-width:0;padding:0 6px}.rkvn.ed .rkvr{outline:1px dashed #9fb3d9;outline-offset:3px;border-radius:4px}.rkvr{display:flex;gap:5px}
+  .rkvt{text-align:center;font-size:10px;color:#94a3b8;margin-top:3px}.rkvt .b2{padding:0 6px;font-size:10px;margin-left:4px}
+  .rkr{flex:1;min-width:0;display:flex;flex-direction:column}.rkadd{border:1px dashed #cbd5e1;border-radius:5px;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;cursor:pointer;min-height:120px}
+  .rkl{position:relative;height:64px;border:1px solid #d6dce6;border-radius:5px;background:#f8fafc;padding:13px 5px 4px;overflow:hidden}
+  .rkl.on{background:#fff7e6;border-color:#f0c987}
+  .rkk{position:absolute;top:2px;right:5px;font-size:9px;color:#94a3b8;font-weight:600}
+  .rkt{font-size:10px;line-height:1.25;font-weight:700;color:#0f172a;text-transform:uppercase}.rkt div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rkt.rk1 div{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}.rkt .rkmas{color:#94a3b8;font-weight:500;text-transform:none}.rkt i{font-style:normal;color:#b45309;font-size:.85em;margin-right:3px}.rkt small{font-weight:500;color:#475569;text-transform:none}
+  .rkv{font-size:11px;color:#94a3b8}
+  .rkviga{height:12px;position:relative;margin:2px 0}.rkviga:before{content:"";position:absolute;left:3px;right:3px;top:5px;height:2px;background:#6b8fd6}
+  .rkviga i{position:absolute;top:0;width:5px;height:12px;background:#6b8fd6;border-radius:1px}.rkviga i:nth-child(1){left:5px}.rkviga i:nth-child(2){left:calc(50% - 2px)}.rkviga i:nth-child(3){right:5px}`;
+document.head.insertAdjacentHTML('beforeend', `<style>${RK_CSS}
+  .rkg{grid-template-columns:minmax(0,1fr) 320px}@media(max-width:1100px){.rkg{grid-template-columns:1fr}}
+  .rkwrap{overflow-x:auto;padding:2px 2px 6px}.rkwrap .rklns{min-width:720px}
+  #main .rkl{cursor:pointer;transition:box-shadow .12s}#main .rkl:hover{box-shadow:0 0 0 2px #93c5fd}#main .rkl.sel{box-shadow:0 0 0 3px #f59e0b;z-index:1}#main .rkl.hit{background:#fef9c3;border-color:#eab308}
+  .rkns{display:flex;flex-direction:column;gap:4px;margin-top:10px}.rkn{position:relative;display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--bd);background:#fff;border-radius:7px;padding:6px 22px 6px 9px;cursor:pointer;font:inherit;font-size:13px}
+  .rkn b{width:52px;flex:none;font-size:12px}.rkn b span{display:block;font-weight:400;color:var(--mu);font-size:10px}.rkn em{color:var(--mu)}.rkn.on{border-color:var(--az2);box-shadow:0 0 0 1px var(--az2);background:#f5f8ff}.rkn .nvbd{top:50%;bottom:auto;margin-top:-3px}
 </style>`);
 function vBitacora(){
   const L = (S.bitacora || []).slice().sort((a, b) => b.f < a.f ? -1 : b.f > a.f ? 1 : 0);
@@ -5448,6 +5591,7 @@ function scBuscar(txt){
 function scDonde(cod){
   const r = []; try { (estDonde()[cod] || []).forEach(id => r.push('Estantería ' + id)); } catch(e){}
   (S.naves || []).forEach(n => Object.entries(n.cel || {}).forEach(([k, c]) => { if (c && c.cod === cod) r.push('Nave #' + n.num + ' · ' + k); }));
+  (rkDonde({})[cod] || []).forEach(x => r.push('Rack ' + x.k));
   return r;
 }
 async function scDetector(){
