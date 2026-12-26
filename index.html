@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="717e665aa2">
+<meta name="bodega-ver" content="16d38147fb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -3391,12 +3391,13 @@ function vPersonal(){
   ${resumenTurnos()}
   ${prim ? '' : '<!--'}<details class="noprint" style="margin:8px 0"><summary style="cursor:pointer;color:var(--az)">Dotación definitiva por cargo</summary><table style="width:auto;margin-top:6px"><thead><tr><th>Cargo</th><th>Dotación</th><th>Asignados</th><th>Pendientes</th></tr></thead><tbody>${resumen}</tbody></table></details>${prim ? '' : '-->'}
   <div class="noprint" style="display:flex;align-items:center;gap:6px;margin-top:8px;max-width:420px"><input id="pBus" placeholder="🔍 Buscar trabajador (nombre, cargo, turno, teléfono…)" value="${esc(PBUS)}" style="flex:1" oninput="PBUS=this.value;pFiltrar()" onkeydown="if(event.key==='Escape'){PBUS='';this.value='';pFiltrar()}"><span id="pBusN" class="muted" style="font-size:12px;white-space:nowrap"></span></div>
-  <table id="pTabla" style="margin-top:8px"><thead><tr><th>#</th>${[['nombre', 'Nombre'], ['rut', 'RUT'], ['cargo', 'Cargo'], ['turno', 'Turno'], ['descanso', 'Día de descanso'], ['cumple', 'Cumpleaños'], ['ingreso', 'Ingreso'], ['telefono', 'Teléfono']].map(([k, l]) => `<th style="cursor:pointer;user-select:none;white-space:nowrap" title="Ordenar por ${l.toLowerCase()}" onclick="sortP('${k}')">${l} ${PSORT && PSORT.k === k ? (PSORT.d === 1 ? '▲' : '▼') : '<span style="opacity:.3">↕</span>'}</th>`).join('')}<th class="noprint">${PSORT ? '<button class="bx" title="Volver al orden manual" onclick="PSORT=null;vPersonal()">↺</button>' : ''}</th></tr></thead><tbody>
+  <table id="pTabla" style="margin-top:8px"><thead><tr><th>#</th>${[['nombre', 'Nombre'], ['rut', 'RUT'], ['cargo', 'Cargo'], ['turno', 'Turno'], ['descanso', 'Día de descanso'], ['cumple', 'Cumpleaños'], ['ingreso', 'Ingreso'], ['fin', 'Término'], ['telefono', 'Teléfono']].map(([k, l]) => `<th style="cursor:pointer;user-select:none;white-space:nowrap" title="Ordenar por ${l.toLowerCase()}" onclick="sortP('${k}')">${l} ${PSORT && PSORT.k === k ? (PSORT.d === 1 ? '▲' : '▼') : '<span style="opacity:.3">↕</span>'}</th>`).join('')}<th class="noprint">${PSORT ? '<button class="bx" title="Volver al orden manual" onclick="PSORT=null;vPersonal()">↺</button>' : ''}</th></tr></thead><tbody>
   ${filasP().map(({ p, i }, n) => `<tr data-q="${esc(norm([p.nombre, p.rut, p.cargo, p.turno ? 'turno ' + p.turno : '', p.descanso, p.telefono, p.pendiente ? 'pendiente' : ''].join(' ')))}"><td>${n + 1}</td><td><input value="${esc(p.nombre)}" ${p.pendiente ? 'style="font-style:italic;opacity:.75" onfocus="this.select()" oninput="if(this.value.trim()&&!/^\\s*pendiente/i.test(this.value)){this.style.fontStyle=\'normal\';this.style.opacity=1}"' : ''} onchange="S.personal[${i}].nombre=this.value;if(S.personal[${i}].pendiente&&this.value.trim()&&!/^\s*pendiente/i.test(this.value))delete S.personal[${i}].pendiente;guardar();vPersonal()"></td>
     <td><input value="${esc(p.rut || '')}" placeholder="12.345.678-9" style="width:118px${p.rut && !rutOk(p.rut) ? ';border-color:#dc2626' : ''}" ${p.rut && !rutOk(p.rut) ? 'title="RUT no válido (revisa el dígito verificador)"' : ''} onchange="S.personal[${i}].rut=rutFmt(this.value);guardar();vPersonal()"></td>
     <td>${sel(i, 'cargo', CARGOS)}</td><td style="width:70px">${TT.def && p.enTurno ? `<b>${esc(p.turno)}</b> <span title="Bloqueado para evitar cambios involuntarios. Un cambio definitivo de turno se pide aparte.">🔒</span>` : sel(i, 'turno', ['A','B'])}</td><td>${TT.def && p.enTurno ? `<b>${p.descanso}</b> <span title="Bloqueado: los turnos definitivos ya están creados. El día libre solo se mueve semana a semana en el calendario.">🔒</span>` : sel(i, 'descanso', DIAS.slice(0, 5))}${!p.descanso ? ' <span class="warn" title="sin día de descanso">⚠</span>' : ''}</td>
     <td><input type="date" min="1940-01-01" max="${iso(new Date())}" value="${esc(p.cumple || '')}" title="Fecha de nacimiento (solo se usa día y mes): ese día es libre pagado, si no cae en su día de descanso" onchange="S.personal[${i}].cumple=this.value;guardar();vPersonal()"></td>
     <td>${TT.def && p.enTurno ? (p.ingreso ? `${p.ingreso.split('-').reverse().join('-')} 🔒` : '<span class="muted">—</span>') : `<input type="date" min="2026-01-01" max="2099-12-31" value="${esc(p.ingreso || '')}" title="Fecha de ingreso: antes de este día no aparece en el calendario de turnos" onchange="S.personal[${i}].ingreso=this.value;guardar();vPersonal()">`}</td>
+    <td><input type="date" min="2026-01-01" max="2099-12-31" value="${esc(p.fin || '')}" title="Término de contrato: desde el día siguiente ya no aparece en el calendario de turnos (vacío = indefinido)" onchange="if(this.value)S.personal[${i}].fin=this.value;else delete S.personal[${i}].fin;guardar();vPersonal()"></td>
     <td><input value="${esc(p.telefono || '')}" onchange="S.personal[${i}].telefono=this.value;guardar()"></td>
     <td class="noprint" style="white-space:nowrap">${TT.def && !p.enTurno && !p.pendiente ? `<button class="b" style="padding:3px 8px;font-size:12px" title="Lo agrega al calendario desde su fecha de ingreso y bloquea turno y día libre" onclick="agregarAlTurno(${i})">Agregar al turno</button> ` : ''}${PSORT ? '' : `<button class="bx" title="Subir" onclick="moverP(${i},-1)">▲</button><button class="bx" title="Bajar" onclick="moverP(${i},1)">▼</button> `}${S.areas.length > 1 ? `<select title="Área" style="width:auto;padding:2px 4px;font-size:12px" onchange="areaMover(${i},this.value)">${S.areas.map(a => `<option value="${a.id}" ${a.id === areaDe(p) ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select> ` : ''}<button class="bx" title="Eliminar" onclick="if(confirm('¿Eliminar a ${esc(p.nombre).replace(/'/g, '')}?')){S.personal.splice(${i},1);guardar();vPersonal()}">✕</button></td></tr>`).join('')}
   </tbody></table>
@@ -3487,8 +3488,8 @@ function libresMigrar(){
   usarArea(a0);
 }
 /* fecha de ingreso: antes de ese día el trabajador no tiene turno; en semanas completas anteriores no aparece */
-const noIngresa = (p, di) => !!(p && ((TT.def && !p.enTurno && !esPrueba(p)) || (p.ingreso && di < p.ingreso)));
-const activoSemana = lunesIso => p => (!TT.def || p.enTurno || esPrueba(p)) && (!p.ingreso || p.ingreso <= fechaDia(lunesIso, 6));
+const noIngresa = (p, di) => !!(p && ((TT.def && !p.enTurno && !esPrueba(p)) || (p.ingreso && di < p.ingreso) || (p.fin && di > p.fin)));
+const activoSemana = lunesIso => p => (!TT.def || p.enTurno || esPrueba(p)) && (!p.ingreso || p.ingreso <= fechaDia(lunesIso, 6)) && (!p.fin || p.fin >= lunesIso);
 function agregarAlTurno(i){
   const p = S.personal[i]; if (!p) return;
   if (!String(p.nombre || '').trim()) return toast('Escribe el nombre del trabajador');
@@ -3499,7 +3500,7 @@ function agregarAlTurno(i){
   p.enTurno = true; guardar(); vPersonal(); toast(`${p.nombre} agregado al turno ${p.turno}`);
 }
 function horarioDia(p, d, lunesIso, sinCambio){
-  if (noIngresa(p, fechaDia(lunesIso, d))) return { libre: true, noIng: true };
+  if (noIngresa(p, fechaDia(lunesIso, d))) return { libre: true, noIng: true, fin: !!(p.fin && fechaDia(lunesIso, d) > p.fin) };
   const gm = grupoManana(lunesIso);
   const cam = sinCambio ? null : ((TT.cambios[lunesIso] || {})[p.id] || {})[d];
   if (cam){ const r = { e: cam.e, s: cam.s, libre: !!cam.libre, mot: cam.libre ? (cam.mot || 'libre') : '', nota: cam.nota || '', cambiado: true }; if (r.libre) r.orig = horarioDia(p, d, lunesIso, true); return r; }
@@ -3534,7 +3535,7 @@ function confTurnosHtml(){
     <div class="row" style="margin-top:8px"><label title="Se descuenta de los días de más de 5 h">Colación (minutos, no se anota)<input type="number" value="${H.colMin}" style="width:70px" onchange="TT.horario.colMin=n(this.value,60);guardar();vTurnos()"></label>
     <button class="b2" onclick="if(confirm('¿Quitar todos los cambios de esta semana (horarios distintos, días libres y ausencias)?')){delete TT.cambios[SEMANA];guardar();vTurnos()}">Quitar cambios de esta semana</button></div>
     <hr style="margin:12px 0"><b>Grupo de domingo</b> <span class="muted">(el domingo trabaja el turno de mañana de esa semana; aquí eliges quién entra en el 1º o 2º horario)</span>
-    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${PP().filter(p => !p.pendiente && p.nombre).map(p => `<label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:normal"><span style="min-width:150px">${esc(nombreCorto(p.nombre))} <span class="muted">(${esc(p.turno || '?')})</span></span><select onchange="setDomG('${p.id}',+this.value)"><option value="1" ${domGrupo(p) === 1 ? 'selected' : ''}>1º ${esc(H.domingo.e)}–${esc(H.domingo.s)}</option><option value="2" ${domGrupo(p) === 2 ? 'selected' : ''}>2º ${esc(H.domingo2.e)}–${esc(H.domingo2.s)}</option></select></label>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${PP().filter(p => !p.pendiente && p.nombre && !(p.fin && p.fin < iso(new Date()))).map(p => `<label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:normal"><span style="min-width:150px">${esc(nombreCorto(p.nombre))} <span class="muted">(${esc(p.turno || '?')})</span></span><select onchange="setDomG('${p.id}',+this.value)"><option value="1" ${domGrupo(p) === 1 ? 'selected' : ''}>1º ${esc(H.domingo.e)}–${esc(H.domingo.s)}</option><option value="2" ${domGrupo(p) === 2 ? 'selected' : ''}>2º ${esc(H.domingo2.e)}–${esc(H.domingo2.s)}</option></select></label>`).join('')}</div>
     <hr style="margin:12px 0">${legalHtml()}
     <hr style="margin:12px 0">${ferHtml()}
     </div></details>`;
@@ -3564,7 +3565,7 @@ function vTurnos(){ turnosV7();
   const H = TT.horario;
   const orden = pre ? PP().filter(activoSemana(SEMANA)) : PP().filter(activoSemana(SEMANA)).sort((a, b) => (datosEn(a, SEMANA).turno === gm ? 0 : 1) - (datosEn(b, SEMANA).turno === gm ? 0 : 1));
   const celda = (p, d) => { const h = horarioDia(p, d, SEMANA), on = `data-d="${d}"`, fx = di => String(di).split('-').reverse().join('-');
-    if (h.noIng) return `<td colspan="2" class="tlibre" style="background:#f8fafc;color:#94a3b8;letter-spacing:0;font-weight:normal" ${on} title="Ingresa el ${esc(fx(p.ingreso))}">aún no ingresa</td>`;
+    if (h.noIng) return `<td colspan="2" class="tlibre" style="background:#f8fafc;color:#94a3b8;letter-spacing:0;font-weight:normal" ${on} title="${h.fin ? 'Contrato terminado el ' + esc(fx(p.fin)) : 'Ingresa el ' + esc(fx(p.ingreso))}">${h.fin ? 'contrato terminado' : 'aún no ingresa'}</td>`;
     if (h.mot && h.mot !== 'libre') return `<td colspan="2" class="tasi tasi-${h.mot}" ${on} ${h.nota ? `title="${esc(h.nota)}"` : ''}>${MOTIVOS[h.mot].t}${h.nota ? ' *' : ''}</td>`;
     if (h.cumple) return `<td colspan="2" class="tlibre" style="background:#fce7f3;color:#be185d" ${on} title="Día libre por cumpleaños (pagado)">🎂 CUMPLEAÑOS</td>`;
     if (h.feriado){ const di = fechaDia(SEMANA, d), z = ferDe(di); return `<td colspan="2" class="tlibre ${z && z.irr ? 'tferi' : 'tfern'}" ${on} title="Feriado${z && z.irr ? ' irrenunciable' : ''} en que no se trabaja (pagado)${z && z.n ? ': ' + esc(z.n) : ''}">FERIADO</td>`; }
