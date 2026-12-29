@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="a7ed23054c">
+<meta name="bodega-ver" content="5cab362178">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -5057,6 +5057,7 @@ const nvLlena = c => !!(c && (c.d || c.q || c.nota));
 function nvNorm(n){
   n.W = +n.W > 0 ? +n.W : 8; n.D = +n.D > 0 ? +n.D : 6; n.cols = Math.max(1, Math.min(26, Math.round(+n.cols || 1))); n.filas = Math.max(1, Math.min(40, Math.round(+n.filas || 1)));
   n.pc = [...new Set((n.pc || []).map(Number))].filter(k => k >= 1 && k < n.cols).sort((a, b) => a - b); n.pf = [...new Set((n.pf || []).map(Number))].filter(k => k >= 1 && k < n.filas).sort((a, b) => a - b);
+  Object.keys(n.cel || {}).forEach(k => { const c = n.cel[k], p = nvPos(k); if (!c || !c.sp || !p) return; const w = Math.max(1, Math.min(n.cols - p[0], +c.sp[0] || 1)), h = Math.max(1, Math.min(n.filas - p[1], +c.sp[1] || 1)); if (w === 1 && h === 1) delete c.sp; else c.sp = [w, h]; });
   n.pa = +n.pa > 0 ? +n.pa : 1; n.ent = ['abajo', 'arriba', 'izq', 'der', 'nada'].includes(n.ent) ? n.ent : 'abajo'; n.tipo = n.tipo === 'z' ? 'z' : 'p'; n.cel = n.cel || {}; n.num = String(n.num == null ? '' : n.num); n.tit = n.tit || '';
   return n;
 }
@@ -5089,6 +5090,7 @@ function nvCambiar(id1, k1, id2, k2){
   const n1 = S.naves.find(x => x.id === id1), n2 = S.naves.find(x => x.id === id2); if (!n1 || !n2) return;
   k2 = String(k2 || '').toUpperCase().replace(/\s+/g, '');
   if (!nvExiste(n2, k2)) return toast('No existe el espacio ' + k2 + ' en ' + nvNom(n2));
+  { const cb = nvCubre(n2)[k2]; if (cb) k2 = cb; }
   if (nvTipo(n2, k2) === 'v') return toast(k2 + ' está marcado como sin uso');
   if (n1 === n2 && k1 === k2) return;
   const a = n1.cel[k1] || {}, b = n2.cel[k2] || {}, A = {}, B = {};
@@ -5104,9 +5106,10 @@ function nvArrSobre(ev, el){ if (!NV_ARR) return; ev.preventDefault(); el.classL
 function nvArrSoltar(ev, k){ ev.preventDefault(); const o = NV_ARR; NV_ARR = null; document.querySelectorAll('.nvc.drop').forEach(x => x.classList.remove('drop')); if (o && o !== k) nvCambiar(NV.id, o, NV.id, k); }
 function nvMoverA(){ const n = nvAct(), k = NV.sel; if (!n || !k) return; nvCambiar(n.id, k, ($('#nvMvN') || {}).value || n.id, ($('#nvMvK') || {}).value); }
 function nvPlano(n, imp){
-  const { xs, ys } = nvGeo(n), q = norm(NV.q).trim().split(/\s+/).filter(Boolean); let h = '';
-  ys.forEach(([y, hh], f) => xs.forEach(([x, w], c) => {
-    const k = nvCod(c, f), t = nvTipo(n, k), cel = n.cel[k];
+  const { xs, ys } = nvGeo(n), q = norm(NV.q).trim().split(/\s+/).filter(Boolean), cub = nvCubre(n); let h = '';
+  ys.forEach(([y, hh0], f) => xs.forEach(([x, w0], c) => {
+    const k = nvCod(c, f); if (cub[k]) return; const t = nvTipo(n, k), cel = n.cel[k], [sw, sh] = nvSp(n, k);
+    const ux = xs[Math.min(c + sw, xs.length) - 1], uy = ys[Math.min(f + sh, ys.length) - 1], w = ux[0] + ux[1] - x, hh = uy[0] + uy[1] - y;
     if (t === 'v' && (imp || !NV.dist)) return;
     const hit = !imp && q.length && cel && cel.d && q.every(w => norm(cel.d + ' ' + (cel.cod || '')).includes(w));
     const rep = !imp && cel && cel.d && (NV_RD[nvClave(cel)] || []).length > 1;
@@ -5134,7 +5137,7 @@ function vNaves(){
   NV_RD = nvDonde(true); const reps = Object.values(NV_RD).filter(l => l.length > 1).sort((a, b) => b.length - a.length || String(a[0].c.d).localeCompare(String(b[0].c.d), 'es'));
   if (!reps.length) NV.rep = false;
   if (q.length) L.forEach(x => Object.keys(x.cel).forEach(k => { const c = x.cel[k]; if (c.d && nvExiste(x, k) && q.every(w => norm(c.d + ' ' + (c.cod || '') + ' ' + (c.nota || '')).includes(w))) res.push([x, k, c]); }));
-  const pall = n ? n.filas * n.cols - Object.keys(n.cel).filter(k => nvExiste(n, k) && n.cel[k].t === 'v').length : 0, ocup = n ? Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && nvLlena(n.cel[k])).length : 0;
+  const pall = n ? n.filas * n.cols - Object.keys(n.cel).filter(k => nvExiste(n, k) && n.cel[k].t === 'v').length - Object.keys(nvCubre(n)).filter(k => nvExiste(n, k) && !(n.cel[k] && n.cel[k].t === 'v')).length : 0, ocup = n ? Object.keys(n.cel).filter(k => nvExiste(n, k) && nvTipo(n, k) !== 'v' && nvLlena(n.cel[k])).length : 0;
   $('#main').innerHTML = `<div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
       <div class="nvpills">${L.map(x => `<button class="b2${n && x.id === n.id ? ' on' : ''}" onclick="nvIr('${x.id}')">${esc(nvNom(x))}</button>`).join('')}<button class="b2" onclick="nvNueva()">+ Nueva nave</button></div>
       <span style="flex:1"></span>
@@ -5151,6 +5154,20 @@ function vNaves(){
   nvAjustar($('#main'), 13);
   if (fq && $('#' + fq)){ const i = $('#' + fq); i.focus(); try { i.setSelectionRange(fs, fs); } catch(e){} }
 }
+/* espacios unidos: cel[k].sp = [columnas, filas] desde k (arriba a la izquierda); los espacios que cubre no se dibujan */
+const nvPos = k => { const m = /^([A-Z]+)(\d+)$/.exec(k || ''); if (!m) return null; let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return [c - 1, +m[2] - 1]; };
+const nvSp = (n, k) => { const s = (n.cel[k] || {}).sp; return s ? [Math.max(1, +s[0] || 1), Math.max(1, +s[1] || 1)] : [1, 1]; };
+function nvCubre(n){ const m = {}; Object.keys(n.cel || {}).forEach(k => { const s = n.cel[k] && n.cel[k].sp, p = nvPos(k); if (!s || !p) return; for (let i = 0; i < s[0]; i++) for (let j = 0; j < s[1]; j++) if (i || j) m[nvCod(p[0] + i, p[1] + j)] = k; }); return m; }
+function nvUnir(w, h){
+  const n = nvAct(), k = NV.sel, p = nvPos(k); if (!n || !p) return;
+  w = Math.max(1, Math.min(n.cols - p[0], Math.round(+w || 1))); h = Math.max(1, Math.min(n.filas - p[1], Math.round(+h || 1)));
+  const cub = nvCubre(n), ocup = [];
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++){ if (!i && !j) continue; const q = nvCod(p[0] + i, p[1] + j); if ((cub[q] && cub[q] !== k) || nvLlena(n.cel[q]) || (n.cel[q] && n.cel[q].sp)) ocup.push(q); }
+  if (ocup.length) { toast('Primero vacía o separa: ' + ocup.slice(0, 6).join(', ')); vNaves(); return; }
+  const c = n.cel[k] = n.cel[k] || {}; if (w === 1 && h === 1) delete c.sp; else c.sp = [w, h];
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (i || j){ const q = nvCod(p[0] + i, p[1] + j); if (n.cel[q] && !nvLlena(n.cel[q])) delete n.cel[q]; }
+  if (!Object.keys(c).length) delete n.cel[k]; guardar(); vNaves();
+}
 const nvExiste = (n, k) => { const m = /^([A-Z]+)(\d+)$/.exec(k); if (!m) return false; let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return c >= 1 && c <= n.cols && +m[2] >= 1 && +m[2] <= n.filas; };
 function nvPanelCel(n){
   const k = NV.sel; if (!k) return `<div class="card"><p class="muted" style="margin:0">Toca un ${n.tipo === 'z' ? 'espacio' : 'pallet'} del plano para asignarle un producto.</p></div>`;
@@ -5158,6 +5175,7 @@ function nvPanelCel(n){
   return `<div class="card"><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">${tn} ${k}</h2><span style="flex:1"></span>
       <div class="mgrp">${[['p', 'Pallet'], ['z', 'Zona'], ['v', 'Sin uso']].map(([v, l]) => `<button class="b2${t === v ? ' on' : ''}" onclick="nvTipoCel('${v}')">${l}</button>`).join('')}</div></div>
     ${t === 'v' ? '<p class="muted" style="margin:0">Este espacio no se dibuja ni se imprime.</p>' : `
+    ${(() => { const [sw, sh] = nvSp(n, k), p = nvPos(k), fin = nvCod(p[0] + sw - 1, p[1] + sh - 1); return `<div class="row nvsp"><span class="muted">Ocupa</span><input type="number" min="1" max="${n.cols - p[0]}" value="${sw}" onchange="nvUnir(this.value,${sh})" title="Espacios hacia la derecha"><span class="muted">×</span><input type="number" min="1" max="${n.filas - p[1]}" value="${sh}" onchange="nvUnir(${sw},this.value)" title="Espacios hacia abajo"><span class="muted">${sw * sh > 1 ? `espacios · ${k} a ${fin}` : 'espacio'}</span>${sw * sh > 1 ? `<button class="b2" style="padding:1px 8px;font-size:12px;margin-left:auto" onclick="nvUnir(1,1)">Separar</button>` : ''}</div>`; })()}
     <div class="nvl">Producto</div><div id="nvAc">${nvActualHTML(c)}</div>
     <label class="nvl">${c.d ? 'Cambiar por' : 'Asignar producto'}<input id="nvPQ" value="${esc(NV.pq || '')}" placeholder="Buscar en la base por código o nombre" autocomplete="off" oninput="nvProd(this.value)" onkeydown="nvProdTecla(event)"></label>
     <div id="nvPL">${nvProdLista(c)}</div>
@@ -5188,7 +5206,7 @@ let NV_T = null;
 function nvGuardarLuego(){ clearTimeout(NV_T); NV_T = setTimeout(guardar, 400); }
 function nvRepinta(){ const n = nvAct(), k = NV.sel, el = k && $('#nvc_' + k); if (!el) return; const c = n.cel[k]; el.innerHTML = nvCelIn(n, k); el.classList.toggle('on', nvLlena(c)); nvAjustar(el.parentNode.parentNode, 13); }
 function nvPintaPanel(){ const n = nvAct(), c = n.cel[NV.sel] || {}, l = $('#nvPL'), a = $('#nvAc'); if (l) l.innerHTML = nvProdLista(c); if (a) a.innerHTML = nvActualHTML(c); }
-function nvLimpia(){ const n = nvAct(), k = NV.sel; if (n && k && n.cel[k] && !nvLlena(n.cel[k]) && !n.cel[k].t && !n.cel[k].cod) delete n.cel[k]; }
+function nvLimpia(){ const n = nvAct(), k = NV.sel; if (n && k && n.cel[k] && !nvLlena(n.cel[k]) && !n.cel[k].t && !n.cel[k].cod && !n.cel[k].sp) delete n.cel[k]; }
 function nvProd(v){ NV.pq = v; const l = $('#nvPL'); if (l) l.innerHTML = nvProdLista(nvAct().cel[NV.sel] || {}); } // solo busca: no cambia la casilla
 /* la descripción de un espacio con código sale siempre de la base (si la ferre la cambia, se ve el cambio) */
 function nvSyncBD(){ let n = 0; (S.naves || []).forEach(x => Object.values(x.cel || {}).forEach(c => { const p = c && c.cod && PROD_MAP[c.cod]; if (p && c.d !== p[1]){ c.d = p[1]; n++; } })); return n; }
@@ -5202,20 +5220,20 @@ function nvProdTecla(e){
 document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('#nvPL .nvpl2 button'); if (!b) return; const l = [...b.parentNode.children], i = l.indexOf(b);
   if (e.key === 'ArrowDown'){ e.preventDefault(); (l[i + 1] || b).focus(); } else if (e.key === 'ArrowUp'){ e.preventDefault(); (l[i - 1] || $('#nvPQ')).focus(); } else if (e.key === 'Escape'){ e.preventDefault(); $('#nvPQ').focus(); } });
 function nvCampo(f, v){ const c = nvCel(); if (!c) return; c[f] = String(v).trim(); nvLimpia(); nvRepinta(); nvGuardarLuego(); }
-function nvVaciar(){ const n = nvAct(), k = NV.sel; if (!n || !k) return; const t = (n.cel[k] || {}).t; if (t) n.cel[k] = { t }; else delete n.cel[k]; NV.pq = ''; guardar(); vNaves(); }
+function nvVaciar(){ const n = nvAct(), k = NV.sel; if (!n || !k) return; const t = (n.cel[k] || {}).t, sp = (n.cel[k] || {}).sp; if (t || sp){ n.cel[k] = {}; if (t) n.cel[k].t = t; if (sp) n.cel[k].sp = sp; } else delete n.cel[k]; NV.pq = ''; guardar(); vNaves(); }
 function nvTipoCel(t){ const n = nvAct(), k = NV.sel; if (!n || !k) return; const c = n.cel[k] = n.cel[k] || {}; if (t === n.tipo) delete c.t; else c.t = t; if (!Object.keys(c).some(x => c[x])) delete n.cel[k]; guardar(); vNaves(); }
 function nvSel(k){
   if (NV.poner){ const n = nvAct(), p = PROD_MAP[NV.poner]; if (n && p){ const c = n.cel[k] = n.cel[k] || {};
       if (c.d && c.cod !== NV.poner && !confirm(`El espacio ${k} tiene «${c.d}».\n¿Reemplazarlo por «${p[1]}»?`)) return;
       c.cod = NV.poner; c.d = p[1]; NV.poner = null; NV.sel = k; NV.pq = ''; guardar(); toast(`Puesto en Nave #${n.num} · ${k}`); vNaves(); return; } }
   NV.sel = NV.sel === k ? null : k; NV.pq = ''; vNaves(); if (NV.sel){ const i = $('#nvPQ'); if (i && window.innerWidth > 900){ i.focus(); i.select(); } else { const p = $('.nvg > div:last-child'); if (p && window.innerWidth <= 900) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }
-function nvMover(d){ const n = nvAct(); if (!n || !NV.sel) return; const L = []; for (let f = 0; f < n.filas; f++) for (let c = 0; c < n.cols; c++){ const k = nvCod(c, f); if (nvTipo(n, k) !== 'v') L.push(k); }
+function nvMover(d){ const n = nvAct(); if (!n || !NV.sel) return; const L = []; const cub = nvCubre(n); for (let f = 0; f < n.filas; f++) for (let c = 0; c < n.cols; c++){ const k = nvCod(c, f); if (nvTipo(n, k) !== 'v' && !cub[k]) L.push(k); }
   const i = L.indexOf(NV.sel); NV.sel = L[(i + d + L.length) % L.length]; NV.pq = ''; vNaves(); const p = $('#nvPQ'); if (p){ p.focus(); p.select(); } }
 function nvIr(id, k){ NV.id = id; NV.sel = k || null; NV.pq = ''; if (k) NV.q = NV.q; vNaves(); }
 function nvNueva(base){
   const num = (S.naves || []).reduce((a, n) => Math.max(a, parseFloat(n.num) || 0), 0) + 1, b = base || {};
   const n = nvNorm({ id: uid(), num: String(num), tit: '', W: b.W || 8, D: b.D || 6, ent: b.ent || 'abajo', cols: b.cols || 4, filas: b.filas || 5, pc: (b.pc || []).slice(), pf: (b.pf || []).slice(), pa: b.pa || 1, tipo: b.tipo || 'p', cel: {} });
-  if (base) Object.keys(base.cel).forEach(k => { if (base.cel[k].t) n.cel[k] = { t: base.cel[k].t }; });
+  if (base) Object.keys(base.cel).forEach(k => { const b0 = base.cel[k]; if (b0.t || b0.sp){ n.cel[k] = {}; if (b0.t) n.cel[k].t = b0.t; if (b0.sp) n.cel[k].sp = b0.sp.slice(); } });
   S.naves.push(n); guardar(); NV.id = n.id; NV.sel = null; NV.dist = true; vNaves(); const i = $('#nvTit'); if (i) i.focus();
 }
 function nvPanelDist(n){
@@ -5287,6 +5305,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${NV_CSS}
   .nvreps{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;max-height:320px;overflow:auto}.nvrepi{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #f1f5f9}.nvrepi:last-child{border-bottom:0}
   .nvl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu);margin-top:8px}.nvl input,.nvl select{width:100%!important;box-sizing:border-box}.nvf{gap:10px;flex-wrap:nowrap}.nvf .nvl{flex:1;min-width:0}
   .nvchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+  .nvsp{gap:6px;align-items:center;font-size:13px;margin:2px 0 4px}.nvsp input{width:58px!important;padding:3px 6px}
   .nvpl2{border:1px solid var(--bd);border-radius:8px;margin-top:4px;max-height:260px;overflow:auto}.nvpl2 button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:6px 9px;font-size:13px;cursor:pointer}.nvpl2 button:hover,.nvpl2 button:focus{background:#e8eefb;outline:0}
 </style>`);
 /* ===================== RACKS CANTILEVER (patio de construcción) =====================
