@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="16d38147fb">
+<meta name="bodega-ver" content="a7ed23054c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -2919,7 +2919,7 @@ function imprimirEstanteria(o){
   const bus = EST_BUS; EST_BUS = '';
   const tit = { familia: 'por familia', sub: 'por subfamilia', producto: 'por producto' }[o.modo];
   const fecha = new Date().toLocaleDateString('es-CL');
-  const css = `<style>@page{size:${A3 ? 'A3' : 'A4'} landscape;margin:7mm} body{margin:0} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  const css = `<style>@page{size:${A3 ? 'A3' : 'letter'} landscape;margin:7mm} body{margin:0} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .hoja{page-break-after:always;break-after:page}.hoja:last-child{page-break-after:auto;break-after:auto}
     .ley{column-count:${o.modo === 'producto' ? 5 : 3};column-gap:10px;font-size:${o.modo === 'producto' ? 7 : 10}px;line-height:1.15;margin-top:3px} .ley span{display:block;break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ley span span{display:inline-block!important;width:${o.modo === 'producto' ? 7 : 10}px!important;height:${o.modo === 'producto' ? 7 : 10}px!important;vertical-align:0!important}
     .lst{font-size:9.5px} .lst td,.lst th{padding:1px 4px} .cc{column-count:2;column-gap:14px} .cc tr{break-inside:avoid}</style>`;
@@ -2929,7 +2929,7 @@ function imprimirEstanteria(o){
     const nLey = o.modo === 'producto' ? Math.ceil(cods.length / 5) : Math.ceil(new Set(cods.map(c => o.modo === 'sub' ? subKey(e.prods[c].f, e.prods[c].s) : e.prods[c].f)).size / 3);
     const h = (o.leyenda ? Math.max(78, 172 - nLey * (o.modo === 'producto' ? 2.85 : 4.4)) : 178) * K * (A3 ? 1.04 : 1);
     cuerpo += `<div class="hoja"><div style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="font-size:${o.titulo ? 18 : 15}px;margin:0">${o.titulo ? esc(o.titulo) : `Estantería ${tit}`}${partes.length > 1 ? ` — hoja ${i + 1} de ${partes.length}` : ''} <span style="font-size:11px;font-weight:normal">· columnas ${a}–${b}</span></h1><span style="font-size:10px">${fecha} · casillero = columna + nivel (A piso … F arriba) + parte</span></div>
-      ${estSVG(a, b, Object.assign({ imp: true, h, pw: A3 ? 406 : 283 }, o))}
+      ${estSVG(a, b, Object.assign({ imp: true, h, pw: A3 ? 406 : 264 }, o))}
       ${o.leyenda && cods.length ? `<div class="ley">${estLeyenda(e, o.modo, cods, !o.color, a, b)}</div>` : ''}</div>`;
   });
   EST_BUS = bus;
