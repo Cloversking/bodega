@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="2a281ea4c9">
+<meta name="bodega-ver" content="1879d5a7e8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -5326,13 +5326,18 @@ const rkExiste = (R, lado) => { const m = /^(\d+)-(\d+)-(\d+)[AB]$/.exec(lado ||
 const rkProds = (R, lado) => { const r = []; for (let i = 1; i <= R.niv; i++){ const c = R.cel[lado + '-' + i]; if (rkLlena(c)) r.push([i, c]); } return r; };
 /* para "dónde está": [{ n:{ rk:1 }, k:'1-2-3A · N2', c }] */
 function rkDonde(m){ const R = rkI(); Object.keys(R.cel).forEach(k => { const c = R.cel[k], key = nvClave(c), x = /^(.+)-(\d+)$/.exec(k); if (!key || !x || !rkExiste(R, x[1]) || +x[2] > R.niv) return; (m[key] = m[key] || []).push({ n: RK_N, k: x[1] + ' · N' + x[2], lado: x[1], ni: +x[2], c }); }); return m; }
+/* repetidos: mismo producto en racks distintos (L-V-R); dentro del mismo rack (otro lado o nivel) no cuenta */
+let RK_RD = {};
+const rkRack = lado => String(lado).replace(/[AB]$/, '');
+function rkReps(){ const m = rkDonde({}), r = {}; Object.keys(m).forEach(k => { const l = m[k], n = new Set(l.map(x => rkRack(x.lado))).size; if (n > 1) r[k] = { l, n }; }); return r; }
+const rkRepDe = c => { const k = c && nvClave(c); return k && RK_RD[k] ? RK_RD[k] : null; };
 function rkVer(lado, ni){ RK.sel = lado; RK.niv = ni || 1; RK.pq = ''; TAB === 'racks' ? vRacks() : irA('racks'); setTimeout(() => { const el = $('#rkc_' + lado); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
 function rkLadoHTML(R, lado, imp){
   const p = rkProds(R, lado), q = norm(RK.q).trim().split(/\s+/).filter(Boolean);
   const hit = !imp && q.length && p.some(([, c]) => q.every(w => norm(c.d + ' ' + (c.cod || '')).includes(w)));
-  const no = !imp && p.some(([, c]) => c.d && !nvEnBD(c));
-  return `<div class="rkl${p.length ? ' on' : ''}${!imp && RK.sel === lado ? ' sel' : ''}${hit ? ' hit' : ''}" id="rkc_${lado}"${imp ? '' : ` onclick="rkSel('${lado}')"`}><span class="rkk">${lado}</span>${
-    p.length ? `<div class="rkt${p.length === 1 ? ' rk1' : ''}">${p.slice(0, imp ? 9 : 3).map(([i, c]) => `<div><i>N${i}</i>${esc(c.d || c.nota || '')}${c.q ? ` <small>${esc(c.q)}</small>` : ''}</div>`).join('')}${!imp && p.length > 3 ? `<div class="rkmas">+${p.length - 3} más</div>` : ''}</div>` : '<div class="rkv">Libre</div>'}${no ? '<i class="nvbd no" title="Hay productos que no están en la base"></i>' : ''}</div>`;
+  const no = !imp && p.some(([, c]) => c.d && !nvEnBD(c)), rp = imp ? 0 : p.reduce((a, [, c]) => Math.max(a, (rkRepDe(c) || {}).n || 0), 0);
+  return `<div class="rkl${p.length ? ' on' : ''}${!imp && RK.sel === lado ? ' sel' : ''}${hit ? ' hit' : ''}${rp ? ' rep' : ''}" id="rkc_${lado}"${imp ? '' : ` onclick="rkSel('${lado}')"`}><span class="rkk">${lado}</span>${
+    p.length ? `<div class="rkt${p.length === 1 ? ' rk1' : ''}">${p.slice(0, imp ? 9 : 3).map(([i, c]) => `<div${!imp && rkRepDe(c) ? ' class="rkrp"' : ''}><i>N${i}</i>${esc(c.d || c.nota || '')}${c.q ? ` <small>${esc(c.q)}</small>` : ''}</div>`).join('')}${!imp && p.length > 3 ? `<div class="rkmas">+${p.length - 3} más</div>` : ''}</div>` : '<div class="rkv">Libre</div>'}${no ? '<i class="nvbd no" title="Hay productos que no están en la base"></i>' : ''}${rp ? `<i class="nvrep" title="Producto también en otro rack">×${rp}</i>` : ''}</div>`;
 }
 function rkPlano(R, imp){
   const lin = R.L.map((vs, li) => `<div class="rkln"><div class="rklt">Línea ${li + 1}</div><div class="rkpi"></div>${vs.map((nr, vi) => `<div class="rkvn${!imp && RK.dist ? ' ed' : ''}" style="flex:${imp || !RK.dist ? nr : 3} 1 0"><div class="rkvr">${
@@ -5345,6 +5350,7 @@ function rkPlano(R, imp){
 function vRacks(){
   const R = rkI(); let cambio = 0; Object.values(R.cel).forEach(c => { const p = c && c.cod && PROD_MAP[c.cod]; if (p && c.d !== p[1]){ c.d = p[1]; cambio++; } }); if (cambio) guardar();
   if (RK.sel && !rkExiste(R, RK.sel)) RK.sel = null; if (RK.niv > R.niv) RK.niv = 1;
+  RK_RD = rkReps(); const reps = Object.values(RK_RD).sort((a, b) => b.n - a.n || String(a.l[0].c.d).localeCompare(String(b.l[0].c.d), 'es')); if (!reps.length) RK.rep = false;
   const fq = document.activeElement && document.activeElement.id, fs = fq && document.activeElement.selectionStart;
   const q = norm(RK.q).trim().split(/\s+/).filter(Boolean), res = [];
   if (q.length) Object.keys(R.cel).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).forEach(k => { const c = R.cel[k], x = /^(.+)-(\d+)$/.exec(k); if (c && c.d && x && rkExiste(R, x[1]) && +x[2] <= R.niv && q.every(w => norm(c.d + ' ' + (c.cod || '') + ' ' + (c.nota || '')).includes(w))) res.push([x[1], +x[2], c]); });
@@ -5352,7 +5358,9 @@ function vRacks(){
   $('#main').innerHTML = `<div class="nvg rkg"><div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <h2 style="margin:0">Racks cantilever</h2><span class="muted">${ocup} de ${lados} lados con producto</span><span style="flex:1"></span>
       <input id="rkQ" placeholder="Buscar producto en los racks" value="${esc(RK.q)}" oninput="RK.q=this.value;vRacks()" style="width:240px">
+      ${reps.length ? `<button class="b2 nvrepb${RK.rep ? ' on' : ''}" onclick="RK.rep=!RK.rep;vRacks()" title="Productos que están en más de un rack">${reps.length} repetido${reps.length === 1 ? '' : 's'}</button>` : ''}
       <button class="b2${RK.dist ? ' on' : ''}" onclick="RK.dist=!RK.dist;vRacks()">✎ Distribución</button><button class="b" onclick="rkImprimir()">🖨 Imprimir</button></div>
+      ${RK.rep ? `<div class="nvreps" style="margin:0 0 10px;border-top:0;padding-top:0"><div class="muted" style="font-size:12px;margin-bottom:4px">Productos que están en más de un rack</div>${reps.map(x => `<div class="nvrepi"><div><b>${esc(x.l[0].c.d)}</b>${x.l[0].c.cod ? ` <span class="muted">${esc(x.l[0].c.cod)}</span>` : ' <span class="muted">sin código</span>'} <span class="muted">· ${x.n} racks</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${x.l.slice().sort((a, b) => a.k.localeCompare(b.k, 'es', { numeric: true })).map(y => `<button class="b2" onclick="rkVer('${y.lado}',${y.ni})">Rack ${y.k}${y.c.q ? ` <span class="muted">${esc(y.c.q)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
       ${q.length ? `<div class="nvres" style="margin:0 0 10px">${res.length ? res.slice(0, 30).map(([l, i, c]) => `<button class="b2" onclick="rkVer('${l}',${i})"><b>Rack ${l} · N${i}</b> <span class="muted">${esc(c.d)}${c.q ? ' · ' + esc(c.q) : ''}</span></button>`).join('') : '<span class="muted">Sin resultados</span>'}</div>` : ''}
       <div class="rkwrap">${rkPlano(R)}</div></div>
     <div>${rkPanel(R)}${RK.dist ? rkPanelDist(R) : ''}</div></div>`;
@@ -5374,8 +5382,8 @@ function rkPanel(R){
 }
 function rkActual(c){
   if (!c.d) return '<div class="nvac vacio">Sin producto</div>';
-  const p = c.cod && PROD_MAP[c.cod], x = !p && nvExacto(c.d);
-  return `<div class="nvac"><b>${esc(c.d)}</b>${p ? `<div class="nvst si"><i class="nvbd si"></i> En la base · código <b>${esc(c.cod)}</b></div>` : `<div class="nvst no"><i class="nvbd no"></i> No está en la base${x ? ` · <button class="b2" style="padding:1px 8px;font-size:12px" onclick="rkElegir('${esc(String(x[0]))}')">Vincular con ${esc(String(x[0]))}</button>` : ''}</div>`}</div>`;
+  const p = c.cod && PROD_MAP[c.cod], x = !p && nvExacto(c.d), rr = rkRepDe(c), otros = rr ? rr.l.filter(y => rkRack(y.lado) !== rkRack(RK.sel)) : [];
+  return `<div class="nvac"><b>${esc(c.d)}</b>${p ? `<div class="nvst si"><i class="nvbd si"></i> En la base · código <b>${esc(c.cod)}</b></div>` : `<div class="nvst no"><i class="nvbd no"></i> No está en la base${x ? ` · <button class="b2" style="padding:1px 8px;font-size:12px" onclick="rkElegir('${esc(String(x[0]))}')">Vincular con ${esc(String(x[0]))}</button>` : ''}</div>`}${otros.length ? `<div class="rkotro">También en ${otros.map(y => `<button class="b2" onclick="rkVer('${y.lado}',${y.ni})">Rack ${y.k}</button>`).join(' ')}</div>` : ''}</div>`;
 }
 function rkProdLista(){
   const v = String(RK.pq || '').trim(); if (v.length < 2) return '';
@@ -5445,7 +5453,8 @@ const RK_CSS = `.rkmapa{display:flex;gap:8px}.rkpat{writing-mode:vertical-rl;tra
 document.head.insertAdjacentHTML('beforeend', `<style>${RK_CSS}
   .rkg{grid-template-columns:minmax(0,1fr) 320px}@media(max-width:1100px){.rkg{grid-template-columns:1fr}}
   .rkwrap{overflow-x:auto;padding:2px 2px 6px}.rkwrap .rklns{min-width:720px}
-  #main .rkl{cursor:pointer;transition:box-shadow .12s}#main .rkl:hover{box-shadow:0 0 0 2px #93c5fd}#main .rkl.sel{box-shadow:0 0 0 3px #f59e0b;z-index:1}#main .rkl.hit{background:#fef9c3;border-color:#eab308}
+  #main .rkl{cursor:pointer;transition:box-shadow .12s}#main .rkl:hover{box-shadow:0 0 0 2px #93c5fd}#main .rkl.sel{box-shadow:0 0 0 3px #f59e0b;z-index:1}#main .rkl.hit{background:#fef9c3;border-color:#eab308}#main .rkl.rep{border-color:#dc2626;box-shadow:inset 0 0 0 1px #dc2626}#main .rkl.rep.sel{box-shadow:inset 0 0 0 1px #dc2626,0 0 0 3px #f59e0b}#main .rkl.rep:hover{box-shadow:inset 0 0 0 1px #dc2626,0 0 0 2px #93c5fd}
+  #main .rkt .rkrp{color:#b91c1c}#main .rkl .nvrep{top:1px;bottom:auto;left:4px;padding:1px 4px}.rkotro{margin-top:6px;font-size:12px;color:#b91c1c;display:flex;gap:5px;align-items:center;flex-wrap:wrap}.rkotro .b2{padding:1px 8px;font-size:12px}
   .rkns{display:flex;flex-direction:column;gap:4px;margin-top:10px}.rkn{position:relative;display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--bd);background:#fff;border-radius:7px;padding:6px 22px 6px 9px;cursor:pointer;font:inherit;font-size:13px}
   .rkn b{width:52px;flex:none;font-size:12px}.rkn b span{display:block;font-weight:400;color:var(--mu);font-size:10px}.rkn em{color:var(--mu)}.rkn.on{border-color:var(--az2);box-shadow:0 0 0 1px var(--az2);background:#f5f8ff}.rkn .nvbd{top:50%;bottom:auto;margin-top:-3px}
 </style>`);
