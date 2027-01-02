@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="bodega-ver" content="7adfffc2af">
+<meta name="bodega-ver" content="0a0de0920f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bodega</title>
 <style>
@@ -251,7 +251,7 @@ tr.lstnew td{background:#fffdf5}.lstw{color:#b45309;font-size:12px;font-weight:6
 }
 </style>
 <link rel="manifest" href="manifest.json">
-<script src="catalogo.js?v=d8e250c3e3"></script>
+<script src="catalogo.js?v=b59530f0d8"></script>
 <script src="codigos.js?v=f3b03370ba"></script>
 <meta name="theme-color" content="#1F3864">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -4296,7 +4296,7 @@ function vProductos(){
     <label><span><input type="checkbox" id="qAct" checked onchange="buscar()"> Solo activos</span></label>
     <label><span><input type="checkbox" id="qEst" onchange="buscar()"> Solo estantería</span></label>
     <label><span><input type="checkbox" id="qNav" onchange="buscar()"> Solo naves y racks</span></label></div>
-    <div class="row" style="margin-top:8px;align-items:center"><button class="b2" onclick="pfAbrir()">⚙ Filtros<span class="pfn" id="pfN"></span></button><button class="b2" id="pfLimp" onclick="pfLimpiar()" style="border-color:var(--bd);color:var(--mu)">Limpiar</button><button class="b2${STK0 ? ' on' : ''}" id="stkBtn" onclick="STK0=!STK0;this.classList.toggle('on',STK0);buscar()" title="${S.stock.f ? 'Stock del ' + esc(S.stock.f) : 'Aún no se carga un CSV con stock'}">Stock ≤ 0${(() => { const m = S.stock.m, k = Object.keys(m).filter(c => m[c] <= 0 && PMAP.has(norm(c))).length; return k ? ` <span class="pfn">${k.toLocaleString('es-CL')}</span>` : ''; })()}</button><button class="b2" onclick="ptAbrir()" style="margin-left:auto">📐 Perfiles</button></div>
+    <div class="row" style="margin-top:8px;align-items:center"><button class="b2" onclick="pfAbrir()">⚙ Filtros<span class="pfn" id="pfN"></span></button><button class="b2" id="pfLimp" onclick="pfLimpiar()" style="border-color:var(--bd);color:var(--mu)">Limpiar</button><button class="b2${STK0 === '+' ? ' on' : ''}" id="stkBtnP" onclick="stkFiltro('+')" title="${S.stock.f ? 'Stock del ' + esc(S.stock.f) : 'Aún no se carga un CSV con stock'}">Con stock${stkCuenta(v => v > 0)}</button><button class="b2${STK0 === '0' ? ' on' : ''}" id="stkBtn" onclick="stkFiltro('0')" title="${S.stock.f ? 'Stock del ' + esc(S.stock.f) : 'Aún no se carga un CSV con stock'}">Stock ≤ 0${stkCuenta(v => v <= 0)}</button><button class="b2" onclick="ptAbrir()" style="margin-left:auto">📐 Perfiles</button></div>
     <div id="pfPanel"></div><div class="pfbar" id="resBar"></div>
     <div id="res" style="max-height:420px;overflow:auto"></div>
     <p class="muted">${PRODUCTOS.length.toLocaleString("es-CL")} productos (${PRODUCTOS.filter(p => p[9] !== "S").length.toLocaleString("es-CL")} de bodega · ${PRODUCTOS.filter(p => p[9] === "S").length.toLocaleString("es-CL")} de sala) con peso estimado. ALTA = dato exacto o calculado con medidas · MEDIA = con un supuesto · BAJA = valor típico · REVISAR = genérico (corrígelo con el botón Corregir).</p></div>
@@ -4335,7 +4335,7 @@ function pfResumen(){
   const q = $('#q') && $('#q').value.trim(); if (q) t.push('Búsqueda: «' + q + '»');
   if ($('#qEst') && $('#qEst').checked) t.push('Solo estantería');
   if ($('#qNav') && $('#qNav').checked) t.push('Solo naves y racks');
-  if (STK0) t.push('Stock ≤ 0' + (S.stock.f ? ' (stock del ' + S.stock.f.split(' ')[0].replace(',', '') + ')' : ''));
+  if (STK0) t.push((STK0 === '+' ? 'Con stock' : 'Stock ≤ 0') + (S.stock.f ? ' (stock del ' + S.stock.f.split(' ')[0].replace(',', '') + ')' : ''));
   return t;
 }
 function pfImprimir(){
@@ -4356,7 +4356,7 @@ function buscar(){
       const fa = E.prods[String(p[0])];
       if (est && !fa) continue;
       if (nav && !ND[String(p[0])]) continue;
-      if (STK0){ const v = stkDe(p[0]); if (v === undefined || v > 0) continue; }
+      if (STK0){ const v = stkDe(p[0]); if (v === undefined || (STK0 === '+' ? v <= 0 : v > 0)) continue; }
       if (act && !p[8] && !est) continue;
       if (PF.tipo && (p[9] === 'S' ? 'S' : 'B') !== PF.tipo) continue;
       if (PF.fam === '__SIN__'){ if (fa) continue; } else if (PF.fam){ if (!fa || fa.f !== PF.fam) continue; if (PF.sub && fa.s !== PF.sub) continue; }
@@ -4534,7 +4534,9 @@ const stkDe = c => { const m = S.stock && S.stock.m; if (!m) return undefined; c
 function stkAplicar(c){ if (!c || !c.stock) return 0; const k = Object.keys(c.stock); S.stock.m = Object.assign({}, S.stock.m, c.stock); S.stock.f = new Date().toLocaleString('es-CL'); S.stock.archivo = c.archivo; S.stock.n = k.length; return k.length; }
 function catSoloStock(){ const c = CATU; if (!c || !c.stock) return; const n = stkAplicar(c); guardar(); CATU = null; if ($('#stkBtn')) vProductos(); else pintarCat(); toast(`Stock actualizado en ${n.toLocaleString('es-CL')} productos`, 3500); }
 const stkTxt = v => v === undefined ? '' : fmt(v, Number.isInteger(v) ? 0 : 2);
-let STK0 = false;
+let STK0 = false; /* false | '0' (stock ≤ 0) | '+' (con stock) */
+function stkFiltro(m){ STK0 = STK0 === m ? false : m; $('#stkBtn').classList.toggle('on', STK0 === '0'); $('#stkBtnP').classList.toggle('on', STK0 === '+'); buscar(); }
+const stkCuenta = f => { const m = S.stock.m, k = Object.keys(m).filter(c => f(m[c]) && PMAP.has(norm(c))).length; return k ? ` <span class="pfn">${k.toLocaleString('es-CL')}</span>` : ''; };
 function catPend(){ return S.cat.nuevos.filter(q => !S.overrides[norm(q.c)] && !BASE_K.has(norm(q.c).trim())); }
 function catCopiar(){
   const l = catPend(); if (!l.length) return toast('No hay productos por verificar');
